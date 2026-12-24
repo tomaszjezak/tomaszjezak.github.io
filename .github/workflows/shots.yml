@@ -10,7 +10,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: "3.3", bundler-cache: true }
       - run: cd sim && npm ci --silent && npm i --no-save --silent puppeteer-core && node build.mjs
-      - run: bundle exec jekyll build && mkdir -p /tmp/out && cp Gemfile.lock /tmp/out/
+      - run: sudo apt-get install -y -qq ffmpeg > /dev/null; bundle exec jekyll build && mkdir -p /tmp/out && cp Gemfile.lock /tmp/out/ && tar -czf /tmp/out/site.tgz _site
       - run: cd sim && node tools/shots.mjs "$(which google-chrome)" "$PWD/../_site" /tmp/out tools/shots.json software
       - uses: actions/upload-artifact@v4
         if: always()

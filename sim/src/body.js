@@ -1,9 +1,29 @@
 // Moves the robot's model (fold.js) with the physics and the work.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { model, pivots, robot } from './robot.js';
 import { BOARD } from './drywall.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Joins the meshes that never move against each other, one per material: the model has some 250, the screen needs some 50. */
+function bake({ group, joints, tools, leaves, stock, shutter, carriage }) {
+  const loose = new Set([group, ...pivots, ...Object.values(tools), ...leaves, ...stock, shutter, joints.turret, ...tools.grip.children.filter(c => c.isGroup), ...tools.stud.children, ...tools.vacuum.children.flatMap(c => c.isGroup ? c.children : []), ...joints.wheels, ...joints.wheels.map(w => w.roll)]);
+  for (let n = carriage; n !== group; n = n.parent) loose.add(n); // the nested shells of the lift
+  group.updateMatrixWorld(true);
+  for (const owner of loose) {
+    const byMaterial = new Map(), inverse = owner.matrixWorld.clone().invert();
+    const gather = node => { for (const c of [...node.children]) { if (loose.has(c)) continue; if (c.isMesh) byMaterial.set(c.material, [...(byMaterial.get(c.material) ?? []), c]); gather(c); } };
+    gather(owner);
+    for (const [material, meshes] of byMaterial) {
+      if (meshes.length < 2) continue;
+      const parts = meshes.map(m => { const g = m.geometry.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld)); g.deleteAttribute('uv'); return g; });
+      const one = new THREE.Mesh(mergeGeometries(parts), material); one.castShadow = one.receiveShadow = true;
+      for (const m of meshes) { m.geometry.dispose(); m.removeFromParent(); }
+      owner.add(one);
+    }
+  }
+}
 
 export function createBody(scene) {
   const { group, joints, tools, leaves, stock, shutter } = model, { wheels } = joints, tilt = new THREE.Quaternion(), roll = wheels.map(() => 0);
@@ -11,6 +31,7 @@ export function createBody(scene) {
   const upright = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
   const root = new THREE.Group(); root.add(group); group.quaternion.copy(upright); scene.add(root);
   const [low, high] = tools.stud.children, sheet = tools.board;
+  bake(model);
   let tool = null, grip = 0, suck = 0, open = 0;
   return {
     pose(sim, work, dt) {

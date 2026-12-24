@@ -1,7 +1,8 @@
 // Pictures of the built site and its simulation, without waiting for real time.
 // usage: node tools/shots.mjs CHROME SITE OUT shots.json [software]
 import { createServer } from 'node:http';
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 
 const [chrome, site, out, list, software] = process.argv.slice(2);
@@ -39,6 +40,11 @@ try {
       return `at ${pilot.s.toFixed(1)} stop ${pilot.stop} ${view.renderer.info.render.triangles} triangles ${view.renderer.info.render.calls} calls, built ${S.drywall.panels.map(p => p.state.toFixed(2))}`;
     }, s));
     else await new Promise(r => setTimeout(r, s.wait ?? 700));
+    if (s.clip) { // seconds of film, thirty pictures a second, played `rate` times as fast
+      const dir = `${out}/${s.name}`; mkdirSync(dir);
+      for (let i = 0; i < s.clip * 30; i++) { await page.evaluate(dt => document.querySelector('.journey').sim.play(dt), (s.rate ?? 1) / 30); writeFileSync(`${dir}/${String(i).padStart(4, '0')}.jpg`, await page.screenshot({ type: 'jpeg', quality: 92 })); }
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-framerate', '30', '-i', `${dir}/%04d.jpg`, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}/${s.name}.mp4`]); rmSync(dir, { recursive: true });
+    }
     if (s.full) await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } });
     const options = s.jpg ? { type: 'jpeg', quality: s.jpg } : { type: 'png' };
     writeFileSync(`${out}/${s.name}.${s.jpg ? 'jpg' : 'png'}`, await page.screenshot({ ...options, fullPage: !!s.full }));

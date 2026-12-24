@@ -244,8 +244,8 @@ export async function createView(canvas, look, drywall, props) {
   letters.position.z = 0.006; names.position.z = 0.02; names.renderOrder = 4; scene.add(letters, names);
   // The way so far, in blue.
   const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide })); trail.position.z = 0.005; trail.frustumCulled = false; scene.add(trail);
-  { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, s); }
-    trail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); trail.material.onBeforeCompile = s => { s.uniforms.wide = shared.wide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wide;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, 0.0);'); }; }
+  { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, 0); }
+    trail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); }
 
   // From high up the road itself is a band of ink; near the ground only its edges are drawn.
   const way = new THREE.Mesh(trail.geometry.clone(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide })); way.position.z = 0.0045; scene.add(way);
