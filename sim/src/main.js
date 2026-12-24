@@ -127,7 +127,7 @@ export async function start(journey, base) {
   }
 
   // From the whole map down to where the page stands.
-  Object.assign(eye, { turn: 0, tilt: 1.2, far: 235, x: -8, y: -4, z: 0 });
+  Object.assign(eye, { turn: 0, tilt: 1.2, far: 245, x: 30, y: -8, z: 0 });
   const s0 = fromPage(); if (Math.abs(s0 - pilot.s) > 1) pilot.go(s0);
   advance(1 / 60); view.draw();
   journey.classList.add('live');

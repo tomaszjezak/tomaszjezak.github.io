@@ -173,7 +173,7 @@ article.detail { margin: 28px auto 0; }
   .top nav { font-size: 15px; gap: 16px; }
   .home .top { padding-inline: 20px; }
   .top nav { gap: 13px; }
-  .long { display: none; }
+  .long, .top nav a[href="/#about"] { display: none; }
   .chapter { align-items: flex-end; padding-bottom: 92px; min-height: 200vh; }
   .chapter.opening { padding-top: 82px; }
   .opening p { margin-top: 12px; }

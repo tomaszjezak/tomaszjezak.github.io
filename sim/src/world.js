@@ -4,7 +4,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const WEST = [[25, -60], [32.5, -53], [33.3, -31], [34, -19], [34.6, -4], [36, 1], [38, 6], [42, 20], [49.1, 47]]; // latitude to y: Southern California is drawn large
 const bend = (table, v) => { for (let i = 1; i < table.length; i++) if (v <= table[i][0] || i === table.length - 1) { const [a, p] = table[i - 1], [b, q] = table[i]; return p + (q - p) * (v - a) / (b - a); } };
-export const place = (lon, lat) => { const t = 1 - smooth(-116, -104, lon); return [(lon + 96) * 3.3, (lat - 38) * 4.2 * (1 - t) + bend(WEST, lat) * t]; };
+export const place = (lon, lat) => { const t = 1 - smooth(-117, -97, lon); return [(lon + 96) * 3.3, (lat - 38) * 4.2 * (1 - t) + bend(WEST, lat) * t]; };
 
 const COAST = [
   -124.7, 48.4, -124.1, 46.9, -124, 45, -124.5, 42.8, -124.2, 41, -123.8, 39.3, -122.6, 37.9, -121.9, 36.6, -120.7, 35, -119.6, 34.4, -118.7, 34.05, -118.4, 33.75, -117.9, 33.55, -117.35, 33.15, -117.3, 32.85, -117.2, 32.5,
@@ -65,8 +65,8 @@ export const road = (() => {
 
 // Where the robot stops, in the order of his timeline. `eye`: how the picture is taken there: turn, tilt, distance, and what it looks at.
 export const stops = [
-  { id: 'ucla', at: [-64.35, -11], name: 'LOS ANGELES', label: [-61, -29.5], eye: { turn: 0.42, tilt: 0.36, far: 17.5, look: [-60.5, -9.6, 1.7] } },
-  { id: 'boston', at: [55.6, 13.5], name: 'BOSTON', label: [61, 28.5], eye: { turn: 0.45, tilt: 0.52, far: 17.5, look: [58.6, 16, 1.4] } },
-  { id: 'la-jolla', at: [-52, -38.4], name: 'LA JOLLA', label: [-58, -47.5], eye: { turn: -1.12, tilt: 0.3, far: 19, look: [-56.6, -38.3, 2.2] } },
-  { id: 'harbour', at: [74, 19.4], eye: { turn: -0.72, tilt: 0.36, far: 18, look: [73, 20.6, 1.9] } },
+  { id: 'ucla', at: [-55, -11], name: 'LOS ANGELES', label: [-60, -26.5], eye: { turn: 0.36, tilt: 0.4, far: 23, look: [-59.3, -11.6, 1.7] } },
+  { id: 'boston', at: [61.4, 13.5], name: 'BOSTON', label: [50, 9.4], eye: { turn: 0.3, tilt: 0.5, far: 19.5, look: [58.8, 15.8, 1.4] } },
+  { id: 'la-jolla', at: [-52, -38.4], name: 'LA JOLLA', label: [-60, -48.4], eye: { turn: -1.12, tilt: 0.3, far: 20.5, look: [-56.6, -38.3, 2.2] } },
+  { id: 'harbour', at: [74, 19.4], eye: { turn: -0.4, tilt: 0.38, far: 23, look: [75.4, 21.4, 2.2] } },
 ].map(s => ({ ...s, s: road.near(...s.at) }));

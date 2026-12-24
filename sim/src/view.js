@@ -211,7 +211,7 @@ export async function createView(canvas, look, drywall, props) {
   flat(new THREE.PlaneGeometry(1600, 1600), sheet('sea', 1), -DROP);
 
   // Ink: the road, the floor plans, the coast and the waves.
-  const pen = new Pen(), blue = new Pen(), waves = new Pen(), kits = buildings.map(b => b.kit());
+  const pen = new Pen(), blue = new Pen(), waves = new Pen(), rivers = new Pen(), kits = buildings.map(b => b.kit());
   pen.path(outline, 0.07, true);
   for (const d of [-0.72, 0.72]) { const line = road.at.map((p, i) => { const q = road.at[Math.min(road.at.length - 1, i + 1)], o = road.at[Math.max(0, i - 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [p[0] - (q[1] - o[1]) / l * d, p[1] + (q[0] - o[0]) / l * d]; }); for (let i = 0; i + 1 < line.length; i++) pen.line(...line[i], ...line[i + 1], 0.05); }
   road.at.forEach((p, i) => { if (i % 5 < 3 && i + 1 < road.at.length) pen.line(...p, ...road.at[i + 1], 0.04); });
@@ -220,15 +220,17 @@ export async function createView(canvas, look, drywall, props) {
   for (const s of stops) { pen.arc(s.at[0], s.at[1], 0.34, 0, 2 * Math.PI, 0.03); pen.line(s.at[0] - 0.5, s.at[1], s.at[0] + 0.5, s.at[1], 0.014); pen.line(s.at[0], s.at[1] - 0.5, s.at[0], s.at[1] + 0.5, 0.014); }
   for (const [x0, y0, x1, y1] of [[-71.5, -17.4, -46.5, -17.4], [-71.5, -12.9, -46.5, -12.9]]) pen.line(x0, y0, x1, y1, 0.02); // the quad's paths
   for (const x of [-68, -60.5, -53.4]) pen.line(x, -12.9, x, -17.4, 0.014); pen.line(-68, -12.9, -53.4, -17.4, 0.014); pen.line(-68, -17.4, -53.4, -12.9, 0.014);
-  [2.2, 3.6, 5.6, 8.4].forEach((d, i) => { const line = shore(d); for (let k = 0; k + 1 < line.length; k++) if ((k * 7 + i * 5) % 13 > 2 + i * 2) { const [a, b] = [line[k], line[k + 1]]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 5) waves.line(...a, ...b, 0.05 + 0.02 * i); } });
+  [2.2, 3.6, 5.6, 8.4].forEach((d, i) => { const line = shore(d), open = line.map(p => outline.every(q => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 > (d * 0.8) ** 2)); for (let k = 0; k + 1 < line.length; k++) if ((k * 7 + i * 5) % 13 > 2 + i * 2 && open[k] && open[k + 1]) { const [a, b] = [line[k], line[k + 1]]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 5) waves.line(...a, ...b, 0.05 + 0.02 * i); } });
   const river = [[-93.3, 46], [-92.6, 44.4], [-91.2, 43], [-90.4, 41.5], [-91.2, 40], [-90.2, 38.7], [-89.2, 37], [-90, 35], [-91.1, 33.2], [-91.5, 31.3], [-90, 29.7]].map(p => place(...p)), missouri = [[-111.5, 46.5], [-104, 47.9], [-100.6, 46], [-98, 42.8], [-95.8, 41], [-94.6, 39.1], [-90.3, 38.8]].map(p => place(...p));
   const curve = points => new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(points.length * 8).map(v => [v.x, v.y]);
-  for (const r of [river, missouri]) for (const w of [0]) waves.path(curve(r), 0.16);
+  for (const r of [river, missouri]) rivers.path(curve(r), 0.16);
   const inkOf = (p, z, opacity) => { const m = new THREE.Mesh(p.geometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity })); m.position.z = z; scene.add(m); return m; };
-  const lines = inkOf(pen, 0.004, 0.88), water = inkOf(waves, 0.003, 0.35), sea = water.clone(); sea.position.z = -DROP + 0.01; scene.add(sea);
-  // Rivers lie on the land, waves on the sea; the same strokes are drawn at both heights and hidden where they do not belong.
-  const letters = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 2.1]), ['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42], ['PACIFIC', -80.5, -14, 1.5, Math.PI / 2], ['ATLANTIC', 88.5, -6, 1.5, Math.PI / 2.6]], renderer.capabilities.getMaxAnisotropy());
-  letters.position.z = 0.006; scene.add(letters);
+  const lines = inkOf(pen, 0.004, 0.88), water = [inkOf(rivers, 0.003, 0.4), inkOf(waves, -DROP + 0.01, 0.4)];
+  const sharp = renderer.capabilities.getMaxAnisotropy();
+  // Town names for the view from above; they fade when one comes close. The buildings' names are small and stay.
+  const names = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 3.6]), ['PACIFIC', -84, -14, 2.6, Math.PI / 2], ['ATLANTIC', 88, -9, 2.6, Math.PI / 2.6]], sharp);
+  const letters = lettering([['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42]], sharp);
+  letters.position.z = 0.006; names.position.z = 0.02; names.renderOrder = 4; scene.add(letters, names);
   // The way so far, in blue.
   const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false })); trail.position.z = 0.005; trail.frustumCulled = false; scene.add(trail);
   { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, s); }
@@ -275,7 +277,7 @@ export async function createView(canvas, look, drywall, props) {
       const l = LOOKS[name];
       for (const k of ['paper', 'glow', 'sea', 'deep', 'shade', 'grid']) shared[k].value.set(l[k]);
       shared.gridAlpha.value = l.gridAlpha; scene.background = new THREE.Color(l.deep); edge.color.set(l.card);
-      for (const m of [lines, letters]) m.material.color.set(l.ink); water.material.color.set(l.blue); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.ink);
+      for (const m of [lines, letters, names]) m.material.color.set(l.ink); for (const m of water) m.material.color.set(l.blue); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.ink);
       for (const m of view.accents) m.color.set(l.blue);
       around.paper.material.color.set(l.card);
       sun.color.set(l.sun); sun.intensity = l.sunPower; sky.color.set(l.sky); sky.groundColor.set(l.ground); sky.intensity = l.fill; scene.environmentIntensity = l.env;
@@ -311,6 +313,7 @@ export async function createView(canvas, look, drywall, props) {
       const step = half * 2 / 2048 * 8, sx = Math.round(eye.x / step) * step, sy = Math.round(eye.y / step) * step, k = 18 + half * 1.6; // whole steps, so shadows do not crawl
       sun.target.position.set(sx, sy, 0); sun.position.set(sx - 0.54 * k, sy - 0.47 * k, 0.7 * k);
       trail.geometry.setDrawRange(0, Math.max(0, road.at.length * s / road.length | 0) * 6); trail.material.opacity = THREE.MathUtils.clamp((eye.far - 24) / 50, 0.1, 0.95);
+      names.material.opacity = THREE.MathUtils.clamp((eye.far - 45) / 45, 0, 1); names.visible = names.material.opacity > 0;
       const big = eye.far * 0.011; ring.scale.setScalar(big * (1 + 0.15 * Math.sin(performance.now() / 260))); ring.position.set(x, y, 0.3); ring.material.opacity = THREE.MathUtils.clamp((eye.far - 40) / 30, 0, 1); ring.visible = ring.material.opacity > 0;
     },
     /** What is under the pointer: a loose thing, or a place on the map. */

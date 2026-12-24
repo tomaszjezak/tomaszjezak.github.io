@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const CELL = [0.72, 0.6]; // one board of the model
-export const TINT = { white: [0.93, 0.92, 0.89], stone: [0.88, 0.83, 0.74], brick: [0.70, 0.36, 0.25], roof: [0.72, 0.36, 0.22], concrete: [0.80, 0.79, 0.75], dark: [0.16, 0.18, 0.22], copper: [0.42, 0.60, 0.53], wood: [0.62, 0.46, 0.30], blue: [0.10, 0.22, 0.85], leaf: [0.45, 0.53, 0.42] };
+export const TINT = { white: [0.93, 0.92, 0.89], stone: [0.86, 0.80, 0.70], sand: [0.80, 0.61, 0.46], brick: [0.60, 0.27, 0.18], roof: [0.62, 0.27, 0.15], concrete: [0.80, 0.79, 0.75], dark: [0.16, 0.18, 0.22], copper: [0.42, 0.60, 0.53], wood: [0.62, 0.46, 0.30], blue: [0.10, 0.22, 0.85], leaf: [0.45, 0.53, 0.42] };
 
 export class Kit {
   constructor(height) { this.height = height; this.skin = { p: [], n: [], a: [], t: [] }; this.steel = { p: [], n: [], a: [] }; this.glass = { p: [], n: [], a: [] }; this.ink = []; }
@@ -67,13 +67,13 @@ export class Kit {
     return this;
   }
   /** A ridge roof over a rectangle; `along` x or y. Rafters included. */
-  gable(x0, y0, x1, y1, z, rise, tint, along = 'x', over = 0.12) {
+  gable(x0, y0, x1, y1, z, rise, tint, along = 'x', over = 0.12, end = tint) {
     x0 -= over; x1 += over; y0 -= over; y1 += over;
     const t = 0.05, m = along === 'x' ? (y0 + y1) / 2 : (x0 + x1) / 2, R = (p, q, r, s) => [p, q, r, s];
     const top = along === 'x'
       ? [R([x0, y0, z], [x1, y0, z], [x1, m, z + rise], [x0, m, z + rise]), R([x1, y1, z], [x0, y1, z], [x0, m, z + rise], [x1, m, z + rise]), [[x1, y0, z], [x1, y1, z], [x1, m, z + rise]], [[x0, y1, z], [x0, y0, z], [x0, m, z + rise]]]
       : [R([x1, y0, z], [x1, y1, z], [m, y1, z + rise], [m, y0, z + rise]), R([x0, y1, z], [x0, y0, z], [m, y0, z + rise], [m, y1, z + rise]), [[x0, y0, z], [x1, y0, z], [m, y0, z + rise]], [[x1, y1, z], [x0, y1, z], [m, y1, z + rise]]];
-    this.faces(top, tint); this.faces([[[x0, y1, z - t], [x1, y1, z - t], [x1, y0, z - t], [x0, y0, z - t]]], tint);
+    this.faces(top.slice(0, 2), tint); this.faces(top.slice(2), end); this.faces([[[x0, y1, z - t], [x1, y1, z - t], [x1, y0, z - t], [x0, y0, z - t]]], tint);
     const n = Math.round((along === 'x' ? x1 - x0 : y1 - y0) / 0.5);
     for (let i = 0; i <= n; i++) { const k = i / n; if (along === 'x') { const x = x0 + (x1 - x0) * k; this.bar([x, y0, z - 0.03], [x, m, z + rise - 0.03], 0.03, 0.03); this.bar([x, y1, z - 0.03], [x, m, z + rise - 0.03], 0.03, 0.03); } else { const y = y0 + (y1 - y0) * k; this.bar([x0, y, z - 0.03], [m, y, z + rise - 0.03], 0.03, 0.03); this.bar([x1, y, z - 0.03], [m, y, z + rise - 0.03], 0.03, 0.03); } }
     return this;

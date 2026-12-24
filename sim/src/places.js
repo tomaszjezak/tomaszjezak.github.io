@@ -9,23 +9,23 @@ const square = (cx, cy, h, cut = 0) => cut ? [[-h, -h + cut], [-h + cut, -h], [h
 function royce(x, y) {
   const k = new Kit(5.6), w = 2.15, d = 3.4, tower = 1.5;
   // Middle: three portals, a row of arches, a round window under the gable.
-  k.wall([x - w, y], [x + w, y], 0, 3.3, { tint: T.stone, holes: [...row(3, 0.35, 2 * w - 0.35, 0.72, 0, 1.25, true), ...row(7, 0.3, 2 * w - 0.3, 0.34, 1.65, 2.6, true)] });
-  k.wall([x + w, y + d], [x - w, y + d], 0, 3.3, { tint: T.stone, holes: row(6, 0.3, 2 * w - 0.3, 0.4, 0.8, 2.3, true) });
-  k.gable(x - w, y, x + w, y + d, 3.3, 0.95, T.roof, 'y', 0.06);
+  k.wall([x - w, y], [x + w, y], 0, 3.3, { tint: T.sand, holes: [...row(3, 0.35, 2 * w - 0.35, 0.72, 0, 1.25, true), ...row(7, 0.3, 2 * w - 0.3, 0.34, 1.65, 2.6, true)] });
+  k.wall([x + w, y + d], [x - w, y + d], 0, 3.3, { tint: T.sand, holes: row(6, 0.3, 2 * w - 0.3, 0.4, 0.8, 2.3, true) });
+  k.gable(x - w, y, x + w, y + d, 3.3, 0.95, T.roof, 'y', 0.06, T.sand);
   k.put(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 28), new THREE.Matrix4().makeRotationX(0).setPosition(x, y - 0.075, 3.62), T.dark);
   for (const z of [1.42, 2.82]) k.put(new THREE.BoxGeometry(2 * w, 0.1, 0.07), new THREE.Matrix4().makeTranslation(x, y - 0.08, z), T.white);
   for (const s of [-1, 1]) {
     const a = x + s * (w + tower / 2), h = tower / 2, H = 5.0;
     const side = [...row(1, 0, tower, 0.42, 0.5, 1.5, true), ...row(2, 0.25, tower - 0.25, 0.2, 2.1, 2.9, true), ...row(3, 0.2, tower - 0.2, 0.27, 3.75, 4.6, true)];
-    k.room(a - h, y - 0.18, a + h, y - 0.18 + tower, 0, H, { tint: T.stone, sides: [side, side, side, side] });
+    k.room(a - h, y - 0.18, a + h, y - 0.18 + tower, 0, H, { tint: T.sand, sides: [side, side, side, side] });
     for (const z of [1.8, 3.4, 4.82]) k.put(new THREE.BoxGeometry(tower + 0.16, tower + 0.16, 0.08), new THREE.Matrix4().makeTranslation(a, y - 0.18 + h, z), T.white);
     k.hip(a, y - 0.18 + h, h * 1.52, H, 0.62, T.roof);
     // Wings.
     const x0 = s < 0 ? x - w - tower - 3.7 : x + w + tower, x1 = x0 + 3.7, base = y + 0.05;
-    k.wall([x1, base + 2.4], [x0, base + 2.4], 0, 2.44, { tint: T.stone, holes: row(5, 0.2, 3.5, 0.4, 0.7, 1.9, true) });
-    k.wall(s < 0 ? [x0, base + 2.4] : [x1, base], s < 0 ? [x0, base] : [x1, base + 2.4], 0, 2.44, { tint: T.stone, holes: row(3, 0.2, 2.2, 0.4, 0.7, 1.9, true) });
-    if (s > 0) k.wall([x0, base], [x1, base], 0, 2.44, { tint: T.stone, holes: [...row(5, 0.15, 3.55, 0.5, 0, 1.15, true), ...row(5, 0.15, 3.55, 0.3, 1.5, 2.15, true)] });
-    k.gable(x0, base, x1, base + 2.4, 2.46, 0.6, T.roof, 'x');
+    k.wall([x1, base + 2.4], [x0, base + 2.4], 0, 2.44, { tint: T.sand, holes: row(5, 0.2, 3.5, 0.4, 0.7, 1.9, true) });
+    k.wall(s < 0 ? [x0, base + 2.4] : [x1, base], s < 0 ? [x0, base] : [x1, base + 2.4], 0, 2.44, { tint: T.sand, holes: row(3, 0.2, 2.2, 0.4, 0.7, 1.9, true) });
+    if (s < 0) k.wall([x0, base], [x1, base], 0, 2.44, { tint: T.sand, holes: [...row(5, 0.15, 3.55, 0.5, 0, 1.15, true), ...row(5, 0.15, 3.55, 0.3, 1.5, 2.15, true)] });
+    k.gable(x0, base, x1, base + 2.4, 2.46, 0.6, T.roof, 'x', 0.12, T.sand);
   }
   return k;
 }
@@ -38,7 +38,7 @@ function powell(x, y) {
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? x - w - 3 : x + w, x1 = x0 + 3;
     k.room(x0, y - d + 0.4, x1, y - 0.3, 0, 1.75, { tint: T.brick, skip: [s < 0 ? 1 : 3], sides: [row(5, 0.1, 2.9, 0.32, 0.4, 1.35, true), row(3, 0.2, 2.1, 0.32, 0.4, 1.35, true), row(5, 0.1, 2.9, 0.32, 0.4, 1.35, true), row(3, 0.2, 2.1, 0.32, 0.4, 1.35, true)] });
-    k.gable(x0, y - d + 0.4, x1, y - 0.3, 1.77, 0.5, T.roof, 'x');
+    k.gable(x0, y - d + 0.4, x1, y - 0.3, 1.77, 0.5, T.roof, 'x', 0.12, T.brick);
   }
   // Tower: eight sides, an arch in each, then the dome and its lantern.
   const c = [x, y - 1.5], r = 1.12, at = i => [c[0] + r * Math.cos((i + 0.5) * Math.PI / 4), c[1] + r * Math.sin((i + 0.5) * Math.PI / 4)], side = 2 * r * Math.sin(Math.PI / 8);
@@ -145,8 +145,8 @@ export const buildings = [
 const LOW = 2.44;
 /** The walls the robot builds with its own arm: from, to, thickness, height, and the finish. The front is the left side. */
 export const walls = [
-  { stop: 0, from: [-62.65 - 1.5, -9.95], to: [-62.65 - 1.5 - 3.7, -9.95], t: 0.09, h: LOW, tint: TINT.stone },
-  { stop: 1, from: [57.45, 14.5], to: [53.75, 14.5], t: 0.09, h: 3.66, tint: TINT.white },
+  { stop: 0, from: [-53.15, -9.95], to: [-56.85, -9.95], t: 0.09, h: LOW, tint: TINT.sand },
+  { stop: 1, from: [63.25, 14.5], to: [59.55, 14.5], t: 0.09, h: 3.66, tint: TINT.white },
   { stop: 2, from: [-53.02, -40.3], to: [-53.02, -36.5], t: 0.09, h: 1.22, tint: TINT.concrete },
   { stop: 3, from: [72.98, 19.3], to: [72.98, 21.2], t: 0.09, h: LOW, tint: TINT.brick },
 ];
@@ -154,14 +154,14 @@ for (const w of walls) { w.sides = [w.stop < 2 ? 1 : -1]; w.doors = []; w.window
 
 export const trees = {
   // Tall, bare trunks and loose grey-green crowns.
-  gum: [[-61, -30.6], [-63.5, -31.8], [-65.4, -34.4], [-66.6, -37], [-65.8, -40.4], [-66.9, -43.2], [-63.4, -45.6], [-60, -46.2], [-56.6, -46.8], [-50, -31.5], [-48.6, -34.6], [-48.8, -42.6], [-57.6, -30.4], [-68.4, -35.6], [-64.2, -47.6], [-68, -40.2]],
-  round: [[-66.5, -14], [-63, -14.6], [-59.6, -14.2], [-56.4, -14.6], [-67.5, -17.5], [-64, -19.5], [-60.2, -18.4], [-47.6, -14], [-46.6, -18], [-70.4, -8.6], [-71, -14.6], [66.6, 17], [67.4, 20], [70.8, 12.6], [52, 10.6], [57, 9.8], [62.6, 9.6], [48.4, 17.6], [47.6, 11], [68.6, 24.4], [76.4, 25.8], [76.2, 13.6]],
-  palm: [[-68.6, -12.8], [-65.4, -12.7], [-55, -12.8], [-51.4, -12.7], [-48.6, -8.6], [-72.4, -11.8]],
+  gum: [[-61, -30.6], [-63.5, -31.8], [-65.4, -34.4], [-66.6, -37], [-65.8, -40.4], [-66.9, -43.2], [-63.4, -45.6], [-60, -46.2], [-56.6, -46.8], [-57.6, -30.4], [-68.4, -35.6], [-64.2, -47.6], [-68, -40.2]],
+  round: [[-69.6, -15], [-66.4, -18.6], [-63.6, -20.6], [-59.8, -19.6], [-69.4, -20.4], [-47.6, -14.4], [-46.4, -18], [-70.4, -8.6], [-71, -14.6], [66.6, 17], [67.4, 20], [70.8, 12.6], [52, 10.4], [48.4, 17.6], [47.6, 11], [68.6, 24.4], [76.4, 25.8], [76.2, 13.6]],
+  palm: [[-68.6, -13.4], [-64.6, -13.4], [-50.4, -13.2], [-49.4, -8.4], [-72.4, -11.8], [-70.2, -8.2]],
 };
 
 /** Loose things to push, beside the stops: half sizes in metres, mass in kilograms. */
 export const props = [
-  ...[[-60.2, -11.9, 0.2], [-59.7, -12.3, 0.9], [-68.6, -12.1, 0.4], [60.6, 12.4, 0.15], [61.2, 12.1, 0.8], [-50.9, -41.2, 0.5], [-50.6, -35.2, 0.1], [75.2, 22.4, 0.3], [75.1, 16.6, 1.1]]
+  ...[[-58.6, -11.9, 0.2], [-58.1, -12.3, 0.9], [-51.6, -12.1, 0.4], [57.6, 12.4, 0.15], [57.1, 12.1, 0.8], [-50.9, -41.2, 0.5], [-50.6, -35.2, 0.1], [75.2, 22.4, 0.3], [75.1, 16.6, 1.1]]
     .map(([x, y, yaw], i) => ({ kind: 'box', x, y, z: 0.17 + i % 2 * 0.03, yaw, size: [0.2 + i % 2 * 0.05, 0.17 + i % 3 * 0.03, 0.17 + i % 2 * 0.03], mass: 3 })),
-  ...[[-62.6, -12.3], [58.4, 12.1], [-50.8, -36.6], [75.3, 20.4]].map(([x, y]) => ({ kind: 'bucket', x, y, z: 0.15, yaw: 0, size: [0.13, 0.15], mass: 2 })),
+  ...[[-61.6, -12.2], [59, 12.1], [-50.8, -36.6], [75.3, 20.4]].map(([x, y]) => ({ kind: 'bucket', x, y, z: 0.15, yaw: 0, size: [0.13, 0.15], mass: 2 })),
 ];
