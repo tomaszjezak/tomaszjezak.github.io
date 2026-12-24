@@ -60,6 +60,7 @@ export async function start(journey, base) {
     eye.far *= Math.exp(Math.log(far / eye.far) * k); eye.tilt += (tilt - eye.tilt) * k; eye.turn += turnBack(turn - eye.turn) * k;
     eye.x += (x - eye.x) * k; eye.y += (y - eye.y) * k; eye.z += (z - eye.z) * k;
     if (Math.abs(pilot.speed) > 3) { eye.dx *= 1 - k; eye.dy *= 1 - k; }
+    view.settle(smooth(1 - chapters[0].getBoundingClientRect().top / innerHeight));
     view.shoot(sim.state.x, sim.state.y, pilot.s);
   }
 
@@ -89,7 +90,7 @@ export async function start(journey, base) {
     if (on && !frame) { before = performance.now(); frame = requestAnimationFrame(tick); }
     if (!on && frame) { cancelAnimationFrame(frame); frame = 0; keys.clear(); }
   };
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }).observe(canvas);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; run(); }, { rootMargin: '-2px' }).observe(canvas);
   document.addEventListener('visibilitychange', run);
   new ResizeObserver(() => { view.size(); if (!frame) view.draw(); }).observe(canvas);
   new MutationObserver(() => { view.dress(look()); if (!frame) view.draw(); }).observe(document.documentElement, { attributeFilter: ['data-theme'] });
@@ -128,7 +129,7 @@ export async function start(journey, base) {
   // From the whole map down to where the page stands.
   Object.assign(eye, { turn: 0, tilt: 1.2, far: 215 * view.wide, x: 0, y: -8, z: 0 });
   const s0 = fromPage(); if (Math.abs(s0 - pilot.s) > 1) pilot.go(s0);
-  advance(1 / 60); view.draw();
+  advance(1 / 60); await view.warm(); view.draw();
   journey.classList.add('live');
   run();
   return {

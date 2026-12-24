@@ -301,12 +301,12 @@ export async function createView(canvas, look, drywall, props) {
       const w = canvas.clientWidth, h = canvas.clientHeight, card = document.querySelector('.note')?.getBoundingClientRect(), beside = w > 900 && card ? card.right + 12 : 0;
       renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.fov = beside ? 30 : 46;
-      // The picture sits in what the words leave free: beside the card, or above it on small windows.
-      camera.setViewOffset(w, h, -beside / 2, beside ? -h * 0.02 : h * 0.23, w, h);
+      // The picture sits in what the words leave free: beside the card; on small windows below the name, then (`below` = 1) above the card.
+      view.settle = below => camera.setViewOffset(w, h, -beside / 2, h * (beside ? -0.02 : 0.31 * below - 0.08), w, h); view.settle(0);
       view.wide = beside ? Math.max(1, 1.02 / ((w - beside) / h)) : Math.max(0.8, 0.62 * h / w);
     },
     /** No words to make room for: the still pictures. */
-    centre() { camera.clearViewOffset(); },
+    centre() { view.settle = () => {}; camera.clearViewOffset(); },
     /** Draws what has been built: only what changed. */
     grow(dt, time, progress) {
       for (const p of pieces) { if (p.time >= 0 && p.time < 1.3) p.time += dt; const now = p.time < 0 ? -1 : Math.min(p.time, 1.3); if (now !== p.drawn) { p.drawn = now; lay(p); } }
@@ -341,6 +341,12 @@ export async function createView(canvas, look, drywall, props) {
       const o = ray.ray.origin, d = ray.ray.direction, t = -o.z / d.z; return t > 0 ? { place: [o.x + d.x * t, o.y + d.y * t] } : {};
     },
     draw() { renderer.render(scene, camera); },
+    /** Prepares everything once, also what is still hidden, so that nothing stutters when it first appears. */
+    async warm() {
+      const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+      await renderer.compileAsync(scene, camera); view.draw();
+      for (const o of hidden) o.visible = false;
+    },
   };
   view.dress(look); view.size();
   return view;
