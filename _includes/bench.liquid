@@ -4,19 +4,14 @@
   {% assign actions = 'Stack cubes,Start coverage,Drive route,Move fleet,Match vectors' | split: ',' %}
   <div class="bench-head"><span class="label">Interactive lab / 3D</span><button class="reset" hidden type="button">Reset view ↺</button></div>
   <div class="viewport">
-    <img class="poster" src="/assets/img/lab-{{ page.station | default: 'arm' }}.webp" alt="Illustration of the selected project">
+    <img class="poster" src="/assets/img/lab-{{ page.station | default: 'arm' }}.webp" alt="Illustration of the selected project" loading="lazy">
     <canvas hidden tabindex="0" aria-label="3D model. Drag or use arrow keys to orbit, plus and minus to zoom. Press space to run or pause."></canvas>
   </div>
   <div class="console">
     <div class="readout"><span class="status label" aria-live="polite">Illustrative model</span><span class="hint" hidden>Drag to orbit</span></div>
     <button class="play pill" type="button" hidden>Run</button>
   </div>
-  <div
-    class="choices"
-    {% unless page.show_lab %}
-      hidden
-    {% endunless %}
-  >
+  <div class="choices"{% unless include.all %} hidden{% endunless %}>
     {% for instrument in instruments %}
       {% assign item = site.projects | where: 'station', instrument | first %}
       <a
@@ -24,18 +19,16 @@
         data-model="{{ instrument }}"
         data-action="{{ actions[forloop.index0] }}"
         data-title="{{ item.title | escape }}"
-        {% if instrument == page.station or page.show_lab and forloop.first %}
-          aria-current="true"
-        {% endif %}
+        {% if instrument == page.station or include.all and forloop.first %}aria-current="true"{% endif %}
       >
         {{- names[forloop.index0] -}}
       </a>
     {% endfor %}
   </div>
-  {% if page.show_lab -%}
+  {% if include.all -%}
     {% assign first_project = site.projects | where: 'station', 'arm' | first %}
-    <a class="project-link" href="{{ first_project.url | relative_url }}"
-      ><span>{{ first_project.title | escape }}</span> ↗</a
-    >
+    <a class="project-link" href="{{ first_project.url | relative_url }}"><span>{{ first_project.title | escape }}</span> ↗</a>
   {%- endif %}
 </section>
+<script defer crossorigin="anonymous" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script defer src="{{ '/assets/js/lab.js' | relative_url }}"></script>

@@ -1,5 +1,4 @@
 ---
-layout: lab
 title: Mobile Robotics
 description: Five experiments on a Wave Rover, from open-loop driving to mapping and autonomous coverage. With Bryce Hackel at UC San Diego.
 category: robotics

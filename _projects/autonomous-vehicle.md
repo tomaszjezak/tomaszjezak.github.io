@@ -1,9 +1,8 @@
 ---
-layout: lab
 station: autonomy
 title: Campus Car Autonomy Stack
 description: Localization and ROS2 development at UCSD Cognitive Robotics Lab
-img: assets/img/campus-car.jpg
+img: assets/img/campus-car.webp
 importance: 1
 category: research
 ---

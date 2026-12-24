@@ -1,0 +1,37 @@
+<section class="first" aria-label="Simulation: a walking robot on a floor plan">
+  <picture class="still">
+    <source media="(max-width: 700px)" srcset="{{ '/assets/img/first-screen-tall.webp' | relative_url }}">
+    <img src="{{ '/assets/img/first-screen.webp' | relative_url }}" alt="A white humanoid robot walks across a floor plan. Around it the drawn lines have risen into timber stud walls." loading="lazy">
+  </picture>
+  <canvas tabindex="0" aria-label="Live simulation. Walk with W, A, S, D or the arrow keys. Click a thing to push it, click the floor to send the robot there."></canvas>
+  <div class="wrap words">
+    <h1>Tomasz Jezak</h1>
+    <p>Robotics and machine learning at Amazon’s Industrial Robotics Group and UC San Diego.</p>
+  </div>
+  <div class="wrap controls">
+    <p class="hint-mouse"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, click to push</p>
+    <p class="hint-touch">Stick to walk, tap to push</p>
+    <button class="run" type="button">Pause</button>
+  </div>
+  <div class="stick" aria-hidden="true"><i></i></div>
+</section>
+<script type="module">
+  // Text first. The simulation follows once the page is painted, and only where it can run and is wanted.
+  const first = document.querySelector('.first'), button = first.querySelector('.run');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  const able = 'DecompressionStream' in window && !!document.createElement('canvas').getContext('webgl2');
+  let sim;
+  const load = async () => {
+    try { sim = await (await import('{{ '/assets/sim/sim.js' | relative_url }}')).start(first, new URL('{{ '/assets/sim/' | relative_url }}', location)); }
+    catch (error) { console.error(error); first.classList.add('calm'); button.hidden = true; }
+  };
+  const label = paused => { button.textContent = paused ? 'Run the simulation' : 'Pause'; };
+  if (!able) { first.classList.add('calm'); button.hidden = true; }
+  else if (calm) { first.classList.add('calm'); label(true); }
+  else (window.requestIdleCallback ?? setTimeout)(load, { timeout: 600 });
+  button.addEventListener('click', async () => {
+    if (!sim) { label(false); await load(); first.classList.remove('calm'); return; }
+    label(sim.pause());
+  });
+</script>
+<noscript><style>.first .still { display: block } .first .controls { display: none }</style></noscript>

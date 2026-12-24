@@ -1,0 +1,15 @@
+{% assign works = site.projects | sort: 'importance' %}
+<ul class="cards">
+  {% for work in works %}
+    {% assign illustration = 'assets/img/lab-' | append: work.station | append: '.webp' %}
+    {% assign picture = work.img | default: illustration %}
+    <li>
+      <a class="card" href="{{ work.url | relative_url }}">
+        <span class="picture"><img src="{{ picture | relative_url }}" alt="" loading="lazy"></span>
+        <h3>{{ work.title | escape }}</h3>
+        <p>{{ work.description | escape }}</p>
+        {% if work.course %}<small>{{ work.course }}{% if work.demos %} · {{ work.demos.size }} demos{% endif %}</small>{% endif %}
+      </a>
+    </li>
+  {% endfor %}
+</ul>

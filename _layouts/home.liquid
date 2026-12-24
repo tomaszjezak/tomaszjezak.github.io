@@ -1,0 +1,27 @@
+---
+layout: site
+kind: home
+---
+{% include first-screen.liquid %}
+<main id="main" class="wrap">
+  <section class="about" id="about">
+    <div class="text">{{ content }}</div>
+    <img class="portrait" src="{{ '/assets/img/headshot.webp' | relative_url }}" width="720" height="720" alt="Portrait of Tomasz Jezak" loading="lazy">
+  </section>
+  <section class="timeline" id="timeline">
+    <h2>Timeline</h2>
+    <ol>
+      {% assign items = site.news | sort: 'date' | reverse %}
+      {% for item in items %}
+        <li>
+          <time datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: '%b %-d, %Y' }}</time>
+          <div>{{ item.content | markdownify }}</div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+  <section class="work">
+    <h2>Projects &amp; papers</h2>
+    {% include cards.liquid %}
+  </section>
+</main>

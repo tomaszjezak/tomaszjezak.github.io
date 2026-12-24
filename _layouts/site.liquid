@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="{{ site.lang }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    {% assign title = page.title | append: ' · ' | append: site.title %}
+    {% if page.url == '/' %}{% assign title = site.title %}{% endif %}
+    {% assign description = page.description | default: site.description | strip_html | strip | escape %}
+    <title>{{ title | escape }}</title>
+    <meta name="description" content="{{ description }}">
+    {% if page.redirect %}
+      <meta http-equiv="refresh" content="{{ page.wait | default: 0 }}; url={{ page.redirect | relative_url }}">
+      <link rel="canonical" href="{{ page.redirect | absolute_url }}">
+    {% else %}
+      <link rel="canonical" href="{{ page.url | absolute_url }}">
+    {% endif %}
+    <meta property="og:title" content="{{ title | escape }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ page.url | absolute_url }}">
+    <meta property="og:image" content="{{ '/assets/img/first-screen.jpg' | absolute_url }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#f4f3ef">
+    <link rel="icon" href="{{ '/assets/img/mark.svg' | relative_url }}" type="image/svg+xml">
+    <link rel="preload" href="{{ '/assets/fonts/dm-sans.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ '/assets/css/site.css' | relative_url }}?{{ site.time | date: '%s' }}">
+    <script>
+      // Before the first paint: the chosen colours, else the light sheet.
+      try { document.documentElement.dataset.theme = localStorage.theme || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }
+    </script>
+  </head>
+  <body class="{{ page.kind | default: layout.kind }}">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="brand" href="{{ '/' | relative_url }}" aria-label="Tomasz Jezak, home"><span aria-hidden="true">TJ</span></a>
+      <nav aria-label="Main">
+        <a href="{{ '/#about' | relative_url }}">About</a>
+        <a href="{{ '/projects/' | relative_url }}"{% if page.url contains '/projects/' %} aria-current="page"{% endif %}>Projects &amp; papers</a>
+        <button class="theme" type="button" aria-label="Switch between light and dark"></button>
+      </nav>
+    </header>
+    {{ content }}
+    <footer class="wrap">
+      <span>© {{ site.time | date: '%Y' }} {{ site.title }}</span>
+      <nav aria-label="Elsewhere">
+        <a href="https://github.com/{{ site.data.socials.github_username }}">GitHub</a>
+        <a href="https://www.linkedin.com/in/{{ site.data.socials.linkedin_username }}">LinkedIn</a>
+        <a href="https://www.youtube.com/@{{ site.data.socials.youtube_id }}">YouTube</a>
+      </nav>
+    </footer>
+    <script>
+      document.querySelector('.theme').addEventListener('click', () => {
+        const root = document.documentElement, next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.theme = next; } catch {}
+      });
+    </script>
+  </body>
+</html>

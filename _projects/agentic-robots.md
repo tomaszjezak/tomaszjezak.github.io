@@ -1,5 +1,4 @@
 ---
-layout: lab
 title: Agentic Solutions for General Purpose Robotics
 description: Alexiy Buynitsky, Conor McGartoll, Marco Lorenz, and Tomasz Jezak · UC San Diego
 category: robotics
