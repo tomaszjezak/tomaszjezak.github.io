@@ -49,39 +49,50 @@ function powell(x, y) {
   return k;
 }
 
-/** Geisel Library: floors that widen and narrow again, held up by bent concrete piers over a terrace. The show piece. */
+/** Geisel Library: glass floors that widen to the middle and narrow again, held up by bent concrete piers. The rest of the
+ *  library lies half underground: a low terrace with light wells, planting, stairs, and an entrance the robot builds. */
 function geisel(x, y, half) {
-  const k = new Kit(5.9), P = 1.22;
-  // Terrace: the east front is the robot's work.
-  k.room(x - half, y - half, x + half, y + half, 0, P, { tint: T.concrete, skip: [1], sides: [row(9, 0.4, 2 * half - 0.4, 0.6, 0.35, 0.95), [], row(9, 0.4, 2 * half - 0.4, 0.6, 0.35, 0.95), []] });
-  k.wall([x + half, y - half], [x + half, y - 1.95], 0, P, { tint: T.concrete }); k.wall([x + half, y + 1.95], [x + half, y + half], 0, P, { tint: T.concrete });
-  k.slab(square(x, y, half + 0.08), P, 0.1, T.concrete);
-  // Core and floors: half width, underside.
-  k.room(x - 0.95, y - 0.95, x + 0.95, y + 0.95, P + 0.1, 2.75, { tint: T.concrete, line: false });
-  const floors = [[1.95, 2.55], [2.95, 3.12], [3.75, 3.69], [3.1, 4.26], [2.2, 4.83]], up = 0.57, plate = 0.13;
+  const k = new Kit(5.6), P = 0.42, T1 = T.concrete, rectangle = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  // Terrace, with wells cut into it, glass round their edges and green inside.
+  const wells = [[-3.75, -3.7, -1.6, -2.75], [1.3, -3.7, 3.6, -2.75], [-3.75, 2.75, -1.2, 3.7], [1.7, 2.75, 3.6, 3.7], [-3.8, -1.5, -2.95, 1.5]].map(w => [x + w[0], y + w[1], x + w[2], y + w[3]]);
+  k.room(x - half, y - half, x + half, y + half, 0, P, { tint: T1, sides: [[1.4, 3.1, 5.6, 7.3].map(s => ({ s, w: 1.3, z0: 0.1, z1: 0.34 })), [], [1.4, 3.1, 5.6, 7.3].map(s => ({ s, w: 1.3, z0: 0.1, z1: 0.34 })), []] });
+  k.slab(square(x, y, half + 0.05), P, 0.07, T1, wells.map(w => rectangle(...w)));
+  for (const [x0, y0, x1, y1] of wells) {
+    k.put(new THREE.BoxGeometry(x1 - x0, y1 - y0, 0.12), new THREE.Matrix4().makeTranslation((x0 + x1) / 2, (y0 + y1) / 2, 0.16), T.leaf);
+    for (const [a, b] of [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]]) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); k.put(new THREE.BoxGeometry(b[0] === a[0] ? 0.015 : l, b[0] === a[0] ? l : 0.015, 0.15), new THREE.Matrix4().makeTranslation((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, P + 0.15), null, { into: k.glass }); }
+  }
+  // Broad stairs down to the road on both sides of the entrance, and to the south.
+  for (const [cx, cy, w, along] of [[half, -3.25, 1.7, true], [half, 3.25, 1.7, true], [0, -half, 2.6, false]]) for (let i = 0; i < 4; i++) { const d = 0.22 * (4 - i), h = (P + 0.07) * (i + 1) / 5; k.put(new THREE.BoxGeometry(along ? d : w, along ? w : d, h), new THREE.Matrix4().makeTranslation(x + cx + (along ? d / 2 : 0), y + cy - (along ? 0 : d / 2), h / 2), T1); }
+  // Entrance: glass sides, a thin roof; its front is the robot's work.
+  const e = x + half, f = e + 1.48;
+  for (const s of [-1, 1]) k.wall([s < 0 ? e : f, y + s * 1.9], [s < 0 ? f : e, y + s * 1.9], 0, 1.22, { tint: T1, thick: 0.07, holes: [{ s: 0.74, w: 1.24, z0: 0.08, z1: 1.1 }] });
+  k.slab(rectangle(e - 0.1, y - 2.02, f + 0.07, y + 2.02), 1.22, 0.07, T1, [rectangle(e + 0.3, y - 1.5, e + 0.95, y + 1.5)]);
+  k.put(new THREE.BoxGeometry(0.65, 3, 0.03), new THREE.Matrix4().makeTranslation(e + 0.625, y, 1.27), null, { into: k.glass });
+  // Core and floors: half width and underside; the widest floor lies in the middle.
+  k.room(x - 0.9, y - 0.9, x + 0.9, y + 0.9, P + 0.07, 1.8, { tint: T1, line: false });
+  const up = 0.66, floors = [2.05, 3.1, 4.0, 3.2, 2.2].map((h, i) => [h, 1.72 + i * up]), plate = 0.12;
   floors.forEach(([h, z], i) => {
-    const cut = h * 0.24, edge = square(x, y, h + 0.12, cut), wall = square(x, y, h - 0.16, cut);
-    k.slab(edge, z, plate, T.concrete);
+    const cut = h * 0.25, edge = square(x, y, h + 0.14, cut), wall = square(x, y, h - 0.2, cut);
+    k.slab(edge, z, plate, T1);
     for (let j = 0; j < 8; j++) {
-      const a = wall[j], b = wall[(j + 1) % 8], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(l / 0.34));
-      k.wall(a, b, z + plate, z + up, { tint: T.dark, thick: 0.05, line: false, holes: row(n, 0.02, l - 0.02, l / n - 0.05, z + plate + 0.03, z + up - 0.03) });
+      const a = wall[j], b = wall[(j + 1) % 8], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(l / 0.36));
+      k.wall(a, b, z + plate, z + up, { tint: T.dark, thick: 0.04, line: false, holes: row(n, 0.01, l - 0.01, l / n - 0.035, z + plate + 0.02, z + up - 0.02) });
     }
-    if (i === floors.length - 1) k.slab(edge, z + up, plate, T.concrete);
+    if (i === floors.length - 1) k.slab(edge, z + up, plate, T1);
   });
-  k.room(x - 0.8, y - 0.8, x + 0.8, y + 0.8, 5.53, 5.85, { tint: T.concrete, line: false }); k.slab(square(x, y, 0.86), 5.85, 0.06, T.concrete);
-  // Piers: four on each side, straight up and then bent outwards to carry the widest floor.
+  const roof = floors[4][1] + up + plate; k.room(x - 0.8, y - 0.8, x + 0.8, y + 0.8, roof, roof + 0.3, { tint: T1, line: false }); k.slab(square(x, y, 0.86), roof + 0.3, 0.05, T1);
+  // Piers: four on each side, a short upright foot, then bent outwards up to the widest floor.
   const pier = (dx, dy, t) => {
-    const w = 0.15, out = [1.55, 1.6, 3.62], zs = [P + 0.1, 1.75, 3.69], q = (o, z, s, u) => { const c = o + s * (z === zs[2] ? 0.34 : 0.16); return [x + dx * c + (dy ? t : 0) + (dy ? u * w : 0), y + dy * c + (dx ? t : 0) + (dx ? u * w : 0), z]; };
+    const w = 0.13, out = [1.5, 1.6, 3.88], zs = [P + 0.07, 1.0, floors[2][1]], q = (o, z, s, u) => { const c = o + s * (z === zs[2] ? 0.36 : 0.17); return [x + dx * c + (dy ? t : 0) + (dy ? u * w : 0), y + dy * c + (dx ? t : 0) + (dx ? u * w : 0), z]; };
     for (let i = 0; i < 2; i++) {
-      const [a, b] = [[out[i], zs[i]], [out[i + 1], zs[i + 1]]], A = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, u]) => q(...a, s, u)), B = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, u]) => q(...b, s, u));
-      const turn = dx + dy > 0 !== !!dy;
-      k.faces([0, 1, 2, 3].map(j => { const f = [A[j], A[(j + 1) % 4], B[(j + 1) % 4], B[j]]; return turn ? f : f.reverse(); }), T.concrete, 0.12 + 0.25 * i);
-      const m = v => [0, 1, 2].map(c => v.reduce((s, p) => s + p[c], 0) / 4); k.bar(m(A), m(B), 0.05, 0.05);
+      const [a, b] = [[out[i], zs[i]], [out[i + 1], zs[i + 1]]], A = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, u]) => q(...a, s, u)), B = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, u]) => q(...b, s, u)), turn = dx + dy > 0 !== !!dy;
+      k.faces([0, 1, 2, 3].map(j => { const g = [A[j], A[(j + 1) % 4], B[(j + 1) % 4], B[j]]; return turn ? g : g.reverse(); }), T1, 0.08 + 0.2 * i);
+      const m = v => [0, 1, 2].map(c => v.reduce((n, p) => n + p[c], 0) / 4); k.bar(m(A), m(B), 0.05, 0.05);
     }
   };
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-1.5, -0.5, 0.5, 1.5]) pier(dx, dy, t);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (const t of [-1.6, -0.55, 0.55, 1.6]) pier(dx, dy, t);
   // Plan of the widest floor, dashed on the sheet.
-  const wide = square(x, y, 3.87, 0.9); wide.forEach((a, i) => { const b = wide[(i + 1) % 8], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4); for (let j = 0; j < n; j++) k.ink.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, a[0] + (b[0] - a[0]) * (j + 0.6) / n, a[1] + (b[1] - a[1]) * (j + 0.6) / n, 0.012]); });
+  const wide = square(x, y, 4.14, 1); wide.forEach((a, i) => { const b = wide[(i + 1) % 8], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4); for (let j = 0; j < n; j++) k.ink.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n, a[0] + (b[0] - a[0]) * (j + 0.6) / n, a[1] + (b[1] - a[1]) * (j + 0.6) / n, 0.012]); });
   return k;
 }
 
@@ -133,12 +144,12 @@ function clock(x, y) {
   return k;
 }
 
-const HALF = 4.6;
+const HALF = 4.3;
 /** Everything that gets built, by stop. */
 export const buildings = [
   { stop: 0, kit: () => royce(-60.5, -10.0) }, { stop: 0, kit: () => powell(-53.4, -18.2), wait: 0.16 },
   { stop: 1, kit: () => hall(53.7, 14.5, 9.6, 6.2) },
-  { stop: 2, kit: () => geisel(-53.02 - HALF, -38.4, HALF) },
+  { stop: 2, kit: () => geisel(-54.5 - HALF, -38.4, HALF) },
   { stop: 3, kit: () => terrace(72.98, 19.4) }, { stop: 3, kit: () => clock(69.6, 28.6), wait: 0.1 },
 ];
 
@@ -154,7 +165,7 @@ for (const w of walls) { w.sides = [w.stop < 2 ? 1 : -1]; w.doors = []; w.window
 
 export const trees = {
   // Tall, bare trunks and loose grey-green crowns.
-  gum: [[-61, -30.6], [-63.5, -31.8], [-65.4, -34.4], [-66.6, -37], [-65.8, -40.4], [-66.9, -43.2], [-63.4, -45.6], [-60, -46.2], [-56.6, -46.8], [-57.6, -30.4], [-68.4, -35.6], [-64.2, -47.6], [-68, -40.2]],
+  gum: [[-60.6, -31.4], [-62.8, -32.4], [-64.2, -34.2], [-64.6, -42.8], [-63.4, -45.2], [-60.6, -45.8], [-57.2, -46.4], [-57.4, -30.8], [-54.6, -31.4], [-65.4, -30.6], [-62, -47.6], [-54.6, -45.6]],
   round: [[-69.6, -15], [-66.4, -18.6], [-63.6, -20.6], [-59.8, -19.6], [-69.4, -20.4], [-47.6, -14.4], [-46.4, -18], [-70.4, -8.6], [-71, -14.6], [66.6, 17], [67.4, 20], [70.8, 12.6], [52, 10.4], [48.4, 17.6], [47.6, 11], [68.6, 24.4], [76.4, 25.8], [76.2, 13.6]],
   palm: [[-68.6, -13.4], [-64.6, -13.4], [-50.4, -13.2], [-49.4, -8.4], [-72.4, -11.8], [-70.2, -8.2]],
 };

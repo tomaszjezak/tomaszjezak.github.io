@@ -60,7 +60,6 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .stage canvas, .stage .still, .stage .still img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .stage .still { display: none; }
 .stage .still img { object-fit: cover; object-position: 60% 50%; }
-.calm .still { display: block; }
 [data-theme="dark"] .still:not(.night), .night { visibility: hidden; }
 [data-theme="dark"] .night { visibility: visible; }
 .stage canvas { opacity: 0; transition: opacity 0.9s; touch-action: pan-y; cursor: crosshair; outline-offset: -6px; }
@@ -73,7 +72,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .chapter:not(.opening) > .wrap { position: sticky; top: max(96px, 24vh); }
 .opening h1 { font-size: clamp(50px, 7.4vw, 112px); line-height: 0.96; letter-spacing: -0.052em; }
 .opening p { max-width: 25em; margin-top: 18px; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.4; font-weight: 500; }
-.note { width: min(100%, 420px); padding: 26px 28px 28px; border-radius: 18px; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), 0 18px 50px -24px color-mix(in srgb, #000 40%, transparent); pointer-events: auto; font-size: 16.5px; line-height: 1.55; }
+.note { width: min(100%, 420px, 40vw); padding: 26px 28px 28px; border-radius: 18px; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), 0 18px 50px -24px color-mix(in srgb, #000 40%, transparent); pointer-events: auto; font-size: 16.5px; line-height: 1.55; }
 .note h2 { margin-bottom: 14px; font-size: clamp(28px, 2.7vw, 38px); }
 .when { margin-bottom: 10px; color: var(--dim); font-size: 15px; line-height: 1.5; }
 .when time { display: block; font: 500 12px/1.6 var(--mono); }
@@ -82,6 +81,14 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .links a { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.35; }
 .links a::after { content: "→"; color: var(--blue); }
 .links li:last-child a { border-bottom: 0; padding-bottom: 0; }
+.plate { display: none; }
+/* Without the simulation: the map on top, then each chapter with its picture. */
+.calm .stage { position: absolute; inset: 0 0 auto; margin: 0; }
+.calm .still { display: block; }
+.calm .chapter:not(.opening) { min-height: 0; padding: clamp(48px, 7vw, 96px) 0 0; background: var(--paper); }
+.calm .chapter:not(.opening) > .wrap { position: static; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
+.calm .plate { display: block; order: 2; width: 100%; height: auto; border-radius: 18px; }
+.calm .note { padding: 0; background: none; box-shadow: none; }
 .controls { position: absolute; z-index: 2; inset: auto 0 26px; display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 15px; font-weight: 500; pointer-events: none; }
 .controls p { display: flex; align-items: center; gap: 5px; }
 kbd { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--panel) 75%, transparent); font: 500 12px/1 var(--mono); }
@@ -167,6 +174,12 @@ article.detail { margin: 28px auto 0; }
 .choices a[aria-current] { color: #fff; background: var(--ink); }
 .project-link { display: flex; justify-content: space-between; gap: 18px; padding: 16px 24px; border-top: 1px solid #d5dbe5; font-weight: 600; }
 
+@media (max-width: 900px) {
+  .note { width: min(100%, 560px); }
+  .chapter:not(.opening) > .wrap { top: 50vh; top: 50svh; }
+  .calm .chapter:not(.opening) > .wrap { grid-template-columns: minmax(0, 1fr); }
+  .calm .plate { order: 0; }
+}
 @media (max-width: 760px) {
   body { font-size: 16.5px; }
   .wrap { width: calc(100% - 40px); }
@@ -175,7 +188,6 @@ article.detail { margin: 28px auto 0; }
   .home .top { padding-inline: 20px; }
   .top nav { gap: 13px; }
   .long, .top nav a[href="/#about"] { display: none; }
-  .chapter:not(.opening) > .wrap { top: 42vh; top: 42svh; }
   .chapter.opening { padding-top: 82px; }
   .opening p { margin-top: 12px; }
   .note { padding: 18px 20px 20px; font-size: 15.5px; }

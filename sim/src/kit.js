@@ -54,8 +54,8 @@ export class Kit {
     return this;
   }
   /** A flat plate over a polygon. */
-  slab(points, z, thick, tint = TINT.concrete, hole) {
-    const shape = new THREE.Shape(points.map(p => new THREE.Vector2(...p))); if (hole) shape.holes.push(new THREE.Path(hole.map(p => new THREE.Vector2(...p))));
+  slab(points, z, thick, tint = TINT.concrete, holes = []) {
+    const shape = new THREE.Shape(points.map(p => new THREE.Vector2(...p))); for (const h of holes) shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(...p))));
     return this.put(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, z), tint, { order: this.order(z) });
   }
   /** Flat faces given by their corners, for roofs. */

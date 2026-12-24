@@ -1,7 +1,8 @@
-<div class="journey">
+<div class="journey calm">
   <div class="stage">
     {% assign story = 'A map of the United States, cut from card like an architect’s model. A robot drives along a road from UCLA to Boston and La Jolla, and at each place buildings rise from their floor plans.' %}
-    {% for look in 'light,dark' | split: ',' %}
+    {% assign looks = 'light,dark' | split: ',' %}
+    {% for look in looks %}
       <picture class="still{% if look == 'dark' %} night{% endif %}">
         <source media="(max-width: 700px)" srcset="{{ '/assets/img/map-tall-' | append: look | append: '.webp' | relative_url }}">
         <img src="{{ '/assets/img/map-' | append: look | append: '.webp' | relative_url }}" alt="{% if look == 'light' %}{{ story }}{% endif %}" loading="lazy">
@@ -23,6 +24,7 @@
   {% for c in site.data.journey %}
     <section class="chapter" data-stop="{{ c.stop }}" id="{{ c.stop }}">
       <div class="wrap">
+        <img class="plate" src="{{ '/assets/img/place-' | append: c.stop | append: '.webp' | relative_url }}" alt="{{ c.picture }}" width="1440" height="960" loading="lazy">
         <div class="note">
           <h2>{{ c.title }}</h2>
           {% for name in c.news %}
@@ -45,6 +47,10 @@
     </section>
   {% endfor %}
 </div>
+<script>
+  // Still pictures are what the page starts with; where the simulation will run, the long road takes their place before anything is painted.
+  if ('DecompressionStream' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelector('.journey').classList.remove('calm');
+</script>
 <script type="module">
   // Text first. The simulation follows once the page is painted, and only where it can run and is wanted.
   const journey = document.querySelector('.journey'), button = journey.querySelector('.run');
@@ -56,12 +62,12 @@
     catch (error) { console.error(error); journey.classList.add('calm'); button.hidden = true; }
   };
   const label = paused => { button.textContent = paused ? 'Run the simulation' : 'Pause'; };
-  if (!able) { journey.classList.add('calm'); button.hidden = true; }
-  else if (calm) { journey.classList.add('calm'); label(true); }
+  if (!able) button.hidden = true;
+  else if (calm) label(true);
   else (window.requestIdleCallback ?? setTimeout)(load, { timeout: 600 });
   button.addEventListener('click', async () => {
     if (!sim) { label(false); await load(); journey.classList.remove('calm'); return; }
     label(sim.pause());
   });
 </script>
-<noscript><style>.stage .still { display: block } .stage .controls { display: none }</style></noscript>
+

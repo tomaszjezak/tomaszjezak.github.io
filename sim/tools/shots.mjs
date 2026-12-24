@@ -25,16 +25,17 @@ try {
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, s.theme ?? 'light');
       if (s.play !== undefined) await page.waitForFunction(() => document.querySelector('.journey').sim, { timeout: 120000 });
     }
-    if (s.play !== undefined) console.log(s.name, await page.evaluate(({ play, bare, keep, eye, states, stop, card }) => {
+    if (s.play !== undefined) console.log(s.name, await page.evaluate(({ play, bare, keep, eye, states, stop, card, middle }) => {
       const journey = document.querySelector('.journey'), S = journey.sim;
       if (!keep) { S.pause(); journey.querySelector('canvas').style.transition = 'none'; document.head.append(Object.assign(document.createElement('style'), { textContent: 'html { scroll-behavior: auto !important } .bare .chapter, .bare .controls, .bare .top, .card .controls, .card .top { visibility: hidden !important }' })); }
       document.body.classList.toggle('bare', !!bare); document.body.classList.toggle('card', !!card);
       if (stop) { scrollBy({ top: document.getElementById(stop).getBoundingClientRect().top + innerHeight * 0.3, behavior: 'instant' }); window.dispatchEvent(new Event('scroll')); }
       S.play(play);
       const { view, sim, pilot } = S;
+      if (middle) view.centre();
       if (states) view.grow(0, 1, states);
       if (eye) { const was = { ...view.eye }; Object.assign(view.eye, eye); view.shoot(sim.state.x, sim.state.y, pilot.s); view.draw(); Object.assign(view.eye, was); }
-      else if (states) view.draw();
+      else if (states || middle) { view.shoot(sim.state.x, sim.state.y, pilot.s); view.draw(); }
       return `at ${pilot.s.toFixed(1)} stop ${pilot.stop} ${view.renderer.info.render.triangles} triangles ${view.renderer.info.render.calls} calls, built ${S.drywall.panels.map(p => p.state.toFixed(2))}`;
     }, s));
     else await new Promise(r => setTimeout(r, s.wait ?? 700));

@@ -5,17 +5,17 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOARD, SHEET, run } from './drywall.js';
 import { buildings, trees, walls } from './places.js';
-import { outline, place, road, shore, stops } from './world.js';
+import { borders, outline, place, road, shore, stops } from './world.js';
 import { assemble } from './kit.js';
 
 const LOOKS = {
-  light: { paper: 0xefeee9, glow: 0xfaf8f3, sea: 0xd5dfe4, deep: 0xdfe5e7, shade: 0x7f8aa6, ink: 0x26324a, grid: 0x5b78c8, gridAlpha: 0.13, sun: 0xffefd6, sunPower: 3.0, sky: 0xdfe8ff, ground: 0xe8dcc8, fill: 1.15, env: 0.34, blue: 0x254bfa, card: 0xe9e4d8 },
+  light: { paper: 0xefeee9, glow: 0xfaf8f3, sea: 0xb9d0dc, deep: 0xdce5e8, shade: 0x7f8aa6, ink: 0x26324a, grid: 0x5b78c8, gridAlpha: 0.13, sun: 0xffefd6, sunPower: 3.0, sky: 0xdfe8ff, ground: 0xe8dcc8, fill: 1.15, env: 0.34, blue: 0x254bfa, card: 0xe8d9bf },
   dark: { paper: 0x14203a, glow: 0x1d2e52, sea: 0x0b1322, deep: 0x0d1524, shade: 0x050a14, ink: 0xb9cdf5, grid: 0x7fa2f5, gridAlpha: 0.12, sun: 0xffe2bd, sunPower: 2.7, sky: 0x7f9ee0, ground: 0x182033, fill: 0.75, env: 0.2, blue: 0x7c9bff, card: 0x24345a },
 };
 const rise = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6.5 * t) * Math.cos(5.2 * t) * (1 - t) ** 0.6;
 const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Matrix4().makeRotationX(Math.PI / 2);
 const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-export const DROP = 1.5; // from the map down to the sea
+export const DROP = 2.3; // from the map down to the sea
 
 /** Flat strokes, gathered into one mesh. */
 class Pen {
@@ -135,8 +135,8 @@ function scenery(scene) {
 
   // Boston harbour: jetties and boats, down on the water. La Jolla: a few sails far out.
   const planks = [], hulls = [], sails = [];
-  for (const y of [15.4, 19.6, 23.8]) { planks.push({ p: [81.6, y, -0.5], s: [4.4, 0.5, 0.06] }); for (let i = 0; i < 5; i++) for (const k of [-0.22, 0.22]) planks.push({ p: [79.8 + i * 0.95, y + k, -1.05], s: [0.07, 0.07, 1.1] }); }
-  for (const [x, y, t, s] of [[81.4, 16.9, 0.1, 1], [82.6, 21.3, 0.05, 1.15], [85.6, 18.6, 1.2, 1.3], [88.4, 23.4, 2.1, 1.1], [-78.2, -36.5, 0.8, 1.2], [-83.5, -42, 1.9, 1.4], [-80.4, -29.5, 2.6, 1]]) { hulls.push({ p: [x, y, -DROP + 0.12], turn: t, s: [s, s, s] }); sails.push({ p: [x, y, -DROP + 0.2], turn: t, s: [s, s, s] }); }
+  for (const y of [15.4, 19.6, 23.8]) { planks.push({ p: [81.4, y, -0.6], s: [4.8, 0.55, 0.07] }); for (let i = 0; i < 5; i++) for (const k of [-0.24, 0.24]) planks.push({ p: [79.6 + i, y + k, -1.4], s: [0.08, 0.08, 1.8] }); }
+  for (const [x, y, t, s] of [[81.4, 16.9, 0.1, 1], [82.6, 21.3, 0.05, 1.15], [85.6, 18.6, 1.2, 1.3], [88.4, 23.4, 2.1, 1.1], [-73.6, -34.2, 0.8, 1.25], [-79.5, -40.6, 1.9, 1.5], [-84, -30.5, 2.6, 1.3], [-91, -36.4, 0.5, 1.4]]) { hulls.push({ p: [x, y, -DROP + 0.12], turn: t, s: [s, s, s] }); sails.push({ p: [x, y, -DROP + 0.2], turn: t, s: [s, s, s] }); }
   many(new THREE.BoxGeometry(1, 1, 1), std(0xcdb48f), planks);
   const hull = new THREE.SphereGeometry(0.62, 18, 8, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2).applyMatrix4(FLAT).scale(1, 0.34, 0.42).translate(0, 0, 0.1);
   many(hull, std(0xfaf8f3, 0.6, { side: THREE.DoubleSide }), hulls);
@@ -193,8 +193,10 @@ export async function createView(canvas, look, drywall, props) {
         void main() {`)
         .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `
           float far = length(vAt - middle) / wide;
-          vec3 c = ${kind === 'sea' ? 'mix(sea, deep, smoothstep(3.0, 30.0, far))' : `mix(glow, paper, smoothstep(3.0, 26.0, far)) * ${tone.toFixed(2)}`};
-          ${kind === 'land' ? 'c = mix(c, grid, gridAlpha * max(max(rule(0.25, 0.0) * 0.4, rule(1.0, 0.1)), rule(10.0, 0.4) * 1.3));' : ''}
+          vec3 c = ${kind === 'sea' ? 'mix(sea, deep, smoothstep(4.0, 42.0, far))' : `mix(glow, paper, smoothstep(3.0, 26.0, far)) * ${tone.toFixed(2)}`};
+          ${kind === 'sea' ? `{ float y = vAt.y + 0.35 * sin(vAt.x * 0.55) + 0.2 * sin(vAt.x * 1.3 + 2.0), row = floor(y / 1.3), px = fwidth(y), run = sin(vAt.x * 0.42 + row * 2.4) + 0.6 * sin(vAt.x * 0.17 + row * 5.1);
+            c = mix(c, mix(shade, vec3(1.0), 0.5), 0.55 * (1.0 - smoothstep(0.018, 0.018 + px, abs(fract(y / 1.3) - 0.5) * 1.3)) * smoothstep(0.55, 0.9, run) * clamp(0.12 / px, 0.0, 1.0)); }` : ''}
+          ${kind === 'land' ? 'c = mix(c, grid, gridAlpha * max(max(rule(0.25, 0.0) * 0.4, rule(1.0, 0.1)) * (1.0 - smoothstep(1.6, 4.5, wide)), rule(10.0, 0.2) * smoothstep(1.4, 3.0, wide) * 0.9));' : ''}
           c = mix(c, shade, 0.6 * (1.0 - getShadowMask()));
           gl_FragColor = vec4(c, 1.0);`);
     };
@@ -207,11 +209,11 @@ export async function createView(canvas, look, drywall, props) {
     const p = [], n = points.length; for (let i = 0; i < n; i++) { const [a, b] = points[i], [c, d] = points[(i + 1) % n]; p.push(a, b, top, a, b, top - depth, c, d, top - depth, a, b, top, c, d, top - depth, c, d, top); }
     const side = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), edge); side.geometry.computeVertexNormals(); side.castShadow = side.receiveShadow = true; scene.add(side);
   };
-  card(outline, 0, 1, 0.5); card(shore(0.55), -0.5, 0.965, 0.5); card(shore(1.25), -1, 0.93, 0.5);
+  card(outline, 0, 1, DROP / 3); card(shore(0.6), -DROP / 3, 0.965, DROP / 3); card(shore(1.4), -DROP / 1.5, 0.93, DROP / 3);
   flat(new THREE.PlaneGeometry(1600, 1600), sheet('sea', 1), -DROP);
 
   // Ink: the road, the floor plans, the coast and the waves.
-  const pen = new Pen(), blue = new Pen(), waves = new Pen(), rivers = new Pen(), kits = buildings.map(b => b.kit());
+  const pen = new Pen(), blue = new Pen(), waves = new Pen(), rivers = new Pen(), bounds = new Pen(), chart = new Pen(), kits = buildings.map(b => b.kit());
   pen.path(outline, 0.07, true);
   for (const d of [-0.72, 0.72]) { const line = road.at.map((p, i) => { const q = road.at[Math.min(road.at.length - 1, i + 1)], o = road.at[Math.max(0, i - 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [p[0] - (q[1] - o[1]) / l * d, p[1] + (q[0] - o[0]) / l * d]; }); for (let i = 0; i + 1 < line.length; i++) pen.line(...line[i], ...line[i + 1], 0.05); }
   road.at.forEach((p, i) => { if (i % 5 < 3 && i + 1 < road.at.length) pen.line(...p, ...road.at[i + 1], 0.04); });
@@ -224,17 +226,29 @@ export async function createView(canvas, look, drywall, props) {
   const river = [[-93.3, 46], [-92.6, 44.4], [-91.2, 43], [-90.4, 41.5], [-91.2, 40], [-90.2, 38.7], [-89.2, 37], [-90, 35], [-91.1, 33.2], [-91.5, 31.3], [-90, 29.7]].map(p => place(...p)), missouri = [[-111.5, 46.5], [-104, 47.9], [-100.6, 46], [-98, 42.8], [-95.8, 41], [-94.6, 39.1], [-90.3, 38.8]].map(p => place(...p));
   const curve = points => new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(points.length * 8).map(v => [v.x, v.y]);
   for (const r of [river, missouri]) rivers.path(curve(r), 0.16);
+  for (const b of borders) { // dashed, on land only by nature of the list
+    const p = []; for (let i = 0; i < b.length; i += 2) p.push(place(b[i], b[i + 1]));
+    for (let i = 0; i + 1 < p.length; i++) { const [a, c] = [p[i], p[i + 1]], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(l / 1.5)); for (let k = 0; k < n; k++) { const f = k / n, g = (k + 0.62) / n; bounds.line(a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, a[0] + (c[0] - a[0]) * g, a[1] + (c[1] - a[1]) * g, 0.11); } }
+  }
+  // North arrow and scale bar, out in the Gulf.
+  const N = [33, -49], B = [40, -52];
+  chart.arc(...N, 2.5, 0, 2 * Math.PI, 0.12); chart.line(N[0], N[1] - 3.3, N[0], N[1] + 3.6, 0.1); chart.line(N[0], N[1] + 3.6, N[0] - 0.9, N[1] - 1.2, 0.14); chart.line(N[0], N[1] + 3.6, N[0] + 0.9, N[1] - 1.2, 0.14); chart.line(N[0] - 0.9, N[1] - 1.2, N[0], N[1] - 0.3, 0.14); chart.line(N[0] + 0.9, N[1] - 1.2, N[0], N[1] - 0.3, 0.14);
+  for (let i = 0; i < 4; i++) { chart.line(B[0] + i * 5, B[1], B[0] + (i + 1) * 5, B[1], i % 2 ? 0.12 : 0.55); chart.line(B[0] + i * 5, B[1] + 0.27, B[0] + (i + 1) * 5, B[1] + 0.27, 0.07); chart.line(B[0] + i * 5, B[1] - 0.27, B[0] + (i + 1) * 5, B[1] - 0.27, 0.07); }
+  for (let i = 0; i <= 4; i++) chart.line(B[0] + i * 5, B[1] - 0.27, B[0] + i * 5, B[1] + 0.7, 0.08);
   const inkOf = (p, z, opacity) => { const m = new THREE.Mesh(p.geometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity })); m.position.z = z; scene.add(m); return m; };
-  const lines = inkOf(pen, 0.004, 0.88), water = [inkOf(rivers, 0.003, 0.4), inkOf(waves, -DROP + 0.01, 0.4)];
+  const lines = inkOf(pen, 0.004, 0.88), faint = inkOf(bounds, 0.003, 0.2), key = inkOf(chart, -DROP + 0.02, 0.7), water = [inkOf(rivers, 0.003, 0.4), inkOf(waves, -DROP + 0.01, 0.4)];
   const sharp = renderer.capabilities.getMaxAnisotropy();
   // Town names for the view from above; they fade when one comes close. The buildings' names are small and stay.
-  const names = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 3.6]), ['PACIFIC', -84, -14, 2.6, Math.PI / 2], ['ATLANTIC', 88, -9, 2.6, Math.PI / 2.6]], sharp);
+  const names = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 3.6]), ['PACIFIC', -84, -14, 2.6, Math.PI / 2], ['ATLANTIC', 88, -9, 2.6, Math.PI / 2.6], ['N', 33, -43.6, 2], ['0', 40, -50.2, 1.3], ['20 m', 60, -50.2, 1.3]], sharp);
   const letters = lettering([['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42]], sharp);
   letters.position.z = 0.006; names.position.z = 0.02; names.renderOrder = 4; scene.add(letters, names);
   // The way so far, in blue.
   const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false })); trail.position.z = 0.005; trail.frustumCulled = false; scene.add(trail);
   { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, s); }
     trail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); trail.material.onBeforeCompile = s => { s.uniforms.wide = shared.wide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wide;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, 0.0);'); }; }
+
+  // From high up the road itself is a band of ink; near the ground only its edges are drawn.
+  const way = new THREE.Mesh(trail.geometry.clone(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false })); way.position.z = 0.0045; scene.add(way);
 
   // Buildings.
   const states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i]); scene.add(g); return g; });
@@ -272,24 +286,27 @@ export async function createView(canvas, look, drywall, props) {
 
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const view = {
-    scene, renderer, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 }, accents: [pail],
+    scene, renderer, wide: 1, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 }, accents: [pail],
     dress(name) {
       const l = LOOKS[name];
       for (const k of ['paper', 'glow', 'sea', 'deep', 'shade', 'grid']) shared[k].value.set(l[k]);
       shared.gridAlpha.value = l.gridAlpha; scene.background = new THREE.Color(l.deep); edge.color.set(l.card);
-      for (const m of [lines, letters, names]) m.material.color.set(l.ink); for (const m of water) m.material.color.set(l.blue); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.ink);
+      for (const m of [lines, letters, names, faint, key, way]) m.material.color.set(l.ink); for (const m of water) m.material.color.set(l.blue); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.ink);
       for (const m of view.accents) m.color.set(l.blue);
       around.paper.material.color.set(l.card);
       sun.color.set(l.sun); sun.intensity = l.sunPower; sky.color.set(l.sky); sky.groundColor.set(l.ground); sky.intensity = l.fill; scene.environmentIntensity = l.env;
       pieces.forEach(lay); parts.forEach(hang);
     },
     size() {
-      const w = canvas.clientWidth, h = canvas.clientHeight, tall = w < h * 0.9;
+      const w = canvas.clientWidth, h = canvas.clientHeight, card = document.querySelector('.note')?.getBoundingClientRect(), beside = w > 900 && card ? card.right + 12 : 0;
       renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.fov = tall ? 46 : 30;
-      // Room for the words: on wide screens to the left, on tall ones below.
-      camera.setViewOffset(w, h, tall ? 0 : -w * 0.15, tall ? h * 0.13 : -h * 0.02, w, h);
+      camera.aspect = w / h; camera.fov = beside ? 30 : 46;
+      // The picture sits in what the words leave free: beside the card, or above it on small windows.
+      camera.setViewOffset(w, h, -beside / 2, beside ? -h * 0.02 : h * 0.23, w, h);
+      view.wide = beside ? Math.max(1, 1.02 / ((w - beside) / h)) : Math.max(0.8, 0.62 * h / w);
     },
+    /** No words to make room for: the still pictures. */
+    centre() { camera.clearViewOffset(); },
     /** Draws what has been built: only what changed. */
     grow(dt, time, progress) {
       for (const p of pieces) { if (p.time >= 0 && p.time < 1.3) p.time += dt; const now = p.time < 0 ? -1 : Math.min(p.time, 1.3); if (now !== p.drawn) { p.drawn = now; lay(p); } }
@@ -314,6 +331,7 @@ export async function createView(canvas, look, drywall, props) {
       sun.target.position.set(sx, sy, 0); sun.position.set(sx - 0.54 * k, sy - 0.47 * k, 0.7 * k);
       trail.geometry.setDrawRange(0, Math.max(0, road.at.length * s / road.length | 0) * 6); trail.material.opacity = THREE.MathUtils.clamp((eye.far - 24) / 50, 0.1, 0.95);
       names.material.opacity = THREE.MathUtils.clamp((eye.far - 45) / 45, 0, 1); names.visible = names.material.opacity > 0;
+      way.material.opacity = THREE.MathUtils.clamp((eye.far - 35) / 70, 0, 1) * 0.55; way.visible = way.material.opacity > 0; faint.visible = eye.far > 30;
       const big = eye.far * 0.011; ring.scale.setScalar(big * (1 + 0.15 * Math.sin(performance.now() / 260))); ring.position.set(x, y, 0.3); ring.material.opacity = THREE.MathUtils.clamp((eye.far - 40) / 30, 0, 1); ring.visible = ring.material.opacity > 0;
     },
     /** What is under the pointer: a loose thing, or a place on the map. */

@@ -54,8 +54,8 @@ export async function start(journey, base) {
 
   // The picture: close and framed at a stop, higher the further it is from one, so that the whole map comes into view.
   function camera(dt, snap) {
-    const p = road.point(pilot.s), stop = stops[pilot.stop].eye, away = pilot.away, out = smooth((away - 3) / 24), wide = canvas.clientWidth < canvas.clientHeight * 0.9 ? 1.3 : 1;
-    const far = Math.exp(Math.log(stop.far) * (1 - out) + Math.log(30 + Math.min(190, away * 2.5)) * out) * wide, tilt = stop.tilt * (1 - out) + (0.72 + Math.min(0.4, away / 160)) * out, turn = stop.turn * (1 - out);
+    const p = road.point(pilot.s), stop = stops[pilot.stop].eye, away = pilot.away, out = smooth((away - 3) / 24);
+    const far = Math.exp(Math.log(stop.far) * (1 - out) + Math.log(30 + Math.min(190, away * 2.5)) * out) * view.wide, tilt = stop.tilt * (1 - out) + (0.72 + Math.min(0.4, away / 160)) * out, turn = stop.turn * (1 - out);
     const [x, y, z] = [stop.look[0] * (1 - out) + p.x * out, stop.look[1] * (1 - out) + p.y * out, stop.look[2] * (1 - out)];
     const k = snap ? 1 : 1 - Math.exp(-dt * Math.min(3, 0.7 + time * 0.35));
     eye.far *= Math.exp(Math.log(far / eye.far) * k); eye.tilt += (tilt - eye.tilt) * k; eye.turn += turnBack(turn - eye.turn) * k;
@@ -127,7 +127,7 @@ export async function start(journey, base) {
   }
 
   // From the whole map down to where the page stands.
-  Object.assign(eye, { turn: 0, tilt: 1.2, far: 245, x: 30, y: -8, z: 0 });
+  Object.assign(eye, { turn: 0, tilt: 1.2, far: 215 * view.wide, x: 0, y: -8, z: 0 });
   const s0 = fromPage(); if (Math.abs(s0 - pilot.s) > 1) pilot.go(s0);
   advance(1 / 60); view.draw();
   journey.classList.add('live');
