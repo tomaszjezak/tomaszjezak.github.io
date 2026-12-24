@@ -1,16 +1,19 @@
-<section class="first" aria-label="Simulation: a walking robot on a floor plan">
-  <picture class="still">
-    <source media="(max-width: 700px)" srcset="{{ '/assets/img/first-screen-tall.webp' | relative_url }}">
-    <img src="{{ '/assets/img/first-screen.webp' | relative_url }}" alt="A white humanoid robot walks across a floor plan. Around it the drawn lines have risen into timber stud walls." loading="lazy">
-  </picture>
-  <canvas tabindex="0" aria-label="Live simulation. Walk with W, A, S, D or the arrow keys. Click a thing to push it, click the floor to send the robot there."></canvas>
+<section class="first" aria-label="Simulation: a robot builds the rooms of a floor plan">
+  {% assign story = 'A small driving robot with a scissor lift and an arm works on a floor plan. Around it the drawn lines have become timber frames and finished white walls.' %}
+  {% for look in 'light,dark' | split: ',' %}
+    <picture class="still{% if look == 'dark' %} night{% endif %}">
+      <source media="(max-width: 700px)" srcset="{{ '/assets/img/first-screen-tall-' | append: look | append: '.webp' | relative_url }}">
+      <img src="{{ '/assets/img/first-screen-' | append: look | append: '.webp' | relative_url }}" alt="{{ story }}" loading="lazy">
+    </picture>
+  {% endfor %}
+  <canvas tabindex="0" aria-label="Live simulation. Drive with W, A, S, D or the arrow keys. Click a thing to push it, click the floor to send the robot there. Left alone, it builds the next wall."></canvas>
   <div class="wrap words">
     <h1>Tomasz Jezak</h1>
     <p>Robotics and machine learning at Amazon’s Industrial Robotics Group and UC San Diego.</p>
   </div>
   <div class="wrap controls">
-    <p class="hint-mouse"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, click to push</p>
-    <p class="hint-touch">Stick to walk, tap to push</p>
+    <p class="hint-mouse"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to drive, click to push</p>
+    <p class="hint-touch">Stick to drive, tap to push</p>
     <button class="run" type="button">Pause</button>
   </div>
   <div class="stick" aria-hidden="true"><i></i></div>

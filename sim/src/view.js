@@ -134,7 +134,7 @@ function gypsum() {
         float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.0), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        vec3 tone = vec3(0.60, 0.565, 0.49) * (0.965 + 0.07 * n2(vAt * vec2(60.0, 9.0)));
+        vec3 tone = vec3(0.66, 0.615, 0.53) * (0.965 + 0.07 * n2(vAt * vec2(60.0, 9.0)));
         if (vFace > 0.5) {
           float s = vAt.x - vSpan.x, wide = vSpan.y - vSpan.x, z = vAt.y, top = vSpan.z;
           float stud = wide / 3.0, column = clamp(floor(s / stud + 0.5), 0.0, 3.0) * stud;

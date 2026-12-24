@@ -9,9 +9,9 @@ export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 function sceneXml() {
   const quat = a => `${Math.cos(a / 2)} 0 0 ${Math.sin(a / 2)}`;
-  // What touches what: floor 1, things that move 2, walls 4.
+  // What touches what: floor 1, base and loose things 2, walls 4, the tool and its load 8 (loose things only).
   const walls = solids().map((b, i) => `<geom name="wall${i}" type="box" pos="${b.x} ${b.y} ${b.h / 2}" quat="${quat(b.angle)}" size="${b.hs} ${b.hd} ${b.h / 2}" contype="4" conaffinity="0" friction="0.3"/>`);
-  const loose = props.map((p, i) => `<body name="prop${i}" pos="${p.x} ${p.y} ${p.z + 0.002}" quat="${quat(p.yaw)}"><freejoint/><geom type="${p.kind === 'bucket' ? 'cylinder' : 'box'}" size="${p.size.join(' ')}" mass="${p.mass}" contype="2" conaffinity="7" friction="0.45 0.01 0.001" condim="4" solref="0.012 1"/></body>`);
+  const loose = props.map((p, i) => `<body name="prop${i}" pos="${p.x} ${p.y} ${p.z + 0.002}" quat="${quat(p.yaw)}"><freejoint/><geom type="${p.kind === 'bucket' ? 'cylinder' : 'box'}" size="${p.size.join(' ')}" mass="${p.mass}" contype="2" conaffinity="15" friction="0.45 0.01 0.001" condim="4" solref="0.012 1"/></body>`);
   return `<mujoco><compiler angle="radian" autolimits="true"/><option timestep="${STEP}" integrator="implicitfast" iterations="30" ls_iterations="20"><flag sleep="enable"/></option>
     <worldbody><geom name="floor" type="plane" size="0 0 .01" contype="1" conaffinity="0" friction="0.7"/>${robotXml()}${walls.join('')}${loose.join('')}</worldbody>
     <actuator>${actuators}</actuator></mujoco>`;
@@ -68,7 +68,7 @@ export function createSim(mujoco, start) {
     let off = wrap(face - state.heading), ahead = 1;
     if (go > 0.04 && want.back && Math.abs(off) > Math.PI / 2) { off = wrap(off + Math.PI); ahead = -1; }
     const v1 = go * want.fast * Math.max(0, Math.cos(off)) ** 2 * ahead * (state.lift > 0.9 ? 0.6 : 1), w1 = clamp(off * 4.5, -2.4, 2.4);
-    v += clamp(v1 - v, -3 * dt, 2.1 * dt); w += clamp(w1 - w, -9 * dt, 9 * dt);
+    v += clamp(v1 - v, -3 * dt, 2.1 * dt); w += clamp(w1 - w, -7 * dt, 7 * dt);
     data.ctrl[0] = (v - w * BODY.track) / BODY.wheel; data.ctrl[1] = (v + w * BODY.track) / BODY.wheel;
   }
 

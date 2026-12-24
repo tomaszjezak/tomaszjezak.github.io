@@ -25,15 +25,16 @@ try {
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, s.theme ?? 'light');
       if (s.play !== undefined) await page.waitForFunction(() => document.querySelector('.first').sim, { timeout: 120000 });
     }
-    if (s.play !== undefined) console.log(s.name, await page.evaluate((seconds, view, bare, keep) => {
+    if (s.play !== undefined) console.log(s.name, await page.evaluate((seconds, view, bare, keep, cards) => {
       const first = document.querySelector('.first'), S = first.sim;
-      if (!keep) { S.pause(); first.querySelector('canvas').style.transition = 'none'; document.head.append(Object.assign(document.createElement('style'), { textContent: '.bare .words, .bare .controls, .bare .top, .bare .first::after { display: none !important }' })); }
-      document.body.classList.toggle('bare', !!bare);
+      if (!keep) { S.pause(); first.querySelector('canvas').style.transition = 'none'; document.head.append(Object.assign(document.createElement('style'), { textContent: '.bare .words, .bare .controls, .bare .stick, .bare .top, .bare .first::after, .cards .controls, .cards .top nav { display: none !important }' })); }
+      document.body.classList.toggle('bare', !!bare); document.body.classList.toggle('cards', !!cards);
       S.play(seconds);
       if (view) { const { orbit } = S.view, was = { ...orbit }; Object.assign(orbit, view); S.view.follow(S.sim.state.x + (view.x ?? 0), S.sim.state.y + (view.y ?? 0), view.z ?? 0.9, 0, true); S.view.draw(); Object.assign(orbit, was); }
       return `${S.work.tool} step ${S.work.panel?.step} lift ${S.sim.state.lift.toFixed(2)} done ${S.house.panels.filter(p => p.done).length}`;
-    }, s.play, s.view, s.bare, s.keep));
+    }, s.play, s.view, s.bare, s.keep, s.cards));
     else await new Promise(r => setTimeout(r, s.wait ?? 700));
+    if (s.full) await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } });
     const options = s.jpg ? { type: 'jpeg', quality: s.jpg } : { type: 'png' };
     writeFileSync(`${out}/${s.name}.${s.jpg ? 'jpg' : 'png'}`, await page.screenshot({ ...options, fullPage: !!s.full }));
   }

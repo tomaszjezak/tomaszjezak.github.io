@@ -1,24 +1,89 @@
 [
-  { "name": "robot-front", "play": 0.05, "bare": true, "view": { "turn": -0.85, "tilt": 0.27, "far": 5.4, "z": 0.75, "x": -0.5 } },
-  { "name": "robot-back", "play": 0, "keep": true, "bare": true, "view": { "turn": 0.7, "tilt": 0.3, "far": 5.4, "z": 0.75, "x": -0.5 } },
-  { "name": "w1", "play": 2.0, "keep": true, "bare": true, "view": { "turn": -0.5, "tilt": 0.3, "far": 10, "z": 1.5 } },
-  { "name": "w2", "play": 1.55, "keep": true, "bare": true, "view": { "turn": -0.5, "tilt": 0.3, "far": 10, "z": 1.5 } },
-  { "name": "w3", "play": 2.6, "keep": true, "bare": true, "view": { "turn": -0.5, "tilt": 0.3, "far": 10, "z": 1.5 } },
-  { "name": "w4", "play": 1.5, "keep": true, "bare": true, "view": { "turn": -0.5, "tilt": 0.3, "far": 10, "z": 1.5 } },
-  { "name": "w5", "play": 2.1, "keep": true, "bare": true, "view": { "turn": -0.5, "tilt": 0.3, "far": 10, "z": 1.5 } },
-  { "name": "w6", "play": 1.9, "keep": true, "bare": true, "view": { "turn": -0.5, "tilt": 0.3, "far": 10, "z": 1.5 } },
-  { "name": "home-1s", "play": 1 },
-  { "name": "home-3s", "play": 2, "keep": true },
-  { "name": "home-7s", "play": 4, "keep": true },
-  { "name": "home-25s", "play": 18, "keep": true },
-  { "name": "home-90s", "play": 65, "keep": true },
-  { "name": "home-dark", "play": 8, "theme": "dark" },
-  { "name": "phone", "play": 7, "w": 390, "h": 844, "mobile": true, "scale": 2 },
-  { "name": "phone-page", "w": 390, "h": 844, "mobile": true, "calm": true, "full": true },
-  { "name": "home-page", "calm": true, "full": true },
-  { "name": "projects", "path": "/projects/", "full": true },
-  { "name": "projects-dark", "path": "/projects/", "full": true, "theme": "dark" },
-  { "name": "project-ml", "path": "/projects/amazon-ml-pipeline/", "full": true },
-  { "name": "project-rover", "path": "/projects/coverage-planning/", "full": true },
-  { "name": "project-aqa-phone", "path": "/projects/aqa/", "full": true, "w": 390, "h": 844, "mobile": true }
+ {
+  "name": "home-1s",
+  "play": 1
+ },
+ {
+  "name": "home-3s",
+  "play": 2,
+  "keep": true
+ },
+ {
+  "name": "home-90s",
+  "play": 87,
+  "keep": true
+ },
+ {
+  "name": "home-150s",
+  "play": 60,
+  "keep": true
+ },
+ {
+  "name": "home-280s",
+  "play": 130,
+  "keep": true
+ },
+ {
+  "name": "home-dark",
+  "play": 8,
+  "theme": "dark"
+ },
+ {
+  "name": "phone",
+  "play": 7,
+  "w": 390,
+  "h": 844,
+  "mobile": true,
+  "scale": 2
+ },
+ {
+  "name": "home-calm",
+  "calm": true
+ },
+ {
+  "name": "phone-calm",
+  "w": 390,
+  "h": 844,
+  "mobile": true,
+  "calm": true,
+  "full": true
+ },
+ {
+  "name": "home-page",
+  "calm": true,
+  "full": true
+ },
+ {
+  "name": "project-arm",
+  "path": "/projects/agentic-robots/",
+  "full": true
+ },
+ {
+  "name": "project-ml",
+  "path": "/projects/amazon-ml-pipeline/",
+  "full": true
+ },
+ {
+  "name": "project-rover",
+  "path": "/projects/coverage-planning/",
+  "full": true
+ },
+ {
+  "name": "project-aqa-dark",
+  "path": "/projects/aqa/",
+  "full": true,
+  "theme": "dark"
+ },
+ {
+  "name": "project-aqa-phone",
+  "path": "/projects/aqa/",
+  "full": true,
+  "w": 390,
+  "h": 844,
+  "mobile": true
+ },
+ {
+  "name": "missing",
+  "path": "/404.html"
+ }
 ]
