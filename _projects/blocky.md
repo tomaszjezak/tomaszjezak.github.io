@@ -1,5 +1,5 @@
 ---
-layout: page
+layout: lab
 title: "Blocky: Data Marketplace"
 description: Custom data marketplace for reducing AI bias
 img: assets/img/blocky.png

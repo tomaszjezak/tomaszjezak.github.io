@@ -1,5 +1,5 @@
 ---
-layout: page
+layout: lab
 title: Safety-Critical, Multi-Modal ML Pipeline and Dataset
 description: Large-scale ML pipeline and human detection dataset at Amazon Robotics
 img: assets/img/ml-pipeline.jpeg

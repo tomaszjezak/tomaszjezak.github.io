@@ -1,5 +1,6 @@
 ---
-layout: page
+layout: lab
+station: learning
 title: Academic Question Answering
 description: Dense retrieval with Supervised Contrastive Learning for the KDD Cup 2024
 img: assets/img/aqa.png

@@ -1,30 +1,22 @@
 ---
-layout: about
-title: about
+layout: lab
+title: Tomasz Jezak
 permalink: /
-subtitle:
-
-profile:
-  align: right
-  image: headshot.jpeg
-  image_circular: false # crops the image to make it circular
-
-selected_papers: false # includes a list of papers marked as "selected={true}"
-social: true # includes social icons at the bottom of the page
-
-announcements:
-  enabled: true # includes a list of news items
-  scrollable: true # adds a vertical scroll bar if there are more than 3 news items
-  limit: 5 # leave blank to include all the news in the `_news` folder
-
-latest_posts:
-  enabled: false
-  scrollable: true # adds a vertical scroll bar if there are more than 3 new posts items
-  limit: 3 # leave blank to include all the blog posts
+show_lab: true
 ---
 
-I'm a graduate student in the Department of Computer Science and Engineering at UCSD, specializing in Robotics and Machine Learning, where I am advised by [Henrik Christensen](https://hichristensen.com/).
+### Amazon Industrial Robotics Group
 
-Previously, I spent a year at [Amazon Robotics](https://www.aboutamazon.com/news/tag/robotics), where I worked on machine learning and robotics systems, advised by [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
+I joined Amazon's Industrial Robotics Group on July 20, 2026 as a Robotics Software Development Engineer co-op. The group's research spans dexterous manipulation, locomotion, and human–robot interaction. [Amazon Science](https://www.amazon.science/research-areas/robotics) publishes work from across Amazon's robotics teams.
 
-I received my Bachelor's degree from UCLA, where I studied Applied Mathematics with a specialization in Computation.
+Previously, I worked on machine learning and robotics systems at [Amazon Robotics](https://www.aboutamazon.com/news/tag/robotics) with [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
+
+### UC San Diego
+
+I'm pursuing an M.S. in Computer Science, specializing in robotics and machine learning, advised by [Henrik Christensen](https://hichristensen.com/).
+
+My master's work asks a practical question: when a drawing changes, how can an AI assistant remember what the estimator already decided? At [Rialto](https://userialto.com/), I'm exploring how to give agents that project memory, generate synthetic building plans, and train models for drywall estimating.
+
+### UCLA
+
+I graduated from UCLA in 2024 with a B.S. in Applied Mathematics focused on computation. In [our academic search project]({{ '/projects/aqa/' | relative_url }}), we used contrastive learning to bring questions and relevant passages closer together. That made the math tangible: changing the geometry of a space changed which answers people found. I also worked on [fine-tuning diffusion models]({{ '/projects/diffusion/' | relative_url }}) for computer vision.

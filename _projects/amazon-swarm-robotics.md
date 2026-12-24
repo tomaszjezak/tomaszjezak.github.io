@@ -1,5 +1,6 @@
 ---
-layout: page
+layout: lab
+station: fleet
 title: Swarm Robotics Control
 description: Multi-robot control system for warehouse robots at Amazon Robotics
 img: assets/img/swarm-robots.jpg

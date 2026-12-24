@@ -1,5 +1,5 @@
 ---
-layout: page
+layout: lab
 title: Image Diffusion Fine-Tuning
 description: Fine-tuning Stable Diffusion for Fan Art generation
 img: assets/img/diffusion.png
