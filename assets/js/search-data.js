@@ -3,41 +3,20 @@ const ninja = document.querySelector('ninja-keys');
 
 // add the home and posts menu items
 ninja.data = [{
-    id: "nav-tomasz-jezak",
-    title: "Tomasz Jezak",
+    id: "nav-about",
+    title: "about",
     section: "Navigation",
     handler: () => {
       window.location.href = "/";
     },
-  },{id: "nav-papers",
-          title: "papers",
-          description: "Academic papers and research projects.",
-          section: "Navigation",
-          handler: () => {
-            window.location.href = "/papers/";
-          },
-        },{id: "nav-projects",
-          title: "Projects",
+  },{id: "nav-projects-amp-papers",
+          title: "projects &amp; papers",
           description: "",
           section: "Navigation",
           handler: () => {
             window.location.href = "/projects/";
           },
-        },{id: "dropdown-bookshelf",
-              title: "bookshelf",
-              description: "",
-              section: "Dropdown",
-              handler: () => {
-                window.location.href = "/books/";
-              },
-            },{id: "dropdown-blog",
-              title: "blog",
-              description: "",
-              section: "Dropdown",
-              handler: () => {
-                window.location.href = "/blog/";
-              },
-            },{id: "post-a-post-with-plotly-js",
+        },{id: "post-a-post-with-plotly-js",
         
           title: "a post with plotly.js",
         
@@ -420,9 +399,9 @@ ninja.data = [{
           section: "News",},{id: "news-joined-amazon-s-industrial-robotics-group-as-a-robotics-software-development-engineer-co-op",
           title: 'Joined Amazon’s Industrial Robotics Group as a Robotics Software Development Engineer co-op.',
           description: "",
-          section: "News",},{id: "projects-a-robot-hand-that-stacks-blocks",
-          title: 'A robot hand that stacks blocks',
-          description: "A vision model, an xArm, and an XHand at a tabletop. Picking up the first cube was only half the problem.",
+          section: "News",},{id: "projects-agentic-solutions-for-general-purpose-robotics",
+          title: 'Agentic Solutions for General Purpose Robotics',
+          description: "Alexiy Buynitsky, Conor McGartoll, Marco Lorenz, and Tomasz Jezak · UC San Diego",
           section: "Projects",handler: () => {
               window.location.href = "/projects/agentic-robots/";
             },},{id: "projects-safety-critical-multi-modal-ml-pipeline-and-dataset",
@@ -435,13 +414,8 @@ ninja.data = [{
           description: "Multi-robot control system for warehouse robots at Amazon Robotics",
           section: "Projects",handler: () => {
               window.location.href = "/projects/amazon-swarm-robotics/";
-            },},{id: "projects-finding-the-rover-with-apriltags",
-          title: 'Finding the rover with AprilTags',
-          description: "Use a camera and a known landmark to correct drift in the rover’s pose.",
-          section: "Projects",handler: () => {
-              window.location.href = "/projects/apriltag-localization/";
-            },},{id: "projects-academic-question-answering",
-          title: 'Academic Question Answering',
+            },},{id: "projects-academic-question-answering-using-dense-retrieval-with-supervised-contrastive-learning",
+          title: 'Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning',
           description: "Dense retrieval with Supervised Contrastive Learning for the KDD Cup 2024",
           section: "Projects",handler: () => {
               window.location.href = "/projects/aqa/";
@@ -455,31 +429,16 @@ ninja.data = [{
           description: "Custom data marketplace for reducing AI bias",
           section: "Projects",handler: () => {
               window.location.href = "/projects/blocky/";
-            },},{id: "projects-covering-the-whole-floor",
-          title: 'Covering the whole floor',
-          description: "Give a rover a cleaning robot’s job: visit every reachable part of the room.",
+            },},{id: "projects-mobile-robotics",
+          title: 'Mobile Robotics',
+          description: "Five experiments on a Wave Rover, from open-loop driving to mapping and autonomous coverage. With Bryce Hackel at UC San Diego.",
           section: "Projects",handler: () => {
               window.location.href = "/projects/coverage-planning/";
-            },},{id: "projects-image-diffusion-fine-tuning",
-          title: 'Image Diffusion Fine-Tuning',
+            },},{id: "projects-image-diffusion-fine-tuning-for-fan-art-generation",
+          title: 'Image Diffusion Fine-Tuning for Fan Art Generation',
           description: "Fine-tuning Stable Diffusion for Fan Art generation",
           section: "Projects",handler: () => {
               window.location.href = "/projects/diffusion/";
-            },},{id: "projects-mapping-while-moving",
-          title: 'Mapping while moving',
-          description: "Estimate the rover’s pose and the locations of the tags at the same time.",
-          section: "Projects",handler: () => {
-              window.location.href = "/projects/ekf-slam/";
-            },},{id: "projects-planning-around-obstacles",
-          title: 'Planning around obstacles',
-          description: "Trade a short path for more clearance by changing a single safety margin.",
-          section: "Projects",handler: () => {
-              window.location.href = "/projects/path-planning/";
-            },},{id: "projects-driving-by-dead-reckoning",
-          title: 'Driving by dead reckoning',
-          description: "Calibrate a four-wheel rover and send it between waypoints without a map.",
-          section: "Projects",handler: () => {
-              window.location.href = "/projects/waypoint-navigation/";
             },},{
         id: 'social-github',
         title: 'GitHub',
