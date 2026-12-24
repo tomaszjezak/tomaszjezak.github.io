@@ -21,7 +21,11 @@ export function createPilot(sim, drywall, work) {
     get away() { return Math.abs(marks[near()].s - s); },
     go(to) { goal = clamp(to, 1, road.length - 1); errand = null; },
     /** Drive up to a loose thing and push it. */
-    push(prop) { const p = sim.point(sim.firstProp + prop); goal = road.near(p[0], p[1], s, 12); errand = prop; },
+    push(prop) {
+      const p = sim.point(sim.firstProp + prop), n = road.near(p[0], p[1], s, 12), on = road.point(n), aside = Math.hypot(on.x - p[0], on.y - p[1]);
+      // An arm's length short of what stands in the way, on the side the robot is on.
+      goal = clamp(n - Math.sign(n - s || 1) * Math.sqrt(Math.max(0, 1.1 - aside * aside)), 1, road.length - 1); errand = prop;
+    },
     /** `keys`: 1 forward along the road, -1 back, 0 nobody steers. */
     tick(dt, keys) {
       const away = pilot.away;

@@ -104,10 +104,10 @@ kbd:last-of-type { margin-right: 5px; }
 }
 
 /* About and timeline */
-.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 340px); gap: clamp(32px, 7vw, 110px); align-items: start; scroll-margin-top: 40px; }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 340px); gap: clamp(32px, 7vw, 110px); align-items: start; scroll-margin-top: 112px; }
 .about .text { font-size: clamp(19px, 1.7vw, 23px); line-height: 1.52; letter-spacing: -0.012em; }
 .portrait { width: 100%; height: auto; border-radius: 16px; }
-.timeline, .work { margin-top: clamp(72px, 9vw, 128px); scroll-margin-top: 40px; }
+.timeline, .work { margin-top: clamp(72px, 9vw, 128px); scroll-margin-top: 112px; }
 .timeline ol { margin-top: 26px; }
 .timeline li { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 24px; padding: 18px 0; border-top: 1px solid var(--line); font-size: 18px; line-height: 1.5; }
 .timeline li:last-child { border-bottom: 1px solid var(--line); }
