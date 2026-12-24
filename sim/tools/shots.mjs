@@ -42,7 +42,7 @@ try {
     else await new Promise(r => setTimeout(r, s.wait ?? 700));
     if (s.clip) { // seconds of film, thirty pictures a second, played `rate` times as fast
       const dir = `${out}/${s.name}`; mkdirSync(dir);
-      for (let i = 0; i < s.clip * 30; i++) { await page.evaluate(dt => document.querySelector('.journey').sim.play(dt), (s.rate ?? 1) / 30); writeFileSync(`${dir}/${String(i).padStart(4, '0')}.jpg`, await page.screenshot({ type: 'jpeg', quality: 92 })); }
+      for (let i = 0; i < s.clip * 30; i++) { await page.evaluate((dt, eye) => { const S = document.querySelector('.journey').sim; S.play(dt); if (eye) { Object.assign(S.view.eye, eye); S.view.shoot(S.sim.state.x, S.sim.state.y, S.pilot.s); S.view.draw(); } }, (s.rate ?? 1) / 30, s.film && { ...s.film, turn: s.film.turn + 0.35 * i / (s.clip * 30) }); writeFileSync(`${dir}/${String(i).padStart(4, '0')}.jpg`, await page.screenshot({ type: 'jpeg', quality: 92 })); }
       execFileSync('ffmpeg', ['-loglevel', 'error', '-framerate', '30', '-i', `${dir}/%04d.jpg`, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}/${s.name}.mp4`]); rmSync(dir, { recursive: true });
     }
     if (s.full) await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } });

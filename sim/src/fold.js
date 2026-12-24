@@ -15,7 +15,18 @@ export function createRobot(THREE) {
   signal.emissive.setHex(0xff3606).multiplyScalar(.65);
   const milk = surface(0xe6e4db, .24); milk.emissive.setHex(0xfff6dc).multiplyScalar(1.3);
   const paper = surface(0xd2c9b9, .86), plaster = surface(0xeee8da, .89);
-  const zinc = surface(0xb4b2ac, .37, .63);
+  const zinc = surface(0xc8c7c1, .43, .49);
+  // Short fibre, not a painted colour swatch. Repeat across the liners.
+  const fibres=new Uint8Array(128*128*4);
+  for(let i=0,seed=7834;i<fibres.length;i+=4) {
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0;
+    const k=225+(seed>>>27)-(seed%17===0?25:0);
+    fibres[i]=fibres[i+1]=fibres[i+2]=k;fibres[i+3]=255;
+  }
+  paper.map=new T.DataTexture(fibres,128,128);
+  paper.map.wrapS=paper.map.wrapT=T.RepeatWrapping;
+  paper.map.magFilter=T.LinearFilter;paper.map.minFilter=T.LinearMipmapLinearFilter;
+  paper.map.generateMipmaps=true;paper.map.needsUpdate=true;
 
   function place(parent, obj, x, y, z) {
     parent.add(obj); obj.position.set(x,y,z); return obj;
@@ -42,14 +53,23 @@ export function createRobot(THREE) {
   // Keep the normals on the tangent lines independent of the spacing of the
   // stations: a small fillet can join a very long flank without faceting it.
   function loft(parent, mat, sections, n=6) {
-    const v=[], normals=[], index=[], ring=4*(n+1);
-    for (const [y,w,a,b,r] of sections) {
-      const rx=Math.min(w/2-.00001,r), rz=Math.min((b-a)/2-.00001,r);
+    const saddle=sections[0].length===6;
+    const v=[], normals=[], index=[], ring=4*(n+1)+(saddle?2*n:0);
+    for (const [y,w,a,b,r,rise=0] of sections) {
+      const rz=Math.min((b-a)/2-.00001,r);
       for (let q=0;q<4;q++) {
-        const xc=(q===0||q===3 ? 1:-1)*(w/2-rx), zc=q<2? b-rz : a+rz;
+        const rx=saddle&&q<2 ? Math.min(r,.091+.103*(1-T.MathUtils.smoothstep(y,.325,.48))) : Math.min(w/2-.00001,r);
+        const xc=(q===0||q===3 ? 1:-1)*(w/2-rx), zc=q<2? b+rise-rz : a+rz;
         for (let k=0;k<=n;k++) {
           const t=(q+k/n)*pi/2, c=Math.cos(t), s=Math.sin(t);
           v.push(xc+rx*c,y,zc+rz*s); normals.push(c/rx,0,s/rz);
+        }
+        // Sweep two rounded haunches up the sides, leaving the centre open
+        // for the returning elbow. The cross-section is tangent at both ends.
+        if(saddle&&q===0) for(const sign of [1,-1]) for(let i=0;i<n;i++) {
+          const u=(sign===1?n-1-i:i)/n, width=xc-.178;
+          v.push(sign*(.178+u*width),y,b+rise*u*u*(3-2*u));
+          normals.push(-sign*rise*6*u*(1-u)/width,0,1);
         }
       }
     }
@@ -99,7 +119,7 @@ export function createRobot(THREE) {
   }
   function button(parent,mat,x,y,z,r,d,axis='y',n=28) {
     const b=Math.min(r*.13,d*.28);
-    return turned(parent,mat,x,y,z,[[-d/2,r-b],[-d/2+b,r],[d/2-b,r],[d/2,r-b],[d/2,0]],axis,n);
+    return turned(parent,mat,x,y,z,[[-d/2,0],[-d/2,r-b],[-d/2+b,r],[d/2-b,r],[d/2,r-b],[d/2,0]],axis,n);
   }
   const sides=[-1,1];
   // The four steering pods live entirely inside the undercut of the keel.
@@ -135,19 +155,29 @@ export function createRobot(THREE) {
   // The foot, nose and back of the machine are a single draw. In profile the
   // tangent rolls from horizontal to vertical under the parked elbow.
   loft(group,chalk,[
-    [.299,.785,-.548,.547,.19],[.301,.796,-.553,.553,.193],
-    [.308,.8,-.555,.555,.194],[.338,.799,-.555,.551,.192],
-    [.375,.797,-.555,.537,.189],[.407,.793,-.554,.507,.183],
-    [.429,.789,-.553,.465,.175],[.441,.785,-.552,.414,.165],
-    [.446,.782,-.551,.346,.155],[.45,.78,-.551,.264,.147],
-    [.458,.777,-.55,.192,.14],[.479,.773,-.549,.133,.138],
-    [.519,.768,-.547,.091,.133],[.577,.762,-.544,.064,.127],
-    [.68,.753,-.539,.041,.116],[.85,.738,-.53,.018,.092],
-    [.971,.727,-.523,.004,.077],[.997,.72,-.52,-.004,.073],
-    [1.012,.698,-.514,-.016,.069],[1.018,.676,-.504,-.028,.063]
-  ],9);
-  cover(group,gasket,0,.449,.30,.459,.022,.246,.114,.009,7);
-  cover(group,basalt,0,.459,.30,.381,.012,.185,.089,.005);
+    [.299,.785,-.548,.547,.19,0],[.301,.796,-.553,.553,.193,0],
+    [.308,.8,-.555,.555,.194,0],[.338,.799,-.555,.551,.192,0],
+    [.375,.794,-.555,.537,.189,0],[.407,.790,-.554,.507,.183,.008],
+    [.429,.787,-.553,.465,.175,.030],[.441,.7854,-.552,.414,.165,.068],
+    [.446,.7847,-.5518,.346,.155,.130],[.45,.7842,-.5516,.264,.147,.207],
+    [.458,.7831,-.5511,.192,.14,.269],[.479,.7804,-.55,.133,.138,.298],
+    [.519,.7755,-.548,.091,.133,.271],[.577,.767,-.544,.064,.127,.203],
+    [.68,.753,-.539,.041,.116,.112],[.85,.738,-.53,.018,.092,.038],
+    [.971,.727,-.523,.004,.077,.008],[.997,.72,-.52,-.004,.073,.003],
+    [1.012,.698,-.514,-.016,.069,0],[1.018,.676,-.504,-.028,.063,0]
+  ],11);
+  loft(group,graphite,[[.436,.325,.167,.397,.094],[.467,.339,.172,.394,.094],
+    [.486,.326,.189,.382,.089],[.493,.304,.201,.371,.078]],6);
+  cover(group,gasket,0,.492,.286,.303,.017,.175,.082,.007);
+  // The side air returns follow the draft angle of the back casting.
+  for(const s of sides) {
+    const panel=node(group,s*.376,.69,-.286);
+    panel.rotation.order='YXZ';panel.rotation.y=s*pi/2;panel.rotation.x=-.0445;
+    for(let i=0;i<13;i++) {
+      const h=.086-.0012*Math.max(Math.abs(i-6)-2,0)**2;
+      face(panel,basalt,s*(.107-.016*i),0,0,.006,h,.003,.0029,0,3);
+    }
+  }
 
   // Deep magazine: the board leaves and the lipped stud stock share a well.
   cover(group,graphite,0,1.017,-.418,.651,.021,.148,.042,.009);
@@ -155,7 +185,12 @@ export function createRobot(THREE) {
   function board(parent) {
     const sheet=node(parent);
     face(sheet,plaster,0,0,0,.609,1.219,.012,.003,.001,2);
-    for(const s of sides) face(sheet,paper,0,0,s*.006,.605,1.217,.0017,.002,.0006,2);
+    for(const s of sides) {
+      const skin=face(sheet,paper,0,0,s*.006,.605,1.217,.0017,.002,.0006,2);
+      const p=skin.geometry.attributes.position, uv=new Float32Array(p.count*2);
+      for(let i=0;i<p.count;i++) {uv[2*i]=p.getX(i)*5;uv[2*i+1]=p.getZ(i)*5;}
+      skin.geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+    }
     return sheet;
   }
   const leaves=[];
@@ -163,9 +198,22 @@ export function createRobot(THREE) {
     const leaf=board(group);leaf.position.set(0,.829-i*.004,-.465+i*.017);
     leaves.push(leaf);
   }
+  // The web is actually pierced: see the floor through the service slots.
+  const webs=new Map();
   function channel(parent,length,gauge) {
     const post=node(parent), w=.075+gauge;
-    cover(post,zinc,0,0,-.014,w,length,.003,.0013,.0006,2);
+    if(!webs.has(w)) {
+      const shape=new T.Shape(), h=length/2-.00035;
+      shape.moveTo(-w/2,-h);shape.lineTo(-w/2,h);shape.lineTo(w/2,h);shape.lineTo(w/2,-h);shape.closePath();
+      for(const y of [-.43,0,.43]) {
+        const hole=new T.Path();
+        hole.absarc(0,y+.022,.014,0,pi,false);
+        hole.absarc(0,y-.022,.014,pi,2*pi,false);
+        shape.holes.push(hole);
+      }
+      webs.set(w,new T.ExtrudeGeometry(shape,{depth:.0023,bevelThickness:.00035,bevelSize:.00035,bevelSegments:1,curveSegments:3}));
+    }
+    part(post,webs.get(w),zinc,0,0,-.01515);
     for(const s of sides) {
       cover(post,zinc,s*(w/2-.0014),0,.003,.0028,length,.035,.0012,.0005,2);
       cover(post,zinc,s*(w/2-.004),0,.02,.008,length,.002,.0009,0,2);
@@ -183,12 +231,11 @@ export function createRobot(THREE) {
     cover(latch,basalt,0,.015,0,.049,.065,.047,.012,.009);
     cover(latch,ember,0,.046,0,.042,.012,.039,.01,.004);
   }
-  // Recessed service gills and a single flush rear hatch pull.
-  const rear=node(group,0,.797,-.533);rear.rotation.x=-.054; rear.rotation.y=pi;
+  // Rear hatch pull.
+  const rear=node(group,0,.797,-.533);rear.rotation.x=.054; rear.rotation.y=pi;
   face(rear,pearl,0,0,0,.5,.106,.017,.051,.006);
   face(rear,graphite,0,0,.008,.47,.079,.012,.039,.005);
   face(rear,gasket,0,.012,.014,.40,.043,.006,.021,.002);
-  for(let i=-8;i<=8;i++) face(rear,basalt,i*.017,-.31,.023,.007,.076,.006,.0034,0,2);
 
   // Three captive strokes. The crown rotates on the last stage, not a deck.
   const well=node(group,0,1.018,-.179);
@@ -198,9 +245,10 @@ export function createRobot(THREE) {
   for(let i=0;i<3;i++) {
     const w=.571-.046*i, d=.31-.033*i;
     carriage=node(carriage); slides.push(carriage);
-    cover(carriage,i===1?pearl:chalk,0,-.324,0,w,.669,d,.085-i*.01,.012,7);
-    cover(carriage,graphite,0,.007,0,w+.004,.019,d+.004,.086-i*.01,.005,6);
-    cover(carriage,i===2?ember:alloy,0,.016,0,w-.002,.006,d-.003,.085-i*.01,.002,6);
+    const lip=-.006+i*.006;
+    cover(carriage,i===1?pearl:chalk,0,-.324+lip,0,w,.669,d,.085-i*.01,.012,7);
+    cover(carriage,graphite,0,.005+lip,0,w+.004,.019,d+.004,.086-i*.01,.005,6);
+    cover(carriage,steel,0,.013+lip,0,w-.002,.006,d-.003,.085-i*.01,.002,6);
     for(const s of sides) {
       const guide=node(carriage,s*w/2,-.3,-.022);guide.rotation.y=s*pi/2;
       face(guide,alloy,0,0,0,.028,.592,.003,.013,.001);
@@ -209,7 +257,9 @@ export function createRobot(THREE) {
   }
   joints.lift=control(well,0,1,v=>slides.forEach(p=>p.position.y=.565*v));
   const yaw=joints.yaw=hinge(carriage,'y',-155,155,0,.019,0);
-  loft(yaw,chalk,[[0,.46,-.116,.118,.073],[.006,.492,-.128,.128,.079],[.023,.515,-.137,.142,.086],
+  button(carriage,graphite,0,.029,0,.134,.028,'y',48);
+  button(yaw,ember,0,.024,0,.133,.011,'y',48);
+  loft(yaw,chalk,[[.027,.263,-.124,.127,.121],[.033,.378,-.13,.137,.115],[.046,.484,-.137,.161,.093],
     [.067,.531,-.14,.189,.095],[.146,.552,-.134,.278,.1],[.211,.562,-.115,.33,.105],
     [.265,.553,-.084,.33,.102],[.317,.525,-.048,.314,.098],[.361,.473,.014,.285,.087],
     [.395,.391,.101,.259,.067],[.404,.332,.151,.229,.038]],8);
@@ -236,18 +286,23 @@ export function createRobot(THREE) {
     for(const s of sides) {
       const axle=node(parent,s*x,y,z);axle.rotation.z=-s*pi/2;
       const spin=(mat,rows)=>turned(axle,mat,0,0,0,rows.map(([t,u])=>[t*r,u*r]),'y',40);
-      spin(graphite,[[-.41,.87],[-.22,1],[-.04,1],[0,.966],[.006,.72],[.006,0]]);
-      spin(accent?ember:steel,[[0,.905],[.021,.904],[.023,.765]]);
-      spin(chalk,[[.013,.837],[.037,.839],[.068,.807],[.09,.722],[.104,.51],[.11,0]]);
+      spin(chalk,[[-.49,0],[-.49,.79],[-.466,.904],[-.334,1],[-.202,1.012],[-.084,.994],[-.025,.95],[0,.89],[0,.78]]);
+      spin(graphite,[[-.022,.87],[.008,.87],[.012,.84],[.012,0]]);
+      spin(accent?ember:steel,[[.01,.829],[.02,.819],[.02,.726]]);
+      spin(chalk,[[.017,.771],[.033,.771],[.047,.751],[.054,.71],[.061,.52],[.063,0]]);
       if(accent) {
-        const mark=cover(axle,ember,0,.105*r,.583*r,r*.072,.009,r*.251,r*.035,.001,3);
-        mark.rotation.y=.15;
+        cover(axle,ember,0,.061*r,.59*r,r*.064,.003,r*.268,r*.032,.001,3);
+        for (const t of [-.15,0,.15]) {
+          button(axle,steel,r*Math.sin(t)*.63,.06*r,-r*Math.cos(t)*.63,.003,.002,'y',10);
+        }
       }
     }
   }
-  bearing(S,.289,0,0,.158,true);
-  bearing(E,.19,0,0,.119,false);
-  bearing(W,.139,0,0,.093,false);
+  bearing(S,.282,0,0,.172,true);
+  bearing(E,.191,0,0,.137,false);
+  bearing(W,.136,0,0,.105,false);
+  // The roller continues through the yoke; the moving link emerges from it.
+  turned(E,graphite,0,0,0,[[-.147,0],[-.147,.119],[-.14,.137],[.14,.137],[.147,.119],[.147,0]],'x',40);
   loft(W,graphite,[[-.091,.14,-.03,.027,.027],[-.051,.185,-.077,.071,.07],[.002,.191,-.093,.092,.078],[.068,.196,-.083,.081,.073],[.095,.196,-.081,.081,.075]]);
   const R=joints.roll=hinge(W,'y',-180,180,0,.093,0);
   button(R,alloy,0,.004,0,.093,.019);
@@ -307,6 +362,7 @@ export function createRobot(THREE) {
   joints.suction=control(vacuum,0,1,v=>{
     for(const {puck,rails} of cups) {
       const reach=.077+.312*v; puck.position.z=reach;
+      puck.scale.x=puck.scale.z=.36+.64*v;
       for(const [i,rail] of rails.entries()) {rail.position.z=reach*(i+.5)/3;rail.scale.z=reach/.389;}
     }
   });
@@ -321,15 +377,24 @@ export function createRobot(THREE) {
   const knife=node(blade,0,.102);knife.rotation.x=.34;
   cover(knife,pearl,0,0,0,.302,.061,.099,.02,.01);
   cover(knife,graphite,0,.019,-.015,.493,.05,.097,.016,.008);
-  cover(knife,steel,0,.044,-.068,.518,.012,.177,.005,.003);
-  cover(knife,alloy,0,.049,-.154,.518,.006,.019,.004,.002);
+  cover(knife,alloy,0,.044,-.068,.518,.012,.177,.005,.003);
+  cover(knife,zinc,0,.049,-.154,.518,.006,.019,.004,.002);
   cover(knife,ember,0,.04,.024,.397,.009,.012,.004,.002);
+  // Tape feeds over a pressure roller immediately ahead of the knife.
+  turned(knife,graphite,0,.014,.074,[[-.151,0],[-.151,.025],[-.144,.033],[.144,.033],[.151,.025],[.151,0]],'x',24);
+  button(knife,plaster,0,.014,.074,.037,.079,'x',32);
+  cover(knife,plaster,0,.05,.045,.078,.003,.066,.0014,.0006);
+  for(const s of sides) {
+    const pin=node(knife,s*.149,.014,.074);pin.rotation.z=-s*pi/2;
+    button(pin,ember,0,0,0,.022,.01,'y',16);
+    cover(knife,basalt,s*.125,.003,.045,.013,.029,.067,.006,.004);
+  }
 
   // [stroke, swivel, humerus, relative elbow, pronation, flexion, roll, tool]
   const poses={
     drive:     [0,0,160,-151,0,-16,0,null],
     setStud:   [(1.198-1.265-.67*Math.cos(135*rad)-.53*Math.cos(42*rad))/1.695,0,135,-93,0,48,0,0],
-    liftBoard: [.15,47,53,74,0,-26,0,1],
+    liftBoard: [.255,51,58,65,0,-22,0,1],
     screwHigh: [1,0,22,55,0,13,0,2],
     finish:    [.48,6,94,-58,0,44,0,3]
   };
@@ -340,7 +405,7 @@ export function createRobot(THREE) {
     for(const [joint,value] of [[yaw,yawAngle],[S,shoulder],[E,elbow],[F,forearm],[W,wrist],[R,roll]]) joint.set(value*rad);
     joints.turret.set(index??0);
     if(index===null) {grip.visible=false;shutter.visible=true;}
-    joints.gripper.set(index===0?.56:0);joints.suction.set(index===1?1:0);
+    joints.gripper.set(index===0 ? .56 : 0);joints.suction.set(index===1 ? 1 : 0);
     leaves[2].visible=index!==1;stock[1].visible=index!==0;
     group.updateMatrixWorld(true);
   }

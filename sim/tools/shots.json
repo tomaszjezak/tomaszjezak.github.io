@@ -22,5 +22,5 @@
  {"name": "place-harbour", "play": 24, "keep": true, "bare": true, "middle": true, "stop": "harbour"},
  {"name": "la-jolla", "play": 24, "stop": "la-jolla"},
  {"name": "phone-la-jolla", "play": 22, "keep": false, "stop": "la-jolla", "w": 390, "h": 844, "mobile": true, "scale": 2},
- {"name": "tall-wall", "play": 6.8, "bare": true, "middle": true, "stop": "boston", "w": 1280, "h": 720, "clip": 12.5, "rate": 1.1}
+ {"name": "tall-wall", "play": 6.8, "bare": true, "middle": true, "stop": "boston", "w": 1280, "h": 720, "clip": 17, "rate": 0.8, "film": {"turn": 0.12, "tilt": 0.24, "far": 9.6, "x": 61.35, "y": 13.9, "z": 1.85}}
 ]

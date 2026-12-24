@@ -17,7 +17,8 @@ function bake({ group, joints, tools, leaves, stock, shutter, carriage }) {
     gather(owner);
     for (const [material, meshes] of byMaterial) {
       if (meshes.length < 2) continue;
-      const parts = meshes.map(m => { const g = m.geometry.clone().applyMatrix4(inverse.clone().multiply(m.matrixWorld)); g.deleteAttribute('uv'); return g; });
+      const flat = meshes.some(m => !m.geometry.index);
+      const parts = meshes.map(m => { const g = (flat && m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(inverse.clone().multiply(m.matrixWorld)); if (!material.map) g.deleteAttribute('uv'); return g; });
       const one = new THREE.Mesh(mergeGeometries(parts), material); one.castShadow = one.receiveShadow = true;
       for (const m of meshes) { m.geometry.dispose(); m.removeFromParent(); }
       owner.add(one);
