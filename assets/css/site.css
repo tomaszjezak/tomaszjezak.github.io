@@ -66,10 +66,11 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .stage canvas { opacity: 0; transition: opacity 0.9s; touch-action: pan-y; cursor: crosshair; outline-offset: -6px; }
 .live .stage canvas { opacity: 1; }
 .calm .stage canvas { display: none; }
-.home .top { position: fixed; z-index: 4; inset: 0 0 auto; width: 100%; padding-inline: max(24px, 50vw - 600px); }
-.chapter { position: relative; z-index: 1; display: flex; align-items: center; min-height: 190vh; pointer-events: none; }
-.chapter.opening { min-height: 100vh; min-height: 100svh; align-items: flex-start; padding-top: 104px; }
-.chapter:last-of-type { min-height: 130vh; }
+.home .top { position: fixed; z-index: 4; inset: 0 0 auto; width: 100%; padding-inline: max(24px, 50vw - 600px); background: linear-gradient(color-mix(in srgb, var(--paper) 88%, transparent) 40%, transparent); }
+.chapter { position: relative; z-index: 1; min-height: 210vh; padding-bottom: 45vh; pointer-events: none; }
+.chapter.opening { min-height: 100vh; min-height: 100svh; padding: 104px 0 0; }
+.chapter:last-of-type { min-height: 160vh; }
+.chapter:not(.opening) > .wrap { position: sticky; top: max(96px, 24vh); }
 .opening h1 { font-size: clamp(50px, 7.4vw, 112px); line-height: 0.96; letter-spacing: -0.052em; }
 .opening p { max-width: 25em; margin-top: 18px; font-size: clamp(17px, 1.45vw, 21px); line-height: 1.4; font-weight: 500; }
 .note { width: min(100%, 420px); padding: 26px 28px 28px; border-radius: 18px; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(10px); box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 9%, transparent), 0 18px 50px -24px color-mix(in srgb, #000 40%, transparent); pointer-events: auto; font-size: 16.5px; line-height: 1.55; }
@@ -174,7 +175,7 @@ article.detail { margin: 28px auto 0; }
   .home .top { padding-inline: 20px; }
   .top nav { gap: 13px; }
   .long, .top nav a[href="/#about"] { display: none; }
-  .chapter { align-items: flex-end; padding-bottom: 92px; min-height: 200vh; }
+  .chapter:not(.opening) > .wrap { top: 42vh; top: 42svh; }
   .chapter.opening { padding-top: 82px; }
   .opening p { margin-top: 12px; }
   .note { padding: 18px 20px 20px; font-size: 15.5px; }

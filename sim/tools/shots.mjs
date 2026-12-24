@@ -29,7 +29,7 @@ try {
       const journey = document.querySelector('.journey'), S = journey.sim;
       if (!keep) { S.pause(); journey.querySelector('canvas').style.transition = 'none'; document.head.append(Object.assign(document.createElement('style'), { textContent: 'html { scroll-behavior: auto !important } .bare .chapter, .bare .controls, .bare .top, .card .controls, .card .top { visibility: hidden !important }' })); }
       document.body.classList.toggle('bare', !!bare); document.body.classList.toggle('card', !!card);
-      if (stop) { const c = document.getElementById(stop), r = c.getBoundingClientRect(); scrollBy({ top: r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); window.dispatchEvent(new Event('scroll')); }
+      if (stop) { scrollBy({ top: document.getElementById(stop).getBoundingClientRect().top + innerHeight * 0.3, behavior: 'instant' }); window.dispatchEvent(new Event('scroll')); }
       S.play(play);
       const { view, sim, pilot } = S;
       if (states) view.grow(0, 1, states);
