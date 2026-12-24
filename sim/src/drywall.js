@@ -1,8 +1,8 @@
 // The walls the robot builds itself, piece by piece: steel track and studs, gypsum boards, and the state of both.
 import { walls } from './places.js';
 
-export const BOARD = 1.22, SHEET = 0.0125;
-const FLANGE = 0.041, PITCH = 0.4064;
+export const BOARD = 1.22, WIDE = 0.61, SHEET = 0.0125;
+const FLANGE = 0.041, PITCH = 0.305;
 
 export const run = w => {
   const dx = w.to[0] - w.from[0], dy = w.to[1] - w.from[1], length = Math.hypot(dx, dy), ux = dx / length, uy = dy / length;
@@ -25,7 +25,7 @@ function framing() {
 export function createDrywall() {
   const pieces = framing().map(p => ({ ...p, time: -1, wait: null })), parts = [], tasks = [];
   const list = walls.map((w, wall) => {
-    const r = run(w), n = Math.max(1, Math.round(r.length / BOARD)), wide = r.length / n, side = w.sides[0], nx = -r.uy * side, ny = r.ux * side, out = w.t / 2, courses = Math.round(w.h / BOARD);
+    const r = run(w), n = Math.max(1, Math.round(r.length / WIDE)), wide = r.length / n, side = w.sides[0], nx = -r.uy * side, ny = r.ux * side, out = w.t / 2, courses = Math.round(w.h / BOARD);
     const panel = { id: wall, stop: w.stop, wall, side, nx, ny, angle: r.angle, h: w.h, a: 0, b: r.length, tint: w.tint, step: 0, self: false, done: false, state: 0, at: s => { const [x, y] = r.at(s); return [x + nx * out, y + ny * out]; } };
     panel.steps = ['frame', ...Array.from({ length: courses }, (_, c) => `board${c}`), 'screw', 'tape', 'sand'];
     panel.sections = Array.from({ length: n }, (_, i) => {

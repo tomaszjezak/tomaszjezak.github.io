@@ -22,7 +22,7 @@ export async function start(journey, base) {
     fetch(url('mujoco.wasm.gz')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(wasmBinary => loadMujoco({ wasmBinary })),
     createView(canvas, look(), drywall, props),
   ]);
-  const body = await createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
+  const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
   view.accents.push(...body.accents); view.dress(look());
 
   const keys = new Set();

@@ -1,5 +1,5 @@
 // What the arm does: fetch, set, press, drive screws, tape, sand. Each job is a list of moves, one after the other.
-import { robot } from './robot.js';
+import { posture, robot } from './robot.js';
 import { SHEET } from './drywall.js';
 import { walls } from './places.js';
 import { wrap } from './sim.js';
@@ -10,10 +10,10 @@ const PACE = 0.85; // one for all moves: 1 is unhurried
 const nearest = (a, to) => a + Math.round((to - a) / (2 * Math.PI)) * 2 * Math.PI;
 
 export function createWork(sim, drywall) {
-  const { slots, fold } = robot, floor = robot.lift.p[2], high = sim.aim.p;
+  const { slots } = robot, floor = robot.lift.p[2], HOME = { az: 0, r: 0.95, z: 0.3, yaw: 0, pitch: -0.5, lift: 0 };
   // Tool point around the first joint: angle, distance, height; where it points: yaw and pitch; and the lift.
-  const now = { az: Math.atan2(high[1], high[0]), r: Math.hypot(high[0], high[1]), z: high[2], yaw: 0, pitch: Math.asin(clamp(sim.aim.z[2], -1, 1)), lift: 0 };
-  const work = { tool: 'stud', load: null, grip: 1, panel: null, at: 0, busy: false, look: null, course: 0, tcp: [0, 0, 0] };
+  const now = { ...HOME };
+  const work = { tool: 'stud', load: null, grip: 1, panel: null, at: 0, busy: false, look: null, course: 0, tcp: [0, 0, 0], fold: 1, below: 0 };
   let job = null, move = null;
 
   // A place in the world or on the robot, seen from the part that rises.
@@ -25,32 +25,35 @@ export function createWork(sim, drywall) {
     return { az, r: Math.min(robot.far, Math.hypot(p[0], p[1])), z: p[2], yaw: az + wrap(Math.atan2(d[1], d[0]) - az), pitch: t.pitch ?? 0, lift };
   }
 
+  const looking = () => work.look && Math.hypot(sim.lead.vx, sim.lead.vy) < 0.3;
   function follow(dt) {
+    const open = job || looking() ? 0 : 1; // folded into the body unless there is something to do
+    work.fold += clamp(open - work.fold, -dt / 0.42, dt / 0.6);
     if (move) {
       move.t += dt / move.time;
       const to = resolve(move.to()), k = ease(Math.min(1, move.t));
       for (const key in now) now[key] = move.from[key] + (to[key] - move.from[key]) * k;
       now.r = Math.max(0.25, now.r - (move.tuck ?? 0) * Math.sin(Math.PI * Math.min(1, move.t)));
+      move.also?.(k);
       if (move.t >= 1) { const { end } = move; move = null; end?.(); }
     } else { // nothing to do: folded while driving, a look towards the pointer while standing
-      let to = { deck: [fold.r, 0, fold.z], yaw: 0, pitch: fold.pitch, lift: 0 };
-      const calm = Math.hypot(sim.lead.vx, sim.lead.vy) < 0.3 && work.look;
-      if (calm) {
-        const { p } = sim.onDeck([...work.look, 0.1], [1, 0, 0]), a = Math.atan2(p[1], p[0]), r = fold.r + 0.14, z = fold.z + 0.16;
-        to = { deck: [Math.cos(a) * r, Math.sin(a) * r, z], yaw: a, pitch: clamp(Math.atan2(p[2] - z, Math.hypot(p[0], p[1]) - r), -1.2, 0.3), lift: 0.12 };
+      let goal = HOME;
+      if (looking()) {
+        const { p } = sim.onDeck([...work.look, 0.1], [1, 0, 0]), a = Math.atan2(p[1], p[0]), z = 0.45;
+        goal = resolve({ deck: [Math.cos(a) * 0.8, Math.sin(a) * 0.8, z], yaw: a, pitch: clamp(Math.atan2(p[2] - z, Math.hypot(p[0], p[1]) - 0.8), -1.2, 0.3), lift: 0.12 });
       }
-      const goal = resolve(to), k = 1 - Math.exp(-dt * 6);
+      const k = 1 - Math.exp(-dt * 6);
       for (const key in now) now[key] += (goal[key] - now[key]) * k;
     }
     const { aim } = sim, c = Math.cos(now.yaw), s = Math.sin(now.yaw), cp = Math.cos(now.pitch), sp = Math.sin(now.pitch);
-    aim.tip = robot.tips[work.tool]; aim.lift = now.lift;
+    aim.tip = robot.tips[work.tool]; aim.lift = now.lift * (1 - work.fold); aim.fold = ease(work.fold); aim.start = posture(now, aim.tip);
     aim.p = [Math.cos(now.az) * now.r, Math.sin(now.az) * now.r, now.z]; aim.z = [cp * c, cp * s, sp]; aim.x = [-sp * c, -sp * s, cp];
     work.tcp = sim.point(sim.ids.last, aim.tip.p);
   }
 
   const go = (time, to, more) => ({ time, to, ...more });
   const take = kind => { work.load = kind; sim.carry(kind); };
-  const slot = (kind, out = 0, up = 0) => { const { p, yaw, pitch } = slots[kind], c = Math.cos(pitch); return () => ({ base: [p[0] - Math.cos(yaw) * c * out, p[1] - Math.sin(yaw) * c * out, p[2] - Math.sin(pitch) * out + up], yaw, pitch }); };
+  const slot = (kind, out = 0, up = 0) => { const { p, yaw, pitch } = slots[kind], c = Math.cos(pitch); return () => ({ base: [p[0] - Math.cos(yaw) * c * out, p[1] - Math.sin(yaw) * c * out, p[2] - Math.sin(pitch) * out + up], yaw, pitch, lift: up }); };
   /** The head turns its next tool to the front, on the way to wherever the next move goes. */
   const turnTo = tool => { work.tool = tool; };
 
@@ -62,11 +65,11 @@ export function createWork(sim, drywall) {
     if (panel.step === 0) {
       const stud = drywall.pieces.filter(p => p.wall === panel.wall && p.kind === 'stud').reduce((b, p) => Math.abs(p.s - mid) < Math.abs(b.s - mid) ? p : b);
       turnTo('stud'); work.grip = 1;
-      yield go(0.4, slot('stud', 0.2));
+      yield go(0.62, slot('stud', 0.25));
       yield go(0.16, slot('stud'), { end: () => { work.grip = 0; } });
       yield go(0.08, slot('stud')); take('stud');
-      yield go(0.2, slot('stud', 0.22));
-      yield go(0.62, at(stud.s, h / 2 + 0.06, 0.24), { tuck: 0.06 });
+      yield go(0.3, slot('stud', 0.35, 0.5));
+      yield go(0.75, at(stud.s, h / 2 + 0.06, 0.24));
       yield go(0.24, at(stud.s, h / 2, -walls[panel.wall].t / 2)); take(null); work.grip = 1;
       drywall.frame(panel, stud.s, stud);
       yield go(0.2, at(stud.s, h / 2, 0.24));
@@ -75,10 +78,10 @@ export function createWork(sim, drywall) {
     for (let c = panel.step - 1; c < sec.boards.length; c++) {
       const z = (c + 0.5) * 1.22;
       turnTo('board');
-      yield go(c ? 0.42 : 0.5, slot('board', 0.2), { tuck: 0.08 });
-      yield go(0.14, slot('board')); work.course = c; work.section = sec; take('board');
-      yield go(0.2, slot('board', 0.16, 0.2));
-      yield go(0.62 + c * 0.1, at(mid, z + 0.03, 0.2), { tuck: 0.04 });
+      yield go(0.62, slot('board', 0.25));
+      yield go(0.14, slot('board')); work.course = c; work.section = sec; take('board'); work.below = slots.board.below;
+      yield go(0.3, slot('board', 0.35, 0.5));
+      yield go(0.8 + c * 0.1, at(mid, z + 0.03, 0.2), { also: k => { work.below = slots.board.below * (1 - k); } });
       yield go(0.17, at(mid, z, SHEET)); take(null);
       drywall.set(sec, c); others(`board${c}`); drywall.next(panel);
       yield go(0.1, at(mid, z, 0.14));
@@ -89,7 +92,7 @@ export function createWork(sim, drywall) {
       if (panel.steps.indexOf(step) < panel.step) continue;
       const [tool, from, to, pace, key, first, last] = sweeps[step];
       turnTo(tool);
-      yield go(0.5, at(mid, from, 0.14));
+      yield go(0.42, at(mid, from, 0.14));
       yield go(0.1, at(mid, from, SHEET)); others(step);
       // The surface changes exactly where the tool is, not where it should be.
       work.press = () => { const k = clamp((work.tcp[2] - from) / (to - from), 0, 1); sec[key] = first + (last - first) * k; sec.dirty = true; };

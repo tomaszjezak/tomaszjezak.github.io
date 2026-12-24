@@ -89,7 +89,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .calm .chapter:not(.opening) > .wrap { position: static; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; }
 .calm .plate { display: block; order: 2; width: 100%; height: auto; border-radius: 18px; }
 .calm .note { padding: 0; background: none; box-shadow: none; }
-.controls { position: absolute; z-index: 2; inset: auto 0 26px; display: flex; align-items: center; justify-content: space-between; gap: 20px; font-size: 15px; font-weight: 500; pointer-events: none; }
+.controls { position: absolute; z-index: 2; inset: auto 0 26px; display: flex; align-items: center; justify-content: flex-end; gap: 24px; font-size: 15px; font-weight: 500; pointer-events: none; }
 .controls p { display: flex; align-items: center; gap: 5px; }
 kbd { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--panel) 75%, transparent); font: 500 12px/1 var(--mono); }
 kbd:last-of-type { margin-right: 5px; }
@@ -99,7 +99,7 @@ kbd:last-of-type { margin-right: 5px; }
 .hint-touch button { width: 52px; height: 48px; border-radius: 99px; background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent); font-size: 20px; pointer-events: auto; touch-action: none; user-select: none; }
 @media (hover: none) and (pointer: coarse) {
   .hint-mouse.hint-mouse { display: none; }
-  .live .hint-touch.hint-touch { display: flex; gap: 8px; }
+  .live .hint-touch.hint-touch { display: flex; gap: 8px; margin-right: auto; }
 }
 
 /* About and timeline */

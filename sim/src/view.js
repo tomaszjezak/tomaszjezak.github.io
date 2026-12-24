@@ -87,8 +87,8 @@ function gypsum() {
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 tone = vec3(0.66, 0.615, 0.53) * (0.965 + 0.07 * n2(vAt * vec2(60.0, 9.0)));
         if (vFace > 0.5) {
-          float s = vAt.x - vSpan.x, wide = vSpan.y - vSpan.x, z = vAt.y, top = vSpan.z, stud = wide / 3.0;
-          float column = clamp(clamp(floor(s / stud + 0.5), 0.0, 3.0) * stud, 0.035, wide - 0.035);
+          float s = vAt.x - vSpan.x, wide = vSpan.y - vSpan.x, z = vAt.y, top = vSpan.z, stud = wide / 2.0;
+          float column = clamp(clamp(floor(s / stud + 0.5), 0.0, 2.0) * stud, 0.035, wide - 0.035);
           float row = clamp((floor(z / 0.244) + 0.5) * 0.244, 0.05, top - 0.05), screw = length(vec2(s - column, z - row)), px = fwidth(z);
           float course = floor(z / ${BOARD.toFixed(2)} + 0.5) * ${BOARD.toFixed(2)}, level = course > 0.1 && course < top - 0.1 ? abs(z - course) : 9.0;
           float joint = min(min(s, wide - s), level);
@@ -195,7 +195,7 @@ export async function createView(canvas, look, drywall, props) {
           float far = length(vAt - middle) / wide;
           vec3 c = ${kind === 'sea' ? 'mix(sea, deep, smoothstep(4.0, 42.0, far))' : `mix(glow, paper, smoothstep(3.0, 26.0, far)) * ${tone.toFixed(2)}`};
           ${kind === 'sea' ? `{ float y = vAt.y + 0.35 * sin(vAt.x * 0.55) + 0.2 * sin(vAt.x * 1.3 + 2.0), row = floor(y / 1.3), px = fwidth(y), run = sin(vAt.x * 0.42 + row * 2.4) + 0.6 * sin(vAt.x * 0.17 + row * 5.1);
-            c = mix(c, mix(shade, vec3(1.0), 0.5), 0.55 * (1.0 - smoothstep(0.018, 0.018 + px, abs(fract(y / 1.3) - 0.5) * 1.3)) * smoothstep(0.55, 0.9, run) * clamp(0.12 / px, 0.0, 1.0)); }` : ''}
+            c = mix(c, mix(grid, vec3(1.0), 0.35), 0.4 * (1.0 - smoothstep(0.018, 0.018 + px, abs(fract(y / 1.3) - 0.5) * 1.3)) * smoothstep(0.55, 0.9, run) * clamp(0.12 / px, 0.0, 1.0)); }` : ''}
           ${kind === 'land' ? 'c = mix(c, grid, gridAlpha * max(max(rule(0.25, 0.0) * 0.4, rule(1.0, 0.1)) * (1.0 - smoothstep(1.6, 4.5, wide)), rule(10.0, 0.2) * smoothstep(1.4, 3.0, wide) * 0.9));' : ''}
           c = mix(c, shade, 0.6 * (1.0 - getShadowMask()));
           gl_FragColor = vec4(c, 1.0);`);
@@ -243,12 +243,12 @@ export async function createView(canvas, look, drywall, props) {
   const letters = lettering([['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42]], sharp);
   letters.position.z = 0.006; names.position.z = 0.02; names.renderOrder = 4; scene.add(letters, names);
   // The way so far, in blue.
-  const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false })); trail.position.z = 0.005; trail.frustumCulled = false; scene.add(trail);
+  const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide })); trail.position.z = 0.005; trail.frustumCulled = false; scene.add(trail);
   { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, s); }
     trail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); trail.material.onBeforeCompile = s => { s.uniforms.wide = shared.wide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wide;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, 0.0);'); }; }
 
   // From high up the road itself is a band of ink; near the ground only its edges are drawn.
-  const way = new THREE.Mesh(trail.geometry.clone(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false })); way.position.z = 0.0045; scene.add(way);
+  const way = new THREE.Mesh(trail.geometry.clone(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide })); way.position.z = 0.0045; scene.add(way);
 
   // Buildings.
   const states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i]); scene.add(g); return g; });
