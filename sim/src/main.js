@@ -44,12 +44,16 @@ export async function start(first, base) {
     view.follow(state.x + (s ? s.x - state.x : 0) * side, state.y + (s ? s.y - state.y : 0) * side, 0.95 + state.lift * 0.35, dt, snap);
   }
 
+  function advance(dt) {
+    pilot.tick(dt, ...steering()); view.mark(pilot.goal);
+    view.grow(dt); view.pose(sim, work, dt); camera(dt);
+  }
+
   function tick(now) {
     frame = requestAnimationFrame(tick);
     const dt = Math.min((now - before) / 1000, 0.1), t0 = performance.now();
     before = now;
-    pilot.tick(dt, ...steering()); view.mark(pilot.goal);
-    view.grow(dt); view.pose(sim, work, dt); camera(dt); view.draw();
+    advance(dt); view.draw();
     // Too slow for this screen: fewer pixels, in steps, and never back up.
     spent += performance.now() - t0; count++; slow += dt;
     if (count === 90) {
@@ -105,5 +109,10 @@ export async function start(first, base) {
   camera(0, true); view.pose(sim, work, 0); view.draw();
   first.classList.add('live');
   run();
-  return { sim, house, work, view, pause() { paused = !paused; run(); return paused; } };
+  return {
+    sim, house, work, view, pilot,
+    pause() { paused = !paused; run(); return paused; },
+    /** Runs ahead without the clock, for the still pictures (tools/still.mjs). */
+    play(seconds) { for (let t = 0; t < seconds; t += 1 / 60) advance(1 / 60); view.draw(); },
+  };
 }

@@ -1,0 +1,14 @@
+[
+  { "name": "robot-front", "play": 0.05, "view": { "turn": 0.75, "tilt": 0.3, "far": 5.2 }, "w": 1400, "h": 900 },
+  { "name": "robot-stud", "play": 1.5, "keep": true, "view": { "turn": -0.5, "tilt": 0.35, "far": 6 } },
+  { "name": "t2.2", "play": 0.7, "keep": true, "view": { "turn": 0.6, "tilt": 0.45, "far": 8 } },
+  { "name": "t4", "play": 1.8, "keep": true, "view": { "turn": 0.6, "tilt": 0.45, "far": 8 } },
+  { "name": "t6", "play": 2, "keep": true, "view": { "turn": 0.6, "tilt": 0.45, "far": 8 } },
+  { "name": "t8", "play": 1.7, "keep": true, "view": { "turn": 0.6, "tilt": 0.45, "far": 8 } },
+  { "name": "t10", "play": 2.3, "keep": true, "view": { "turn": 0.6, "tilt": 0.45, "far": 8 } },
+  { "name": "t12", "play": 2, "keep": true, "view": { "turn": 0.6, "tilt": 0.45, "far": 8 } },
+  { "name": "own-camera", "play": 30, "keep": true },
+  { "name": "rooms", "play": 100, "keep": true },
+  { "name": "phone", "play": 7, "w": 390, "h": 844, "mobile": true, "scale": 2 },
+  { "name": "dark", "play": 9, "theme": "dark" }
+]
