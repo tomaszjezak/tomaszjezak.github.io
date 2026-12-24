@@ -286,13 +286,13 @@ export async function createView(canvas, look, drywall, props) {
 
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const view = {
-    scene, renderer, wide: 1, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 }, accents: [pail],
+    scene, renderer, wide: 1, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
     dress(name) {
       const l = LOOKS[name];
       for (const k of ['paper', 'glow', 'sea', 'deep', 'shade', 'grid']) shared[k].value.set(l[k]);
       shared.gridAlpha.value = l.gridAlpha; scene.background = new THREE.Color(l.deep); edge.color.set(l.card);
       for (const m of [lines, letters, names, faint, key, way]) m.material.color.set(l.ink); for (const m of water) m.material.color.set(l.blue); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.ink);
-      for (const m of view.accents) m.color.set(l.blue);
+      pail.color.set(l.blue);
       around.paper.material.color.set(l.card);
       sun.color.set(l.sun); sun.intensity = l.sunPower; sky.color.set(l.sky); sky.groundColor.set(l.ground); sky.intensity = l.fill; scene.environmentIntensity = l.env;
       pieces.forEach(lay); parts.forEach(hang);

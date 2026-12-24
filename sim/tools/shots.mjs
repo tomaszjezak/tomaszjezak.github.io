@@ -23,7 +23,7 @@ try {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: s.calm ? 'reduce' : 'no-preference' }]);
       await page.goto(`http://127.0.0.1:${server.address().port}${s.path ?? '/'}`);
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, s.theme ?? 'light');
-      if (s.play !== undefined) await page.waitForFunction(() => document.querySelector('.journey').sim, { timeout: 120000 });
+      if (s.play !== undefined) await page.waitForFunction(() => { const j = document.querySelector('.journey'); if (j.classList.contains('calm')) throw new Error('the simulation did not start'); return j.sim; }, { timeout: 120000 });
     }
     if (s.play !== undefined) console.log(s.name, await page.evaluate(({ play, bare, keep, eye, states, stop, card, middle }) => {
       const journey = document.querySelector('.journey'), S = journey.sim;

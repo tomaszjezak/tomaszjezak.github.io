@@ -23,7 +23,6 @@ export async function start(journey, base) {
     createView(canvas, look(), drywall, props),
   ]);
   const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
-  view.accents.push(...body.accents); view.dress(look());
 
   const keys = new Set();
   let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0;
