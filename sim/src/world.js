@@ -76,7 +76,7 @@ export const borders = [
 // Where the robot stops, in the order of his timeline. `eye`: how the picture is taken there: turn, tilt, distance, and what it looks at.
 export const stops = [
   { id: 'ucla', at: [-55, -11.25], name: 'LOS ANGELES', label: [-60, -26.5], eye: { turn: 0.36, tilt: 0.4, far: 24, look: [-60.4, -11.4, 2.9] } },
-  { id: 'boston', at: [61.4, 13.25], name: 'BOSTON', label: [50, 9.4], eye: { turn: 0.3, tilt: 0.5, far: 19.5, look: [58.8, 15.8, 1.4] } },
+  { id: 'boston', at: [61.4, 13.25], name: 'BOSTON', label: [50, 9.4], eye: { turn: -0.52, tilt: 0.3, far: 17.5, look: [58.4, 15.4, 1.6] } },
   { id: 'la-jolla', at: [-51.77, -38.4], name: 'LA JOLLA', label: [-60, -48.4], eye: { turn: -1.16, tilt: 0.22, far: 22, look: [-57.4, -38, 2.5] } },
   { id: 'harbour', at: [74.25, 20.2], eye: { turn: -1.12, tilt: 0.3, far: 25, look: [74.6, 21, 2.2] } },
 ].map(s => ({ ...s, s: road.near(...s.at) }));
