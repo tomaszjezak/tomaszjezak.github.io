@@ -1,19 +1,32 @@
 ---
 layout: lab
-title: Covering the whole floor
-description: "Give a rover a cleaning robot’s job: visit every reachable part of the room."
+title: Mobile Robotics
+description: Five experiments on a Wave Rover, from open-loop driving to mapping and autonomous coverage. With Bryce Hackel at UC San Diego.
 category: robotics
 station: rover
-importance: 5
-course: CSE 276A · 5 / 5
-youtube: y-iNzdthmXc
-uploader: Tomasz Jezak
+importance: 0
+course: CSE 276A
+demos:
+  - title: Waypoint navigation
+    id: FrbNmGu4ps4
+    detail: Calibrating motor commands to drive a route by dead reckoning.
+    by: Bryce Hackel
+  - title: AprilTag localization
+    id: TlwX7WG_nHs
+    detail: Using known landmarks to correct the rover’s position.
+    by: Bryce Hackel
+  - title: EKF SLAM
+    id: A2PRGUle0nY
+    detail: Estimating the rover’s pose and the map together with an extended Kalman filter.
+    by: Tomasz Jezak
+  - title: Path planning
+    id: 3p6C6o8Oi9U
+    detail: Finding a route around an obstacle with a probabilistic roadmap and Dijkstra’s algorithm.
+    by: Tomasz Jezak
+  - title: Floor coverage
+    id: y-iNzdthmXc
+    detail: Tracking visited cells on a 10 cm grid to cover the room.
+    by: Tomasz Jezak
 ---
 
-We divided the floor into 10 cm squares. At 10 Hz, the rover marked cells under its footprint as visited, using the pose from our SLAM system. The resulting grid held three states: wall, visited, and unvisited.
-
-Choosing a nearby cell was not enough. We favored cells ahead of the rover to avoid turns, which were a major source of drift, and used the surrounding cells to steer toward open patches. The final demo brings mapping, localization, and planning together.
-
-Part of a five-project sequence at UC San Diego with [Bryce Hackel](https://brycehackel.me/posts/1765943885817-cse-276a-slam-project/). We used a Wave Rover with a Rubik Pi 3, a Raspberry Pi camera, and ROS 2.
-
-[Previous: Planning around obstacles](/projects/path-planning/)
+[Read Bryce’s project notes](https://brycehackel.me/posts/1765943885817-cse-276a-slam-project/)

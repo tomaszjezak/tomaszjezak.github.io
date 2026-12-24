@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>
       {{ page.title | escape }}
-      {% unless page.show_lab %} · Tomasz Jezak{% endunless %}
+      · Tomasz Jezak
     </title>
     <meta name="description" content="{{ page.description | default: site.description | strip | escape }}">
     <link rel="canonical" href="{{ page.url | absolute_url }}">
@@ -25,93 +25,57 @@
     <header class="nav wrap">
       <a class="brand" href="/" aria-label="Tomasz Jezak home"><span>TJ</span><b>Tomasz Jezak</b></a>
       <nav>
-        <a href="/projects/">Projects</a><a href="/#about">About</a><a href="/papers/">Papers</a
+        <a href="/">About</a><a href="/projects/">Projects &amp; papers</a
         ><a class="external" href="https://github.com/{{ site.data.socials.github_username }}">GitHub ↗</a>
       </nav>
     </header>
     <main class="wrap" id="main">
       {% if page.show_lab %}
-        <section class="intro">
-          <div class="identity">
-            <p class="label"><span class="led"></span> Robotics &amp; applied AI</p>
-            <h1>
-              Tomasz<br>
-              Jezak<span>.</span>
-            </h1>
-            <p class="statement">I build robots that move through the world and AI that reads the plans we build it from.</p>
-            <p class="affiliation">
-              Amazon Industrial Robotics Group<br>
-              UC San Diego · M.S. Computer Science
-            </p>
-            <div class="cta"><a class="pill" href="#projects">Explore projects ↓</a><a href="#about">About me</a></div>
+        <section class="catalog">
+          <div>
+            <h1>Projects &amp; papers</h1>
+            {% assign works = site.projects | sort: 'importance' %}
+            {% for work in works %}
+              <a class="row-link" href="{{ work.url | relative_url }}">
+                <span>
+                  {% if work.course %}
+                    <small>
+                      {{- work.course -}}
+                      {%- if work.demos %} · {{ work.demos.size }} demos{% endif -%}
+                    </small>
+                  {% endif %}
+                  {{ work.title | escape }}
+                </span>
+                <span>↗</span>
+              </a>
+            {% endfor %}
           </div>
           {% include bench.liquid %}
         </section>
-      {% elsif page.catalog %}
-        <h1 class="index-title">Projects<span>.</span></h1>
-        <p class="jump"><a href="/#main">Open the interactive lab ↗</a></p>
-      {% endif %}
-      {% if page.show_lab or page.catalog %}
-        <section id="projects" class="index">
-          {% assign sets = 'robotics,research' | split: ',' %}
-          {% for category in sets %}
-            {% assign works = site.projects | where: 'category', category | sort: 'importance' %}
-            <div class="section-head" id="{{ category }}">
-              <h2>
-                {% if category == 'robotics' %}Robot experiments{% else %}AI &amp; engineering{% endif %}
-              </h2>
-              <span class="label">{{ works.size }} projects</span>
-            </div>
-            <div class="cards">
-              {% for work in works %}
-                <a class="work" href="{{ work.url | relative_url }}">
-                  {% if work.youtube %}
-                    <div class="still">
-                      <img loading="lazy" src="https://i.ytimg.com/vi/{{ work.youtube }}/mqdefault.jpg" alt=""><span>▶ Demo</span>
-                    </div>
-                  {% elsif work.img %}
-                    <div class="still"><img loading="lazy" src="{{ work.img | relative_url }}" alt=""></div>
-                  {% else %}
-                    <div class="still"><img loading="lazy" src="/assets/img/lab-{{ work.station }}.webp" alt=""></div>
-                  {% endif %}
-                  <div class="meta label">
-                    {{ work.course | default: 'Selected work' }}
-                    <span>↗</span>
-                  </div>
-                  <h3>{{ work.title | escape }}</h3>
-                  <p>{{ work.description | escape }}</p>
-                </a>
-              {% endfor %}
-            </div>
-          {% endfor %}
-        </section>
-        {% if page.show_lab %}
-          <section id="about" class="bio">
-            <div>
-              <p class="label">About me</p>
-              <img width="220" height="240" loading="lazy" alt="Tomasz Jezak" src="/assets/img/headshot.jpeg">
-            </div>
-            <div class="text">{{ content }}</div>
-          </section>
-        {% endif %}
       {% else %}
         <article class="detail">
-          <a class="back label" href="/projects/#{{ page.category }}">← Projects</a>
+          <a class="back label" href="/projects/">← Projects &amp; papers</a>
           <p class="label">{{ page.course | default: 'Selected work' }}</p>
           <h1>{{ page.title | escape }}</h1>
           <p class="lead">{{ page.description | escape }}</p>
-          {% if page.station %}{% include bench.liquid %}{% endif %}
-          {% if page.youtube %}
-            <a class="video" href="https://www.youtube.com/watch?v={{ page.youtube }}">
-              <img alt="" src="https://i.ytimg.com/vi/{{ page.youtube }}/hqdefault.jpg">
-              <span class="pill">▶ Watch demo on YouTube</span>
-            </a>
-            <p class="credit">Video by {{ page.uploader }}</p>
-          {% elsif page.img and page.station == null %}
+          {% if page.demos %}
+            {% for demo in page.demos %}
+              <a class="row-link demo" href="https://www.youtube.com/watch?v={{ demo.id }}">
+                <img src="https://i.ytimg.com/vi/{{ demo.id }}/mqdefault.jpg" alt="">
+                <span>
+                  {{- forloop.index }}. {{ demo.title -}}
+                  <small>{{ demo.detail }} Video by {{ demo.by }}.</small></span
+                >
+                <span>▶</span>
+              </a>
+            {% endfor %}
+          {% elsif page.station %}
+            {% include bench.liquid %}
+          {% elsif page.img %}
             <img class="cover" src="{{ page.img | relative_url }}" alt="{{ page.title | escape }}">
           {% endif %}
           <div class="text">{{ content }}</div>
-          <a class="pill" href="/projects/">All projects ↗</a>
+          {% if page.demos %}{% include bench.liquid %}{% endif %}
         </article>
       {% endif %}
     </main>

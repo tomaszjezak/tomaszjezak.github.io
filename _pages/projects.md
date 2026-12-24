@@ -1,8 +1,8 @@
 ---
 layout: lab
-title: Projects
+title: projects & papers
 permalink: /projects/
 nav: true
 nav_order: 3
-catalog: true
+show_lab: true
 ---

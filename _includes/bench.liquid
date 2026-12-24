@@ -33,6 +33,9 @@
     {% endfor %}
   </div>
   {% if page.show_lab -%}
-    <a class="project-link" href="/projects/agentic-robots/"><span>A robot hand that stacks blocks</span> ↗</a>
+    {% assign first_project = site.projects | where: 'station', 'arm' | first %}
+    <a class="project-link" href="{{ first_project.url | relative_url }}"
+      ><span>{{ first_project.title | escape }}</span> ↗</a
+    >
   {%- endif %}
 </section>

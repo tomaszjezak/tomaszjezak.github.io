@@ -1,6 +1,7 @@
 ---
 layout: lab
-title: Image Diffusion Fine-Tuning
+title: Image Diffusion Fine-Tuning for Fan Art Generation
+course: UCLA CS 188 · Paper
 description: Fine-tuning Stable Diffusion for Fan Art generation
 img: assets/img/diffusion.png
 importance: 2

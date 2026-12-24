@@ -1,7 +1,8 @@
 ---
 layout: lab
 station: learning
-title: Academic Question Answering
+title: Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning
+course: UCLA · Paper
 description: Dense retrieval with Supervised Contrastive Learning for the KDD Cup 2024
 img: assets/img/aqa.png
 importance: 4
