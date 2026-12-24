@@ -1,102 +1,57 @@
-// Who drives: a person, a place that was clicked, or the machine itself, which looks for the next wall.
-import { distances, free, route } from './route.js';
-import { wrap } from './sim.js';
-import { BODY } from './robot.js';
+// Who drives: scrolling, a chapter, a click or the keys. All of them move the same robot along the same road.
+import { road, stops } from './world.js';
+import { robot } from './robot.js';
 
-export function createPilot(sim, house, work) {
-  const { state, want } = sim;
-  let path = null, then = null, park = null, idle = 0, rest = 0.1, stuck = 0, finished = 0, beat = 0, hold = state.heading;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-  const travel = (to, action) => { path = route([state.x, state.y], to); then = path ? action : null; stuck = 0; return !!path; };
+export function createPilot(sim, drywall, work) {
+  const { lead } = sim, { ahead } = robot.stand;
+  // At a stop the arm stands level with the middle of the wall, so the robot itself is a little behind.
+  const marks = stops.map(({ s, at }, i) => {
+    const panel = drywall.panels.find(p => p.stop === i), h = road.point(s).heading, middle = panel.sections[Math.floor(panel.sections.length / 2)];
+    return { s: s + (middle.x - at[0]) * Math.cos(h) + (middle.y - at[1]) * Math.sin(h) - ahead, panel, i: Math.floor(panel.sections.length / 2) };
+  });
+  let s = marks[0].s, v = 0, goal = s, errand = null, held = 0;
+  const near = () => marks.reduce((b, m, i) => Math.abs(m.s - s) < Math.abs(marks[b].s - s) ? i : b, 0);
 
-  /** Where to stop for a section: alongside, the arm level with its middle, nose where there is room. */
-  function spot(panel, i) {
-    const s = panel.sections[i], along = Math.atan2(panel.uy, panel.ux);
-    const options = [along, along + Math.PI].map(h => {
-      const c = Math.cos(h), n = Math.sin(h), at = [s.x + panel.nx * 0.86 - c * BODY.foot, s.y + panel.ny * 0.86 - n * BODY.foot];
-      return { panel, i, at, heading: h, cost: Math.abs(wrap(h - state.heading)) + (free(at[0] + c * 0.6, at[1] + n * 0.6, 0.2) ? 0 : 6) + (free(at[0] - c * 0.6, at[1] - n * 0.6, 0.2) ? 0 : 6) };
-    });
-    return options[0].cost < options[1].cost ? options[0] : options[1];
-  }
-  /** The next wall worth driving to: near, and rather in the room it is in. */
-  function nextPanel() {
-    const far = distances([state.x, state.y]);
-    let best = null, least = Infinity;
-    for (const panel of house.panels) {
-      if (panel.done || panel.self) continue;
-      const middle = (panel.sections.length - 1) / 2;
-      panel.sections.forEach((s, i) => {
-        const whole = s.boards.flat().reduce((n, r) => n + (r.b - r.a) * (r.z1 - r.z0), 0) / ((s.b - s.a) * panel.h);
-        const p = spot(panel, i), cost = far(p.at) + Math.abs(i - middle) * 0.8 + (1 - whole) * 3 + p.cost * 0.25;
-        if (cost < least) { least = cost; best = p; }
+  const pilot = {
+    marks,
+    get s() { return s; }, get speed() { return v; }, get stop() { return near(); },
+    /** Metres to the nearest stop. */
+    get away() { return Math.abs(marks[near()].s - s); },
+    go(to) { goal = clamp(to, 1, road.length - 1); errand = null; },
+    /** Drive up to a loose thing and push it. */
+    push(prop) { const p = sim.point(sim.firstProp + prop); goal = road.near(p[0], p[1], s, 12); errand = prop; },
+    /** `keys`: 1 forward along the road, -1 back, 0 nobody steers. */
+    tick(dt, keys) {
+      const away = pilot.away;
+      let want;
+      if (keys) { // slow in the places, fast across the country
+        held += dt; errand = null; goal = clamp(s + v * 0.35, 1, road.length - 1);
+        want = keys * Math.min(48, 2.4 + Math.max(0, away - 7) * 1.5) * Math.min(1, 0.4 + held);
+      } else {
+        held = 0;
+        const d = goal - s, l = Math.abs(d), most = clamp(Math.abs(d) / 1.6, 34, 120);
+        want = Math.sign(d) * (l < 0.01 ? 0 : l < 7 ? Math.min(6.5, Math.sqrt(5 * l)) : Math.min(most, 6.5 + (l - 7) * 1.7));
+      }
+      const pull = Math.abs(want) > Math.abs(v) ? 3.2 + Math.abs(v) * 2.2 : 6 + Math.abs(v) * 3.4;
+      v += clamp(want - v, -pull * dt, pull * dt);
+      if (!keys && Math.abs(goal - s) < Math.abs(v) * dt) { s = goal; v = 0; } else s = clamp(s + v * dt, 1, road.length - 1);
+      const p = road.point(s);
+      Object.assign(lead, { x: p.x, y: p.y, heading: p.heading, vx: Math.cos(p.heading) * v, vy: Math.sin(p.heading) * v });
+
+      marks.forEach((m, i) => {
+        const d = Math.abs(m.s - s), { panel } = m;
+        if (panel.done || panel.self) return;
+        const here = !keys && Math.abs(goal - m.s) < 0.6;
+        if (here && d < 0.05 && Math.abs(v) < 0.1) { if (work.panel !== panel && errand === null) work.begin(panel, m.i); }
+        else if (!here && d < 9 || work.panel === panel && d > 0.35) { if (work.panel === panel) work.stop(); drywall.finish(panel); } // driven past: it finishes by itself
       });
-    }
-    return best;
-  }
-
-  // `x`, `y`: the way a person steers, on the sheet; nothing when nobody does.
-  function steer(dt, x, y) {
-    want.x = x; want.y = y; want.face = null; want.back = false; want.fast = 1.7;
-    if (x || y) {
-      path = park = then = null; hold = null;
-      idle = 0; rest = 0.7;
-      return;
-    }
-    if (path) {
-      const goal = path[0], dx = goal[0] - state.x, dy = goal[1] - state.y, d = Math.hypot(dx, dy), last = path.length === 1;
-      stuck = Math.abs(state.speed) < 0.08 && Math.abs(state.spin) < 0.15 ? stuck + dt : 0;
-      if (d < (last ? 0.1 : 0.35) || stuck > 3) { path.shift(); stuck = 0; if (!path.length) { path = null; idle = 0; const f = then; then = null; f?.(); } return; }
-      hold = null;
-      const v = Math.min(1, (last ? 0.15 : 0.45) + d * 0.9);
-      want.x = dx / d * v; want.y = dy / d * v; want.fast = 1.6; want.back = last && d < 0.8;
-      return;
-    }
-    if (park) {
-      want.face = hold = park.heading;
-      const off = Math.abs(wrap(park.heading - state.heading));
-      if (off < 0.07 && Math.abs(state.speed) < 0.15 || (stuck += dt) > 3) { const p = park; park = null; if (!p.panel.done && !p.panel.self) work.begin(p.panel, p.i); }
-      return;
-    }
-    // Standing: keep the heading, whatever the arm's weight does.
-    if (hold === null && Math.abs(state.spin) < 0.3) hold = state.heading;
-    want.face = hold;
-    if (work.busy) { idle = 0; rest = Math.min(rest, 0.15); return; }
-    if ((idle += dt) < rest) return;
-    rest = 0.15;
-    const near = work.within();
-    if (near) { work.begin(near.panel, near.i); return; }
-    const next = nextPanel();
-    if (next) { if (!travel(next.at, () => { park = next; stuck = 0; })) house.finish(next.panel, state.x, state.y); }
-    else if (house.panels.every(p => p.done) && (finished += dt) > 25) { finished = 0; house.clear(); for (const b of sim.boxes) sim.wall(b, false); } // and again from the empty sheet
-  }
-
-  // Hurry past a wall and it finishes by itself.
-  function hurry(dt) {
-    if (!(want.x || want.y) || path || park || Math.abs(state.speed) < 0.4) return;
-    for (const p of house.panels) {
-      if (p.self || p.done || p === work.panel) continue;
-      if (p.sections.some(s => Math.hypot(s.x - state.x, s.y - state.y) < 1.7 && (state.x - s.x) * p.nx + (state.y - s.y) * p.ny > 0.25) && (p.seen += dt) > 0.35) house.finish(p, state.x, state.y);
-    }
-  }
-
-  return {
-    /** The wall in work, or the one it is about to start. */
-    get panel() { return work.panel ?? park?.panel ?? null; },
-    /** Where a click sent it, until it is there. */
-    get goal() { return rest > 2 && path ? path[path.length - 1] : null; },
-    tick(dt, x, y) {
-      steer(dt, x, y); hurry(dt);
-      sim.step(Math.min(dt, 1 / 24));
-      house.tick(dt);
-      if (++beat % 12 === 0) for (const b of sim.boxes) if (!b.up && house.standing(b) && sim.clear(b)) sim.wall(b, true);
-    },
-    /** Somebody points at a place or at a loose thing. */
-    send(place, prop) {
-      if (work.panel) { const { panel } = work; work.stop(); house.finish(panel, state.x, state.y); }
-      path = park = null; idle = 0; rest = 3;
-      if (prop === undefined) { travel(place); return; }
-      const at = sim.point(sim.firstProp + prop), dx = state.x - at[0], dy = state.y - at[1], l = Math.hypot(dx, dy) || 1;
-      if (l < 1.05) work.shove(prop); else travel([at[0] + dx / l * 0.95, at[1] + dy / l * 0.95], () => work.shove(prop));
+      if (work.panel && work.panel !== marks[near()].panel) work.stop();
+      if (errand !== null && Math.abs(goal - s) < 0.05 && !work.busy) { const prop = errand; errand = null; work.shove(prop); }
+      sim.step(Math.min(dt, 1 / 24)); drywall.tick(dt);
     },
   };
+  const p = road.point(s); sim.place(p.x, p.y, p.heading);
+  return pilot;
 }

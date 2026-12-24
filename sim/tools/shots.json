@@ -1,89 +1,206 @@
 [
  {
-  "name": "home-1s",
-  "play": 1
+  "name": "map",
+  "play": 0.02,
+  "bare": true,
+  "w": 1600,
+  "h": 1000,
+  "states": [
+   1,
+   1,
+   0.45,
+   0.3
+  ],
+  "eye": {
+   "turn": 0,
+   "tilt": 1.15,
+   "far": 250,
+   "x": -14,
+   "y": -6,
+   "z": 0
+  }
  },
  {
-  "name": "home-3s",
+  "name": "geisel-half",
+  "play": 0,
+  "keep": true,
+  "bare": true,
+  "states": [
+   1,
+   1,
+   0.5,
+   0
+  ],
+  "eye": {
+   "x": -56.6,
+   "y": -38.3,
+   "z": 2.2,
+   "turn": -1.12,
+   "tilt": 0.3,
+   "far": 19
+  }
+ },
+ {
+  "name": "geisel-steel",
+  "play": 0,
+  "keep": true,
+  "bare": true,
+  "states": [
+   1,
+   1,
+   0.21,
+   0
+  ],
+  "eye": {
+   "x": -56.6,
+   "y": -38.3,
+   "z": 2.2,
+   "turn": -1.12,
+   "tilt": 0.3,
+   "far": 19
+  }
+ },
+ {
+  "name": "geisel-done",
+  "play": 0,
+  "keep": true,
+  "bare": true,
+  "states": [
+   1,
+   1,
+   1,
+   0
+  ],
+  "eye": {
+   "x": -56.6,
+   "y": -38.3,
+   "z": 2.2,
+   "turn": -1.12,
+   "tilt": 0.3,
+   "far": 19
+  }
+ },
+ {
+  "name": "hall-done",
+  "play": 0,
+  "keep": true,
+  "bare": true,
+  "states": [
+   1,
+   1,
+   1,
+   0
+  ],
+  "eye": {
+   "turn": 0.45,
+   "tilt": 0.52,
+   "far": 17.5,
+   "x": 58.6,
+   "y": 16,
+   "z": 1.4
+  }
+ },
+ {
+  "name": "harbour-done",
+  "play": 0,
+  "keep": true,
+  "bare": true,
+  "states": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "eye": {
+   "turn": -0.72,
+   "tilt": 0.36,
+   "far": 18,
+   "x": 73,
+   "y": 20.6,
+   "z": 1.9
+  }
+ },
+ {
+  "name": "open-0",
+  "play": 0.3
+ },
+ {
+  "name": "open-3",
+  "play": 3,
+  "keep": true
+ },
+ {
+  "name": "open-8",
+  "play": 5,
+  "keep": true
+ },
+ {
+  "name": "open-14",
+  "play": 6,
+  "keep": true
+ },
+ {
+  "name": "ucla",
   "play": 2,
+  "keep": true,
+  "stop": "ucla"
+ },
+ {
+  "name": "way-1",
+  "play": 3,
+  "keep": true,
+  "stop": "boston"
+ },
+ {
+  "name": "boston-6",
+  "play": 10,
   "keep": true
  },
  {
-  "name": "home-90s",
-  "play": 87,
+  "name": "boston-done",
+  "play": 10,
   "keep": true
  },
  {
-  "name": "home-150s",
-  "play": 60,
+  "name": "la-jolla-6",
+  "play": 14,
+  "keep": true,
+  "stop": "la-jolla"
+ },
+ {
+  "name": "la-jolla-done",
+  "play": 10,
   "keep": true
  },
  {
-  "name": "home-280s",
-  "play": 130,
+  "name": "harbour-6",
+  "play": 14,
+  "keep": true,
+  "stop": "harbour"
+ },
+ {
+  "name": "harbour-end",
+  "play": 10,
   "keep": true
  },
  {
-  "name": "home-dark",
-  "play": 8,
+  "name": "dark-la-jolla",
+  "play": 18,
+  "stop": "la-jolla",
   "theme": "dark"
  },
  {
-  "name": "phone",
-  "play": 7,
+  "name": "phone-open",
+  "play": 8,
   "w": 390,
   "h": 844,
   "mobile": true,
   "scale": 2
  },
  {
-  "name": "home-calm",
-  "calm": true
- },
- {
-  "name": "phone-calm",
-  "w": 390,
-  "h": 844,
-  "mobile": true,
-  "calm": true,
-  "full": true
- },
- {
-  "name": "home-page",
-  "calm": true,
-  "full": true
- },
- {
-  "name": "project-arm",
-  "path": "/projects/agentic-robots/",
-  "full": true
- },
- {
-  "name": "project-ml",
-  "path": "/projects/amazon-ml-pipeline/",
-  "full": true
- },
- {
-  "name": "project-rover",
-  "path": "/projects/coverage-planning/",
-  "full": true
- },
- {
-  "name": "project-aqa-dark",
-  "path": "/projects/aqa/",
-  "full": true,
-  "theme": "dark"
- },
- {
-  "name": "project-aqa-phone",
-  "path": "/projects/aqa/",
-  "full": true,
-  "w": 390,
-  "h": 844,
-  "mobile": true
- },
- {
-  "name": "missing",
-  "path": "/404.html"
+  "name": "phone-la-jolla",
+  "play": 22,
+  "keep": true,
+  "stop": "la-jolla"
  }
 ]

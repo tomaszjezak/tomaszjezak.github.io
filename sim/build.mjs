@@ -7,5 +7,4 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true 
 await build({ entryPoints: [new URL('src/main.js', here).pathname], outfile: new URL('sim.js', out).pathname, bundle: true, minify: true, format: 'esm', target: 'es2022', external: ['module', 'node:*'], legalComments: 'eof' });
 const zip = (from, to) => writeFileSync(new URL(to, out), gzipSync(readFileSync(new URL(from, here)), { level: 9 }));
 zip('node_modules/@mujoco/mujoco/mujoco.wasm', 'mujoco.wasm.gz');
-
-for (const f of ['assets/arm.glb', 'CREDITS.txt']) copyFileSync(new URL(f, here), new URL(f.split('/').pop(), out));
+copyFileSync(new URL('CREDITS.txt', here), new URL('CREDITS.txt', out));

@@ -31,10 +31,11 @@
   <body class="{{ page.kind | default: layout.kind }}">
     <a class="skip" href="#main">Skip to content</a>
     <header class="top wrap">
-      <a class="brand" href="{{ '/' | relative_url }}" aria-label="Tomasz Jezak, home"><span aria-hidden="true">TJ</span></a>
+      <a class="brand" href="{{ '/#top' | relative_url }}" aria-label="Tomasz Jezak, home"><span aria-hidden="true">TJ</span></a>
       <nav aria-label="Main">
+        {% for c in site.data.journey %}{% if c.nav %}<a class="stop" href="{{ '/#' | append: c.stop | relative_url }}">{{ c.nav }}</a>{% endif %}{% endfor %}
         <a href="{{ '/#about' | relative_url }}">About</a>
-        <a href="{{ '/projects/' | relative_url }}"{% if page.url contains '/projects/' %} aria-current="page"{% endif %}>Projects &amp; papers</a>
+        <a href="{{ '/projects/' | relative_url }}"{% if page.url contains '/projects/' %} aria-current="page"{% endif %}>Projects<span class="long"> &amp; papers</span></a>
         <button class="theme" type="button" aria-label="Switch between light and dark"></button>
       </nav>
     </header>

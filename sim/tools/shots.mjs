@@ -23,16 +23,20 @@ try {
       await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: s.calm ? 'reduce' : 'no-preference' }]);
       await page.goto(`http://127.0.0.1:${server.address().port}${s.path ?? '/'}`);
       await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, s.theme ?? 'light');
-      if (s.play !== undefined) await page.waitForFunction(() => document.querySelector('.first').sim, { timeout: 120000 });
+      if (s.play !== undefined) await page.waitForFunction(() => document.querySelector('.journey').sim, { timeout: 120000 });
     }
-    if (s.play !== undefined) console.log(s.name, await page.evaluate((seconds, view, bare, keep, cards) => {
-      const first = document.querySelector('.first'), S = first.sim;
-      if (!keep) { S.pause(); first.querySelector('canvas').style.transition = 'none'; document.head.append(Object.assign(document.createElement('style'), { textContent: '.bare .words, .bare .controls, .bare .stick, .bare .top, .bare .first::after, .cards .controls, .cards .top nav { display: none !important }' })); }
-      document.body.classList.toggle('bare', !!bare); document.body.classList.toggle('cards', !!cards);
-      S.play(seconds);
-      if (view) { const { orbit } = S.view, was = { ...orbit }; Object.assign(orbit, view); S.view.follow(S.sim.state.x + (view.x ?? 0), S.sim.state.y + (view.y ?? 0), view.z ?? 0.9, 0, true); S.view.draw(); Object.assign(orbit, was); }
-      return `${S.work.tool} step ${S.work.panel?.step} lift ${S.sim.state.lift.toFixed(2)} done ${S.house.panels.filter(p => p.done).length}`;
-    }, s.play, s.view, s.bare, s.keep, s.cards));
+    if (s.play !== undefined) console.log(s.name, await page.evaluate(({ play, bare, keep, eye, states, stop, card }) => {
+      const journey = document.querySelector('.journey'), S = journey.sim;
+      if (!keep) { S.pause(); journey.querySelector('canvas').style.transition = 'none'; document.head.append(Object.assign(document.createElement('style'), { textContent: 'html { scroll-behavior: auto !important } .bare .chapter, .bare .controls, .bare .top, .card .controls, .card .top { visibility: hidden !important }' })); }
+      document.body.classList.toggle('bare', !!bare); document.body.classList.toggle('card', !!card);
+      if (stop) { const c = document.getElementById(stop), r = c.getBoundingClientRect(); scrollBy({ top: r.top + r.height / 2 - innerHeight / 2, behavior: 'instant' }); window.dispatchEvent(new Event('scroll')); }
+      S.play(play);
+      const { view, sim, pilot } = S;
+      if (states) view.grow(0, 1, states);
+      if (eye) { const was = { ...view.eye }; Object.assign(view.eye, eye); view.shoot(sim.state.x, sim.state.y, pilot.s); view.draw(); Object.assign(view.eye, was); }
+      else if (states) view.draw();
+      return `at ${pilot.s.toFixed(1)} stop ${pilot.stop} ${view.renderer.info.render.triangles} triangles ${view.renderer.info.render.calls} calls, built ${S.drywall.panels.map(p => p.state.toFixed(2))}`;
+    }, s));
     else await new Promise(r => setTimeout(r, s.wait ?? 700));
     if (s.full) await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } });
     const options = s.jpg ? { type: 'jpeg', quality: s.jpg } : { type: 'png' };

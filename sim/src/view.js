@@ -1,74 +1,42 @@
-// The picture: a sheet of drawing paper in low sun, the lines on it, the walls that grow out of them, and the machine.
+// The picture: a map cut from card, low sun, the road as a plan line, and the places that grow out of their floor plans.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { BOARD, SHEET, props, rooms, run, walls } from './plan.js';
-import { createMachine } from './machine.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BOARD, SHEET, run } from './drywall.js';
+import { buildings, trees, walls } from './places.js';
+import { outline, place, road, shore, stops } from './world.js';
+import { assemble } from './kit.js';
 
 const LOOKS = {
-  light: { paper: 0xe7e6e1, glow: 0xf7f5f0, shade: 0x7f8aa6, ink: 0x26324a, grid: 0x5b78c8, gridAlpha: 0.13, sun: 0xfff0d9, sunPower: 3.1, sky: 0xdfe8ff, ground: 0xe8dcc8, fill: 1.15, env: 0.34, blue: 0x254bfa },
-  dark: { paper: 0x0d1524, glow: 0x1a2a47, shade: 0x03060d, ink: 0xb9cdf5, grid: 0x7fa2f5, gridAlpha: 0.1, sun: 0xffe2bd, sunPower: 2.7, sky: 0x7f9ee0, ground: 0x182033, fill: 0.75, env: 0.2, blue: 0x7c9bff },
+  light: { paper: 0xefeee9, glow: 0xfaf8f3, sea: 0xd5dfe4, deep: 0xdfe5e7, shade: 0x7f8aa6, ink: 0x26324a, grid: 0x5b78c8, gridAlpha: 0.13, sun: 0xffefd6, sunPower: 3.0, sky: 0xdfe8ff, ground: 0xe8dcc8, fill: 1.15, env: 0.34, blue: 0x254bfa, card: 0xe9e4d8 },
+  dark: { paper: 0x14203a, glow: 0x1d2e52, sea: 0x0b1322, deep: 0x0d1524, shade: 0x050a14, ink: 0xb9cdf5, grid: 0x7fa2f5, gridAlpha: 0.12, sun: 0xffe2bd, sunPower: 2.7, sky: 0x7f9ee0, ground: 0x182033, fill: 0.75, env: 0.2, blue: 0x7c9bff, card: 0x24345a },
 };
 const rise = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6.5 * t) * Math.cos(5.2 * t) * (1 - t) ** 0.6;
-const Z = new THREE.Vector3(0, 0, 1);
+const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Matrix4().makeRotationX(Math.PI / 2);
+const random = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export const DROP = 1.5; // from the map down to the sea
 
-/** Flat strokes on the sheet, one mesh for all of them. */
-function drawing() {
-  const xy = [], line = (x0, y0, x1, y1, w = 0.018) => {
+/** Flat strokes, gathered into one mesh. */
+class Pen {
+  constructor() { this.xy = []; }
+  line(x0, y0, x1, y1, w = 0.018) {
     const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * w / 2, ny = (x1 - x0) / l * w / 2;
-    xy.push(x0 + nx, y0 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, x0 + nx, y0 + ny, x1 - nx, y1 - ny, x1 + nx, y1 + ny);
-  };
-  const arc = (cx, cy, r, a, b, w = 0.01) => { const n = Math.ceil(Math.abs(b - a) * 14); for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; line(cx + r * Math.cos(p), cy + r * Math.sin(p), cx + r * Math.cos(q), cy + r * Math.sin(q), w); } };
-  for (const w of walls) {
-    const r = run(w), d = w.t / 2, holes = [...w.doors.map(o => [...o, 0]), ...w.windows].sort((p, q) => p[0] - q[0]);
-    const off = (s, k) => { const [x, y] = r.at(s); return [x - r.uy * k, y + r.ux * k]; };
-    let from = 0;
-    for (const [c, wide, sill] of [...holes, [r.length, 0, -1]]) {
-      const a = c - wide / 2, b = c + wide / 2;
-      for (const k of [-d, d]) line(...off(from, k), ...off(a, k), 0.028);
-      for (let s = from + 0.12; s < a; s += 0.12) line(...off(s - 0.05, -d), ...off(Math.min(s + 0.03, a), d), 0.006);
-      if (sill !== -1) for (const s of [a, b]) line(...off(s, -d), ...off(s, d), 0.028);
-      if (sill > 0) for (const k of [-d, 0, d]) line(...off(a, k), ...off(b, k), 0.01);
-      if (sill === 0) { // two leaves, each with its swing
-        const leaf = wide / 2, t = r.angle;
-        const [lx, ly] = off(a, d), [rx, ry] = off(b, d);
-        line(lx, ly, lx - r.uy * leaf, ly + r.ux * leaf); arc(lx, ly, leaf, t, t + Math.PI / 2);
-        line(rx, ry, rx - r.uy * leaf, ry + r.ux * leaf); arc(rx, ry, leaf, t + Math.PI / 2, t + Math.PI);
-      }
-      from = b;
-    }
+    this.xy.push(x0 + nx, y0 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, x0 + nx, y0 + ny, x1 - nx, y1 - ny, x1 + nx, y1 + ny);
   }
-  // Column grid, dimension strings and the sheet border.
-  const X = [-6, -1.7, 2.7, 6], Y = [-4.2, 0, 4.2];
-  const dash = (x0, y0, x1, y1) => { const l = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / l, uy = (y1 - y0) / l; for (let s = 0; s < l; s += 0.62) { line(x0 + ux * s, y0 + uy * s, x0 + ux * Math.min(l, s + 0.4), y0 + uy * Math.min(l, s + 0.4), 0.008); if (s + 0.52 < l) line(x0 + ux * (s + 0.48), y0 + uy * (s + 0.48), x0 + ux * (s + 0.52), y0 + uy * (s + 0.52), 0.008); } };
-  for (const x of X) { dash(x, -6.7, x, 6.4); arc(x, 6.72, 0.32, 0, 2 * Math.PI, 0.014); }
-  for (const y of Y) { dash(-8.4, y, 7.9, y); arc(-8.72, y, 0.32, 0, 2 * Math.PI, 0.014); }
-  const tick = (x, y) => line(x - 0.09, y - 0.09, x + 0.09, y + 0.09, 0.022);
-  line(-6.2, 5.55, 6.2, 5.55, 0.009); X.forEach(x => tick(x, 5.55));
-  line(-7.45, -4.4, -7.45, 4.4, 0.009); Y.forEach(y => tick(-7.45, y));
-  for (const [a, b, w] of [[[-10.2, -8.1], [9.8, 8.1], 0.03], [[-10.4, -8.3], [10, 8.3], 0.008]]) { line(a[0], a[1], b[0], a[1], w); line(b[0], a[1], b[0], b[1], w); line(b[0], b[1], a[0], b[1], w); line(a[0], b[1], a[0], a[1], w); }
-  const pos = new Float32Array(xy.length / 2 * 3);
-  for (let i = 0; i < xy.length / 2; i++) { pos[i * 3] = xy[i * 2]; pos[i * 3 + 1] = xy[i * 2 + 1]; }
-  return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  path(points, w, closed) { for (let i = 0; i + (closed ? 0 : 1) < points.length; i++) { const a = points[i], b = points[(i + 1) % points.length]; this.line(a[0], a[1], b[0], b[1], w); } }
+  arc(x, y, r, a, b, w = 0.012) { const n = Math.ceil(Math.abs(b - a) * 12); for (let i = 0; i < n; i++) { const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; this.line(x + r * Math.cos(p), y + r * Math.sin(p), x + r * Math.cos(q), y + r * Math.sin(q), w); } }
+  geometry() { const n = this.xy.length / 2, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { p[i * 3] = this.xy[i * 2]; p[i * 3 + 1] = this.xy[i * 2 + 1]; } return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(p, 3)); }
 }
 
-/** Lettering: one texture with every label, one mesh of quads. Metres come from the plan, never typed in. */
-function lettering(anisotropy) {
-  const wide = (a, b) => `${Math.abs(b - a).toFixed(2)} m`;
-  const labels = [
-    ...rooms.map(r => [r.name, ...r.at, 0.3, 0]),
-    ...[[-6, -1.7], [-1.7, 2.7], [2.7, 6]].map(([a, b]) => [wide(a, b), (a + b) / 2, 5.75, 0.22, 0]),
-    ...[[-4.2, 0], [0, 4.2]].map(([a, b]) => [wide(a, b), -7.65, (a + b) / 2, 0.22, Math.PI / 2]),
-    ...[-6, -1.7, 2.7, 6].map((x, i) => [String(i + 1), x, 6.72, 0.3, 0]),
-    ...[-4.2, 0, 4.2].map((y, i) => ['ABC'[i], -8.72, y, 0.3, 0]),
-  ];
+/** Lettering on the sheet: one texture with every label, one mesh of quads. */
+function lettering(labels, anisotropy) {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), px = 96, row = 128;
   canvas.width = 2048; canvas.height = 1024;
-  const font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`;
-  g.font = font; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  g.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`; g.textBaseline = 'middle'; g.fillStyle = '#fff';
   const pos = [], uv = [];
   let x = 8, y = 0;
-  for (const [text, cx, cy, size, turn] of labels) {
+  for (const [text, cx, cy, size, turn = 0] of labels) {
     const w = g.measureText(text).width + 16;
     if (x + w > canvas.width) { x = 8; y += row; }
     g.fillText(text, x + 8, y + row / 2);
@@ -78,70 +46,52 @@ function lettering(anisotropy) {
     x += w + 8;
   }
   const map = new THREE.CanvasTexture(canvas); map.anisotropy = anisotropy;
-  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ alphaMap: map, transparent: true, depthWrite: false, toneMapped: false }));
+  return new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)), new THREE.MeshBasicMaterial({ alphaMap: map, transparent: true, depthWrite: false, toneMapped: false }));
 }
 
-// Walls between the camera and the machine open up around it, in a fine dot pattern.
-const hole = { value: new THREE.Vector4(0, 0, -10, 1.5) };
-const OPEN = `
-  { vec3 at = -vViewPosition;
-    if (at.z > hole.z + 1.4) {
-      vec2 d = at.xy * (hole.z / at.z) - hole.xy;
-      float keep = smoothstep(hole.w * 0.72, hole.w * 1.25, length(d * vec2(1.0, 0.85)));
-      if (keep < 0.04 + 0.92 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
-    } }`;
-const opening = s => { s.uniforms.hole = hole; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 hole;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>${OPEN}`); };
-
-/** Wood that knows its own length: the grain runs along the longest side of every piece. */
-function wood(open) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 });
-  m.customProgramCacheKey = () => `wood${open}`;
+/** Light gauge steel, unit size -1 to 1: an open C with returned lips, standing (stud) or lying (track). */
+export function channel(kind) {
+  const t = 0.12, box = (w, d, h, x, y, z) => new THREE.BoxGeometry(w, d, h).translate(x, y, z);
+  if (kind === 'stud') return mergeGeometries([box(t, 2, 2, -1 + t / 2, 0, 0), box(2, 0.05, 2, 0, -0.975, 0), box(2, 0.05, 2, 0, 0.975, 0), box(t, 0.2, 2, 1 - t / 2, -0.9, 0), box(t, 0.2, 2, 1 - t / 2, 0.9, 0)]);
+  return mergeGeometries([box(2, 2, t, 0, 0, -1 + t / 2), box(2, 0.05, 2, 0, -0.975, 0), box(2, 0.05, 2, 0, 0.975, 0)]);
+}
+/** Zinc, with the punched service holes in the web. */
+export function steel() {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.5 });
   m.onBeforeCompile = s => {
-    if (open) opening(s);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWood; varying float vSeed;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vec3 size = vec3(1.0);
-        #ifdef USE_INSTANCING
-          size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-          vSeed = fract(instanceMatrix[3].x * 7.31 + instanceMatrix[3].y * 3.17) * 40.0;
-        #endif
-        vec3 q = position * size;
-        vWood = size.z > size.x ? q.zxy : q.xzy;`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec3 vWood; varying float vSeed;
-        float h1(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
-        float n1(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + 1.0), f.x), f.y); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float across = (vWood.y + vWood.z) * 70.0 + n1(vec2(vWood.x * 1.6, vSeed)) * 3.0;
-        float grain = n1(vec2(across, vWood.x * 1.3 + vSeed)) * 0.6 + n1(vec2(across * 3.1, vWood.x * 4.0 + vSeed)) * 0.4;
-        diffuseColor.rgb *= 0.86 + 0.24 * grain;`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWeb;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 size = vec3(1.0);
+      #ifdef USE_INSTANCING
+        size = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+      #endif
+      vWeb = vec3(position.y * size.y, (position.z + 1.0) * size.z, abs(normal.x) > 0.5 && size.z > size.x && abs(position.y) < 1.01 ? 1.0 : 0.0);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWeb;').replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      vec2 slot = vec2(vWeb.x, mod(vWeb.y, 0.61) - 0.305); slot.y -= clamp(slot.y, -0.032, 0.032);
+      if (vWeb.z > 0.99 && length(slot) < 0.0185) discard;`);
   };
   return m;
 }
 
-/** Gypsum board: grey paper, then screws, then tape and compound along the joints, then smooth white. */
+/** Gypsum board: grey paper, then screws, then tape and compound along the joints, then smooth and painted, nothing showing through. */
 function gypsum() {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
   m.onBeforeCompile = s => {
-    opening(s);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-        attribute vec4 rect; attribute vec3 front; attribute vec4 span; varying vec2 vAt; varying vec3 vFront; varying vec4 vSpan; varying float vFace;`)
+        attribute vec4 rect; attribute vec3 front; attribute vec4 span; attribute vec3 paint; varying vec2 vAt; varying vec3 vFront; varying vec4 vSpan; varying vec3 vPaint; varying float vFace;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vAt = vec2(mix(rect.x, rect.y, position.x * 0.5 + 0.5), mix(rect.z, rect.w, position.z * 0.5 + 0.5)); vFront = front; vSpan = span; vFace = normal.y * span.w;`);
+        vAt = vec2(mix(rect.x, rect.y, position.x * 0.5 + 0.5), mix(rect.z, rect.w, position.z * 0.5 + 0.5)); vFront = front; vSpan = span; vPaint = paint; vFace = normal.y * span.w;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying vec2 vAt; varying vec3 vFront; varying vec4 vSpan; varying float vFace;
+        varying vec2 vAt; varying vec3 vFront; varying vec4 vSpan; varying vec3 vPaint; varying float vFace;
         float h2(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
         float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.0), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 tone = vec3(0.66, 0.615, 0.53) * (0.965 + 0.07 * n2(vAt * vec2(60.0, 9.0)));
         if (vFace > 0.5) {
-          float s = vAt.x - vSpan.x, wide = vSpan.y - vSpan.x, z = vAt.y, top = vSpan.z;
-          float stud = wide / 3.0, column = clamp(floor(s / stud + 0.5), 0.0, 3.0) * stud;
-          column = clamp(column, 0.035, wide - 0.035);
+          float s = vAt.x - vSpan.x, wide = vSpan.y - vSpan.x, z = vAt.y, top = vSpan.z, stud = wide / 3.0;
+          float column = clamp(clamp(floor(s / stud + 0.5), 0.0, 3.0) * stud, 0.035, wide - 0.035);
           float row = clamp((floor(z / 0.244) + 0.5) * 0.244, 0.05, top - 0.05), screw = length(vec2(s - column, z - row)), px = fwidth(z);
-          float course = floor(z / ${BOARD.toFixed(2)} + 0.5) * ${BOARD.toFixed(2)}, flat_ = course > 0.1 && course < top - 0.1 ? abs(z - course) : 9.0;
-          float joint = min(min(s, wide - s), flat_);
+          float course = floor(z / ${BOARD.toFixed(2)} + 0.5) * ${BOARD.toFixed(2)}, level = course > 0.1 && course < top - 0.1 ? abs(z - course) : 9.0;
+          float joint = min(min(s, wide - s), level);
           tone *= 1.0 - 0.35 * (1.0 - smoothstep(0.003, 0.003 + px, joint)); // the gap between boards
           float driven = step(vFront.x, z), taped = step(z, vFront.y), coated = 1.0 - smoothstep(-0.1, 0.02, z - vFront.y + 0.22 + 0.05 * n2(vAt * 23.0));
           tone = mix(tone, vec3(0.16, 0.17, 0.2), driven * (1.0 - smoothstep(0.011, 0.011 + px, screw)));
@@ -150,176 +100,227 @@ function gypsum() {
           float mud = max(1.0 - smoothstep(0.115, 0.135, joint + rough), 1.0 - smoothstep(0.04, 0.052, screw + rough * 0.6));
           tone = mix(tone, vec3(0.83, 0.82, 0.785) * (0.97 + 0.05 * n2(vAt * vec2(9.0, 70.0))), coated * mud);
         }
-        tone = mix(tone, vec3(0.955, 0.95, 0.93), smoothstep(-0.02, 0.06, vAt.y - vFront.z) * step(-0.5, vFace));
+        tone = mix(tone, vPaint, smoothstep(-0.02, 0.06, vAt.y - vFront.z) * step(-0.5, vFace));
         diffuseColor.rgb = tone;`);
   };
   return m;
 }
 
-export async function createView(canvas, armUrl, look, house) {
+const color = new THREE.Color(), mat = new THREE.Matrix4(), spin = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3();
+
+/** What stands around: trees, paper mountains, waves, boats, shelves with their drive units. */
+function scenery(scene) {
+  const still = [], many = (geometry, material, list) => { const m = new THREE.InstancedMesh(geometry, material, list.length); list.forEach((l, i) => { m.setMatrixAt(i, mat.compose(at.set(...l.p), spin.setFromAxisAngle(l.axis ?? Z, l.turn ?? 0), size.set(...(l.s ?? [1, 1, 1])))); if (l.c) m.setColorAt(i, color.set(l.c)); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); still.push(m); return m; };
+  const std = (c, r = 0.9, more) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...more }), rnd = random(7), trunk = [], crown = [], frond = [];
+  for (const [x, y] of trees.gum) {
+    const h = 2.4 + rnd() * 1.5, lean = (rnd() - 0.5) * 0.25;
+    trunk.push({ p: [x + lean * 0.4, y, h / 2], s: [0.05, 0.05, h] });
+    for (let i = 0; i < 6; i++) { const k = 0.45 + i * 0.11; crown.push({ p: [x + lean + (rnd() - 0.5) * 0.95, y + (rnd() - 0.5) * 0.95, h * k + 0.55], s: [0.3 + rnd() * 0.28, 0.3 + rnd() * 0.28, 0.2 + rnd() * 0.2], turn: rnd() * 6, c: ['#8fa28d', '#9dae98', '#7f9582'][i % 3] }); }
+  }
+  for (const [x, y] of trees.round) { const h = 0.55 + rnd() * 0.3, r = 0.5 + rnd() * 0.3; trunk.push({ p: [x, y, h / 2], s: [0.05, 0.05, h] }); for (let i = 0; i < 4; i++) crown.push({ p: [x + (rnd() - 0.5) * r, y + (rnd() - 0.5) * r, h + r * (0.5 + rnd() * 0.6)], s: [r * (0.6 + rnd() * 0.3), r * (0.6 + rnd() * 0.3), r * 0.62], turn: rnd() * 6, c: ['#9db28f', '#8ba482', '#aabd99'][i % 3] }); }
+  for (const [x, y] of trees.palm) { const h = 2.6 + rnd() * 0.9; trunk.push({ p: [x, y, h / 2], s: [0.04, 0.04, h] }); for (let i = 0; i < 9; i++) frond.push({ p: [x, y, h], turn: i * 0.7 + rnd(), s: [0.75 + rnd() * 0.2, 1, 1], c: i % 2 ? '#86a07e' : '#93ab88' }); }
+  many(new THREE.CylinderGeometry(0.75, 1, 1, 7).applyMatrix4(FLAT), std(0xc9bda8), trunk);
+  many(new THREE.IcosahedronGeometry(1, 1), std(0xffffff, 0.95, { flatShading: true }), crown);
+  const leaf = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.5, -0.1, 0.16, 0.5, 0.1, 0.16, 0.5, 0.1, 0.16, 0.5, -0.1, 0.16, 1, 0, -0.22], 3)); leaf.computeVertexNormals();
+  many(leaf, std(0xffffff, 0.9, { side: THREE.DoubleSide }), frond);
+
+  // Mountains, folded from paper. Not on the road, not in the places.
+  const hills = [], clear = (x, y, r) => stops.every(s => Math.hypot(x - s.at[0], y - s.at[1]) > 17) && road.at.every((p, i) => i % 6 || Math.hypot(p[0] - x, p[1] - y) > r);
+  const range = (points, count, width, tall) => { for (let i = 0; i < count; i++) { const t = rnd() * (points.length - 1), a = points[Math.floor(t)], b = points[Math.floor(t) + 1], f = t % 1, p = place(a[0] + (b[0] - a[0]) * f + (rnd() - 0.5) * width, a[1] + (b[1] - a[1]) * f + (rnd() - 0.5) * width * 0.5), h = tall * (0.45 + rnd() * 0.75), r = h * (0.75 + rnd() * 0.4); if (clear(p[0], p[1], r + 1)) hills.push({ p: [p[0], p[1], 0], s: [r, r * (0.8 + rnd() * 0.5), h], turn: rnd() * 6 }); } };
+  range([[-114, 48], [-110.5, 44.5], [-107, 40.5], [-106, 37.5], [-106, 34]], 120, 4.4, 2.7);
+  range([[-121.6, 48], [-121.8, 43.5], [-120, 39], [-118.4, 36.6]], 60, 1.4, 2.3);
+  range([[-83.5, 35.5], [-80.5, 37.6], [-78, 40.3], [-74.5, 43.6]], 46, 2, 1.1);
+  const fold = new THREE.ConeGeometry(1, 1, 5, 1, true).toNonIndexed().applyMatrix4(FLAT).translate(0, 0, 0.5); fold.computeVertexNormals();
+  const paper = many(fold, std(0xf2efe8, 0.95), hills);
+
+  // Boston harbour: jetties and boats, down on the water. La Jolla: a few sails far out.
+  const planks = [], hulls = [], sails = [];
+  for (const y of [15.4, 19.6, 23.8]) { planks.push({ p: [81.6, y, -0.5], s: [4.4, 0.5, 0.06] }); for (let i = 0; i < 5; i++) for (const k of [-0.22, 0.22]) planks.push({ p: [79.8 + i * 0.95, y + k, -1.05], s: [0.07, 0.07, 1.1] }); }
+  for (const [x, y, t, s] of [[81.4, 16.9, 0.1, 1], [82.6, 21.3, 0.05, 1.15], [85.6, 18.6, 1.2, 1.3], [88.4, 23.4, 2.1, 1.1], [-78.2, -36.5, 0.8, 1.2], [-83.5, -42, 1.9, 1.4], [-80.4, -29.5, 2.6, 1]]) { hulls.push({ p: [x, y, -DROP + 0.12], turn: t, s: [s, s, s] }); sails.push({ p: [x, y, -DROP + 0.2], turn: t, s: [s, s, s] }); }
+  many(new THREE.BoxGeometry(1, 1, 1), std(0xcdb48f), planks);
+  const hull = new THREE.SphereGeometry(0.62, 18, 8, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2).applyMatrix4(FLAT).scale(1, 0.34, 0.42).translate(0, 0, 0.1);
+  many(hull, std(0xfaf8f3, 0.6, { side: THREE.DoubleSide }), hulls);
+  const sail = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0.04, 0, 0.12, -0.52, 0, 0.16, 0.04, 0, 1.5, 0.1, 0, 0.12, 0.1, 0, 1.25, 0.56, 0, 0.14], 3)); sail.computeVertexNormals();
+  many(sail, std(0xffffff, 0.9, { side: THREE.DoubleSide }), sails);
+
+  // Inside the hall: shelves on legs, some of them carried about by low drive units.
+  const bins = ['#e8c14c', '#6f8fd8', '#e6e2d8', '#d98a5b', '#b9c4cf'], shelf = [], bin = [], bays = [];
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) if (j !== 1 && i !== 4) bays.push([55 + i * 1.02, 15.5 + j * 1.25]);
+  const pods = bays.map(([x, y], n) => { const first = [shelf.length, bin.length]; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) shelf.push({ p: [x + a * 0.36, y + b * 0.36, 0.95], s: [0.03, 0.03, 1.7] }); for (let k = 0; k < 5; k++) shelf.push({ p: [x, y, 0.36 + k * 0.34], s: [0.76, 0.76, 0.02] }); for (let k = 0; k < 4; k++) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (rnd() > 0.2) bin.push({ p: [x + a * 0.18, y + b * 0.18, 0.36 + k * 0.34 + 0.12], s: [0.3, 0.3, 0.16 + rnd() * 0.06], c: bins[Math.floor(rnd() * 5)] }); return { x, y, shelf: [first[0], shelf.length], bin: [first[1], bin.length] }; });
+  const racks = many(new THREE.BoxGeometry(1, 1, 1), std(0x9fb0c4, 0.5, { metalness: 0.3 }), shelf), goods = many(new THREE.BoxGeometry(1, 1, 1), std(0xffffff, 0.8), bin);
+  const puck = many(new RoundedBoxGeometry(0.52, 0.44, 0.17, 4, 0.06), std(0x254bfa, 0.45), Array.from({ length: 6 }, () => ({ p: [0, 0, 0.12] })));
+  puck.frustumCulled = racks.frustumCulled = goods.frustumCulled = false;
+  const store = [racks, goods, puck], full = [...shelf.map(s => s.p), ...bin.map(b => b.p)];
+  const loop = t => { const [x0, x1, y0, y1] = [55, 62.14, 16.75, 19.9], a = x1 - x0, b = y1 - y0, l = ((t % (2 * (a + b))) + 2 * (a + b)) % (2 * (a + b)); return l < a ? [x0 + l, y0, 0] : l < a + b ? [x1, y0 + l - a, Math.PI / 2] : l < 2 * a + b ? [x1 - (l - a - b), y1, 0] : [x0, y1 - (l - 2 * a - b), Math.PI / 2]; };
+  return {
+    paper,
+    /** The hall comes to life with its building; units drive their round. */
+    tick(time, state) {
+      const on = state > 0.55 ? Math.min(1, (state - 0.55) * 4) : 0;
+      for (const m of store) m.visible = on > 0;
+      if (!on || !store[2].visible) return;
+      for (let i = 0; i < 6; i++) { const [x, y, t] = loop(time * 0.55 + i * 3.4); puck.setMatrixAt(i, mat.compose(at.set(x, i % 2 ? 16.75 : y, 0.12), spin.setFromAxisAngle(Z, t), size.set(on, on, on))); }
+      puck.instanceMatrix.needsUpdate = true;
+    },
+    full,
+  };
+}
+
+export async function createView(canvas, look, drywall, props) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.5, 90);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.5, 700);
   camera.up.copy(Z);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
-  scene.environmentRotation.x = Math.PI / 2;
-  pmrem.dispose();
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.05).texture; scene.environmentRotation.x = Math.PI / 2; pmrem.dispose();
 
   const sun = new THREE.DirectionalLight(), sky = new THREE.HemisphereLight();
-  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3.2; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.018;
-  Object.assign(sun.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 1, far: 40 });
-  sky.position.copy(Z);
-  scene.add(sun, sun.target, sky);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 2.6; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
+  sky.position.copy(Z); scene.add(sun, sun.target, sky);
 
-  // The sheet: unlit, so it meets the background without an edge, with the sun's shadows and a fine grid.
-  const sheet = new THREE.ShadowMaterial({ toneMapped: false }), paint = { paper: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, shade: { value: new THREE.Color() }, grid: { value: new THREE.Color() }, gridAlpha: { value: 0 }, middle: { value: new THREE.Vector2() } };
-  sheet.transparent = false;
-  sheet.onBeforeCompile = s => {
-    Object.assign(s.uniforms, paint);
-    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vAt;\nvoid main() {').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xy;');
-    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 paper, glow, shade, grid; uniform float gridAlpha; uniform vec2 middle; varying vec2 vAt;
-      float rule(float every, float w) { vec2 p = vAt / every, d = fwidth(p), a = abs(fract(p - 0.5) - 0.5); vec2 l = 1.0 - smoothstep(vec2(w), vec2(w) + 1.0, a / d); return max(l.x, l.y) * clamp(0.35 / max(d.x, d.y), 0.0, 1.0); }
-      void main() {`)
-      .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `
-        float far = length(vAt - middle), sheetMask = step(abs(vAt.x + 0.2), 10.2) * step(abs(vAt.y), 8.3);
-        vec3 c = mix(glow, paper, smoothstep(2.0, 17.0, far));
-        c = mix(c, grid, gridAlpha * sheetMask * max(rule(0.25, 0.0) * 0.45, rule(1.0, 0.2)) * (1.0 - smoothstep(9.0, 20.0, far)));
-        c = mix(c, shade, 0.62 * (1.0 - getShadowMask()) * (1.0 - smoothstep(7.0, 10.0, far)));
-        gl_FragColor = vec4(c, 1.0);`);
+  // The map: top, two ledges under it and the sea, all unlit paper that takes shadows, so nothing has an edge at the horizon.
+  const shared = Object.fromEntries(['paper', 'glow', 'sea', 'deep', 'shade', 'grid'].map(k => [k, { value: new THREE.Color() }]));
+  Object.assign(shared, { gridAlpha: { value: 0 }, middle: { value: new THREE.Vector2() }, wide: { value: 1 } });
+  const sheet = (kind, tone) => {
+    const m = new THREE.ShadowMaterial({ toneMapped: false }); m.transparent = false;
+    m.customProgramCacheKey = () => `sheet${kind}${tone}`;
+    m.onBeforeCompile = s => {
+      Object.assign(s.uniforms, shared);
+      s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vAt;\nvoid main() {').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvAt = (modelMatrix * vec4(position, 1.0)).xy;');
+      s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform vec3 paper, glow, sea, deep, shade, grid; uniform float gridAlpha, wide; uniform vec2 middle; varying vec2 vAt;
+        float rule(float every, float w) { vec2 p = vAt / every, d = fwidth(p), a = abs(fract(p - 0.5) - 0.5); vec2 l = 1.0 - smoothstep(vec2(w), vec2(w) + 1.0, a / d); return max(l.x, l.y) * clamp(0.3 / max(d.x, d.y), 0.0, 1.0); }
+        void main() {`)
+        .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `
+          float far = length(vAt - middle) / wide;
+          vec3 c = ${kind === 'sea' ? 'mix(sea, deep, smoothstep(3.0, 30.0, far))' : `mix(glow, paper, smoothstep(3.0, 26.0, far)) * ${tone.toFixed(2)}`};
+          ${kind === 'land' ? 'c = mix(c, grid, gridAlpha * max(max(rule(0.25, 0.0) * 0.4, rule(1.0, 0.1)), rule(10.0, 0.4) * 1.3));' : ''}
+          c = mix(c, shade, 0.6 * (1.0 - getShadowMask()));
+          gl_FragColor = vec4(c, 1.0);`);
+    };
+    return m;
   };
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), sheet);
-  floor.receiveShadow = true;
-  const ink = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity: 0.88 });
-  const lines = new THREE.Mesh(drawing(), ink), letters = lettering(renderer.capabilities.getMaxAnisotropy());
-  lines.position.z = 0.003; letters.position.z = 0.004;
-  scene.add(floor, lines, letters);
+  const cut = points => new THREE.Shape(points.map(p => new THREE.Vector2(...p))), flat = (geometry, material, z) => { const m = new THREE.Mesh(geometry, material); m.position.z = z; m.receiveShadow = true; scene.add(m); return m; };
+  const edge = new THREE.MeshStandardMaterial({ roughness: 0.95, side: THREE.DoubleSide });
+  const card = (points, top, tone, depth) => {
+    flat(new THREE.ShapeGeometry(cut(points)), sheet('land', tone), top);
+    const p = [], n = points.length; for (let i = 0; i < n; i++) { const [a, b] = points[i], [c, d] = points[(i + 1) % n]; p.push(a, b, top, a, b, top - depth, c, d, top - depth, a, b, top, c, d, top - depth, c, d, top); }
+    const side = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)), edge); side.geometry.computeVertexNormals(); side.castShadow = side.receiveShadow = true; scene.add(side);
+  };
+  card(outline, 0, 1, 0.5); card(shore(0.55), -0.5, 0.965, 0.5); card(shore(1.25), -1, 0.93, 0.5);
+  flat(new THREE.PlaneGeometry(1600, 1600), sheet('sea', 1), -DROP);
 
-  // Lumber.
-  const pieces = house.pieces, tint = ['#e3c08f', '#dcb680', '#e8c99c', '#d8b07a'].map(c => new THREE.Color(c));
-  const frame = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 2), wood(true), pieces.length);
-  frame.castShadow = frame.receiveShadow = true; frame.material.shadowSide = THREE.FrontSide; frame.frustumCulled = false; scene.add(frame);
-  const mat = new THREE.Matrix4(), at = new THREE.Vector3(), size = new THREE.Vector3(), color = new THREE.Color(), inkColor = new THREE.Color();
-  pieces.forEach((p, i) => { p.drawn = -1; p.tint = tint[(i * 7) % 4]; p.turn = new THREE.Quaternion().setFromAxisAngle(Z, p.angle); });
-  const lay = (p, i) => {
-    const e = p.time < 0 ? p.fall ?? 0 : rise(p.time / 1.3);
+  // Ink: the road, the floor plans, the coast and the waves.
+  const pen = new Pen(), blue = new Pen(), waves = new Pen(), kits = buildings.map(b => b.kit());
+  pen.path(outline, 0.07, true);
+  for (const d of [-0.72, 0.72]) { const line = road.at.map((p, i) => { const q = road.at[Math.min(road.at.length - 1, i + 1)], o = road.at[Math.max(0, i - 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [p[0] - (q[1] - o[1]) / l * d, p[1] + (q[0] - o[0]) / l * d]; }); for (let i = 0; i + 1 < line.length; i++) pen.line(...line[i], ...line[i + 1], 0.05); }
+  road.at.forEach((p, i) => { if (i % 5 < 3 && i + 1 < road.at.length) pen.line(...p, ...road.at[i + 1], 0.04); });
+  for (const k of kits) for (const l of k.ink) pen.line(...l.slice(0, 4), l[4] ?? 0.022);
+  for (const w of walls) { const r = run(w); for (const d of [-w.t / 2, w.t / 2]) { const [a, b] = [r.at(0), r.at(r.length)]; pen.line(a[0] - r.uy * d, a[1] + r.ux * d, b[0] - r.uy * d, b[1] + r.ux * d, 0.028); } }
+  for (const s of stops) { pen.arc(s.at[0], s.at[1], 0.34, 0, 2 * Math.PI, 0.03); pen.line(s.at[0] - 0.5, s.at[1], s.at[0] + 0.5, s.at[1], 0.014); pen.line(s.at[0], s.at[1] - 0.5, s.at[0], s.at[1] + 0.5, 0.014); }
+  for (const [x0, y0, x1, y1] of [[-71.5, -17.4, -46.5, -17.4], [-71.5, -12.9, -46.5, -12.9]]) pen.line(x0, y0, x1, y1, 0.02); // the quad's paths
+  for (const x of [-68, -60.5, -53.4]) pen.line(x, -12.9, x, -17.4, 0.014); pen.line(-68, -12.9, -53.4, -17.4, 0.014); pen.line(-68, -17.4, -53.4, -12.9, 0.014);
+  [2.2, 3.6, 5.6, 8.4].forEach((d, i) => { const line = shore(d); for (let k = 0; k + 1 < line.length; k++) if ((k * 7 + i * 5) % 13 > 2 + i * 2) { const [a, b] = [line[k], line[k + 1]]; if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 5) waves.line(...a, ...b, 0.05 + 0.02 * i); } });
+  const river = [[-93.3, 46], [-92.6, 44.4], [-91.2, 43], [-90.4, 41.5], [-91.2, 40], [-90.2, 38.7], [-89.2, 37], [-90, 35], [-91.1, 33.2], [-91.5, 31.3], [-90, 29.7]].map(p => place(...p)), missouri = [[-111.5, 46.5], [-104, 47.9], [-100.6, 46], [-98, 42.8], [-95.8, 41], [-94.6, 39.1], [-90.3, 38.8]].map(p => place(...p));
+  const curve = points => new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(points.length * 8).map(v => [v.x, v.y]);
+  for (const r of [river, missouri]) for (const w of [0]) waves.path(curve(r), 0.16);
+  const inkOf = (p, z, opacity) => { const m = new THREE.Mesh(p.geometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity })); m.position.z = z; scene.add(m); return m; };
+  const lines = inkOf(pen, 0.004, 0.88), water = inkOf(waves, 0.003, 0.35), sea = water.clone(); sea.position.z = -DROP + 0.01; scene.add(sea);
+  // Rivers lie on the land, waves on the sea; the same strokes are drawn at both heights and hidden where they do not belong.
+  const letters = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 2.1]), ['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42], ['PACIFIC', -80.5, -14, 1.5, Math.PI / 2], ['ATLANTIC', 88.5, -6, 1.5, Math.PI / 2.6]], renderer.capabilities.getMaxAnisotropy());
+  letters.position.z = 0.006; scene.add(letters);
+  // The way so far, in blue.
+  const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false })); trail.position.z = 0.005; trail.frustumCulled = false; scene.add(trail);
+  { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, s); }
+    trail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); trail.material.onBeforeCompile = s => { s.uniforms.wide = shared.wide; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float wide;').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.xy, 0.0);'); }; }
+
+  // Buildings.
+  const states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i]); scene.add(g); return g; });
+  const around = scenery(scene);
+
+  // The robot's own walls.
+  const { pieces, parts } = drywall, zinc = steel(), kinds = { stud: [], track: [], top: [] }, inkColor = new THREE.Color(), ZINC = new THREE.Color(0xc3cad1);
+  pieces.forEach(p => { p.slot = kinds[p.kind].push(p) - 1; p.drawn = -1; p.turn = new THREE.Quaternion().setFromAxisAngle(Z, p.angle); if (p.kind === 'top') p.turn.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI)); });
+  const frames = Object.fromEntries(Object.entries(kinds).map(([kind, list]) => { const m = new THREE.InstancedMesh(channel(kind), zinc, list.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return [kind, m]; }));
+  const lay = p => {
+    const e = p.time < 0 ? 0 : rise(p.time / 1.3), m = frames[p.kind];
     mat.compose(at.set(p.x, p.y, Math.max(p.z * e, 0.001)), p.turn, e ? size.set(p.hs, p.hd, Math.max(p.hz * e, 0.0005)) : size.set(0, 0, 0));
-    frame.setMatrixAt(i, mat);
-    frame.setColorAt(i, color.copy(inkColor).lerp(p.tint, Math.min(1, e * 1.4)));
+    m.setMatrixAt(p.slot, mat); m.setColorAt(p.slot, color.copy(inkColor).lerp(ZINC, Math.min(1, e * 1.4)));
+    m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true;
   };
-
-  // Boards.
-  const { parts } = house, slab = new THREE.BoxGeometry(2, 2, 2), rect = new Float32Array(parts.length * 4), front = new Float32Array(parts.length * 3), span = new Float32Array(parts.length * 4);
-  const skin = new THREE.InstancedMesh(slab, gypsum(), parts.length);
-  skin.castShadow = skin.receiveShadow = true; skin.frustumCulled = false; skin.material.shadowSide = THREE.FrontSide; scene.add(skin);
-  parts.forEach((p, i) => { const { panel, a, b } = p.section; rect.set([p.a, p.b, p.z0, p.z1], i * 4); span.set([a, b, panel.h, panel.side], i * 4); p.turn = new THREE.Quaternion().setFromAxisAngle(Z, panel.angle); p.drawn = -2; });
-  const fronts = new THREE.InstancedBufferAttribute(front, 3);
-  slab.setAttribute('rect', new THREE.InstancedBufferAttribute(rect, 4)); slab.setAttribute('front', fronts); slab.setAttribute('span', new THREE.InstancedBufferAttribute(span, 4));
+  const slab = new THREE.BoxGeometry(2, 2, 2), rect = [], span = [], coat = [], front = new Float32Array(parts.length * 3);
+  const skin = new THREE.InstancedMesh(slab, gypsum(), parts.length); skin.castShadow = skin.receiveShadow = true; skin.frustumCulled = false; scene.add(skin);
+  parts.forEach(p => { const { panel, a, b } = p.section; rect.push(p.a, p.b, p.z0, p.z1); span.push(a, b, panel.h, panel.side); coat.push(...panel.tint); p.turn = new THREE.Quaternion().setFromAxisAngle(Z, panel.angle); p.drawn = -2; });
+  const fronts = new THREE.InstancedBufferAttribute(front, 3), instanced = (list, n) => new THREE.InstancedBufferAttribute(new Float32Array(list), n);
+  slab.setAttribute('rect', instanced(rect, 4)); slab.setAttribute('span', instanced(span, 4)); slab.setAttribute('paint', instanced(coat, 3)); slab.setAttribute('front', fronts);
   const hang = (p, i) => {
-    const { panel } = p.section, e = p.time < 0 ? p.fall ?? 0 : 1 - (1 - Math.min(1, p.time)) ** 3, [x, y] = panel.at((p.a + p.b) / 2), hz = (p.z1 - p.z0) / 2 * e, z = p.time < 0 ? p.z0 * e : p.z0;
-    mat.compose(at.set(x + panel.nx * SHEET / 2, y + panel.ny * SHEET / 2, z + hz), p.turn, e ? size.set((p.b - p.a) / 2, SHEET / 2, hz) : size.set(0, 0, 0));
-    skin.setMatrixAt(i, mat);
+    const { panel } = p.section, e = p.time < 0 ? 0 : 1 - (1 - Math.min(1, p.time)) ** 3, [x, y] = panel.at((p.a + p.b) / 2), hz = (p.z1 - p.z0) / 2 * e;
+    mat.compose(at.set(x + panel.nx * SHEET / 2, y + panel.ny * SHEET / 2, p.z0 + hz), p.turn, e ? size.set((p.b - p.a) / 2, SHEET / 2, hz) : size.set(0, 0, 0)); skin.setMatrixAt(i, mat); skin.instanceMatrix.needsUpdate = true;
   };
 
-  // Loose things.
-  const card = new THREE.MeshStandardMaterial({ color: 0xc79a63, roughness: 0.9 }), tape = new THREE.MeshStandardMaterial({ color: 0xe8d9b8, roughness: 0.6 });
-  const lumber = wood(false); lumber.color.set('#e0bb87');
-  const pail = new THREE.MeshStandardMaterial({ color: 0x254bfa, roughness: 0.42 });
-  for (const m of [card, tape, lumber, pail]) m.shadowSide = THREE.FrontSide; // shadows start at the edge that touches the sheet
-  const things = props.map(p => {
-    const group = new THREE.Group();
-    const add = (geometry, material, z = 0) => { const m = new THREE.Mesh(geometry, material); m.position.z = z; m.castShadow = m.receiveShadow = true; group.add(m); return m; };
-    if (p.kind === 'bucket') {
-      const [r, h] = p.size, side = [[0, -h], [r * 0.86, -h], [r, h], [r * 0.93, h], [r * 0.8, -h + 0.02], [0, -h + 0.02]].map(v => new THREE.Vector2(...v));
-      const pot = add(new THREE.LatheGeometry(side, 40), pail); pot.rotation.x = Math.PI / 2; pail.side = THREE.DoubleSide;
-    } else {
-      const [x, y, z] = p.size;
-      add(new RoundedBoxGeometry(x * 2, y * 2, z * 2, 2, p.kind === 'box' ? 0.008 : 0.004), p.kind === 'box' ? card : lumber);
-      if (p.kind === 'box') { const t = add(new THREE.BoxGeometry(x * 2 + 0.002, 0.05, z * 2 + 0.002), tape); t.castShadow = false; }
-    }
-    scene.add(group);
-    return group;
+  // Loose things to push.
+  const box = new THREE.MeshStandardMaterial({ color: 0xc79a63, roughness: 0.9 }), tape = new THREE.MeshStandardMaterial({ color: 0xe8d9b8, roughness: 0.6 }), pail = new THREE.MeshStandardMaterial({ color: 0x254bfa, roughness: 0.42, side: THREE.DoubleSide });
+  const things = props.map((p, i) => {
+    const group = new THREE.Group(), add = (geometry, material) => { const m = new THREE.Mesh(geometry, material); m.castShadow = m.receiveShadow = true; m.userData.prop = i; group.add(m); return m; };
+    if (p.kind === 'bucket') { const [r, h] = p.size; add(new THREE.LatheGeometry([[0, -h], [r * 0.86, -h], [r, h], [r * 0.93, h], [r * 0.8, -h + 0.02], [0, -h + 0.02]].map(v => new THREE.Vector2(...v)), 40), pail).rotation.x = Math.PI / 2; }
+    else { const [x, y, z] = p.size; add(new RoundedBoxGeometry(x * 2, y * 2, z * 2, 2, 0.008), box); add(new THREE.BoxGeometry(x * 2 + 0.002, 0.05, z * 2 + 0.002), tape).castShadow = false; }
+    scene.add(group); return group;
   });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); ring.renderOrder = 5; scene.add(ring);
 
-  const machine = await createMachine(scene, armUrl, lumber);
-  const cross = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.17, 40), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
-  cross.position.z = 0.006; cross.visible = false; scene.add(cross);
-
-  const focus = new THREE.Vector3(0, -3, 0.9), orbit = { turn: 0.5, tilt: 1.45, far: 13, dx: 0, dy: 0 }, ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const view = {
-    renderer, orbit, ratio: Math.min(devicePixelRatio, 2),
+    scene, renderer, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 }, accents: [pail],
     dress(name) {
       const l = LOOKS[name];
-      for (const k of ['paper', 'glow', 'shade', 'grid']) paint[k].value.set(l[k]);
-      paint.gridAlpha.value = l.gridAlpha;
-      scene.background = new THREE.Color(l.paper);
-      ink.color.set(l.ink); letters.material.color.set(l.ink); inkColor.set(l.ink); cross.material.color.set(l.blue); machine.paint.blue.color.set(l.blue);
+      for (const k of ['paper', 'glow', 'sea', 'deep', 'shade', 'grid']) shared[k].value.set(l[k]);
+      shared.gridAlpha.value = l.gridAlpha; scene.background = new THREE.Color(l.deep); edge.color.set(l.card);
+      for (const m of [lines, letters]) m.material.color.set(l.ink); water.material.color.set(l.blue); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.ink);
+      for (const m of view.accents) m.color.set(l.blue);
+      around.paper.material.color.set(l.card);
       sun.color.set(l.sun); sun.intensity = l.sunPower; sky.color.set(l.sky); sky.groundColor.set(l.ground); sky.intensity = l.fill; scene.environmentIntensity = l.env;
-      pieces.forEach(lay); parts.forEach(hang); skin.instanceMatrix.needsUpdate = true; frame.instanceMatrix.needsUpdate = frame.instanceColor.needsUpdate = true;
+      pieces.forEach(lay); parts.forEach(hang);
     },
     size() {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
+      const w = canvas.clientWidth, h = canvas.clientHeight, tall = w < h * 0.9;
       renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      // Leave room for the name: on wide screens to the left, on tall ones above.
-      const tall = w < h * 0.9;
-      camera.fov = tall ? 40 : 30;
-      camera.setViewOffset(w, h, tall ? 0 : -w * 0.13, tall ? -h * 0.1 : -h * 0.05, w, h);
+      camera.aspect = w / h; camera.fov = tall ? 46 : 30;
+      // Room for the words: on wide screens to the left, on tall ones below.
+      camera.setViewOffset(w, h, tall ? 0 : -w * 0.15, tall ? h * 0.13 : -h * 0.02, w, h);
     },
-    /** Draws what the house has become: only the pieces that changed. */
-    grow(dt) {
-      let moved = false, hung = false, painted = false;
-      pieces.forEach((p, i) => {
-        if (p.time >= 0) { p.fall = 0; if (p.time < 1.3) p.time += dt; }
-        else if (p.fall === undefined && p.sink) p.fall = 1; else if (p.fall) p.fall = Math.max(0, p.fall - dt * 0.9);
-        const now = p.time < 0 ? p.fall ?? 0 : Math.min(p.time, 1.3);
-        if (p.time >= 0) p.sink = false;
-        if (now !== p.drawn) { p.drawn = now; lay(p, i); moved = true; }
-      });
-      parts.forEach((p, i) => {
-        if (p.time !== p.drawn) { p.drawn = p.time; hang(p, i); hung = true; }
-        if (p.section.dirty) { front.set([p.section.screw, p.section.tape, p.section.smooth], i * 3); painted = true; }
-      });
+    /** Draws what has been built: only what changed. */
+    grow(dt, time, progress) {
+      for (const p of pieces) { if (p.time >= 0 && p.time < 1.3) p.time += dt; const now = p.time < 0 ? -1 : Math.min(p.time, 1.3); if (now !== p.drawn) { p.drawn = now; lay(p); } }
+      let painted = false;
+      parts.forEach((p, i) => { if (p.time !== p.drawn) { p.drawn = p.time; hang(p, i); } if (p.section.dirty) { front.set([p.section.screw, p.section.tape, p.section.smooth], i * 3); painted = true; } });
       for (const { section } of parts) section.dirty = false;
-      if (moved) frame.instanceMatrix.needsUpdate = frame.instanceColor.needsUpdate = true;
-      if (hung) skin.instanceMatrix.needsUpdate = true;
       if (painted) fronts.needsUpdate = true;
+      buildings.forEach((b, i) => { const s = progress[b.stop]; states[i].value = b.wait ? Math.max(0, Math.min(1, (s - b.wait) / (1 - b.wait))) : s; if (blocks[i].steel) blocks[i].steel.visible = states[i].value > 0 && states[i].value < 1; });
+      around.tick(time, progress[1]);
     },
-    bind(sim) {
-      machine.all.forEach(g => g.traverse(o => { o.userData.robot = true; }));
-      things.forEach((g, i) => g.traverse(o => { o.userData.prop = i; }));
-      focus.set(sim.state.x, sim.state.y, 0.9);
+    things(sim) { const p = sim.data.xpos, q = sim.data.xquat; things.forEach((g, i) => { const b = sim.firstProp + i; g.position.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); g.quaternion.set(q[b * 4 + 1], q[b * 4 + 2], q[b * 4 + 3], q[b * 4]); }); },
+    /** `x`, `y`: where the robot is; `s`: how much of the road it has driven. */
+    shoot(x, y, s) {
+      const { eye } = view, turn = eye.turn + eye.dx, tilt = THREE.MathUtils.clamp(eye.tilt + eye.dy, 0.1, 1.55), f = Math.cos(tilt) * eye.far, pull = Math.max(1, eye.far / 22);
+      camera.position.set(eye.x - Math.sin(turn) * f, eye.y - Math.cos(turn) * f, eye.z + Math.sin(tilt) * eye.far);
+      camera.near = Math.max(0.4, eye.far * 0.04); camera.far = eye.far * 6 + 260;
+      camera.lookAt(eye.x, eye.y, eye.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+      shared.middle.value.set(eye.x, eye.y); shared.wide.value = pull;
+      const half = Math.min(110, 13 * Math.max(1, eye.far / 24)), c = sun.shadow.camera;
+      if (Math.abs(c.right - half) > half * 0.02) { Object.assign(c, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 60 + half * 4 }); c.updateProjectionMatrix(); sun.shadow.normalBias = 0.03 * half / 13; }
+      const step = half * 2 / 2048 * 8, sx = Math.round(eye.x / step) * step, sy = Math.round(eye.y / step) * step, k = 18 + half * 1.6; // whole steps, so shadows do not crawl
+      sun.target.position.set(sx, sy, 0); sun.position.set(sx - 0.54 * k, sy - 0.47 * k, 0.7 * k);
+      trail.geometry.setDrawRange(0, Math.max(0, road.at.length * s / road.length | 0) * 6); trail.material.opacity = THREE.MathUtils.clamp((eye.far - 24) / 50, 0.1, 0.95);
+      const big = eye.far * 0.011; ring.scale.setScalar(big * (1 + 0.15 * Math.sin(performance.now() / 260))); ring.position.set(x, y, 0.3); ring.material.opacity = THREE.MathUtils.clamp((eye.far - 40) / 30, 0, 1); ring.visible = ring.material.opacity > 0;
     },
-    pose(sim, work, dt) {
-      machine.pose(sim, work, dt);
-      const p = sim.data.xpos, q = sim.data.xquat;
-      things.forEach((g, i) => { const b = sim.firstProp + i; g.position.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); g.quaternion.set(q[b * 4 + 1], q[b * 4 + 2], q[b * 4 + 3], q[b * 4]); });
-    },
-    mark(goal) { cross.visible = !!goal; if (goal) cross.position.set(goal[0], goal[1], 0.006); },
-    follow(x, y, z, dt, snap) {
-      const k = snap ? 1 : 1 - Math.exp(-dt * 1.7);
-      focus.x += (x - focus.x) * k; focus.y += (y - focus.y) * k; focus.z += (z - focus.z) * k * 0.6;
-      const turn = orbit.turn + orbit.dx, tilt = THREE.MathUtils.clamp(orbit.tilt + orbit.dy, 0.12, 1.5), flat = Math.cos(tilt) * orbit.far;
-      camera.position.set(focus.x - Math.sin(turn) * flat, focus.y - Math.cos(turn) * flat, focus.z + Math.sin(tilt) * orbit.far);
-      camera.lookAt(focus); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      at.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); hole.value.set(at.x, at.y, at.z, 1.35);
-      paint.middle.value.set(focus.x, focus.y);
-      sun.target.position.set(focus.x, focus.y, 0); sun.position.set(focus.x - 6.4, focus.y - 5.6, 8.4);
-    },
-    /** What is under the pointer: a loose thing, or a place on the sheet. */
+    /** What is under the pointer: a loose thing, or a place on the map. */
     pick(px, py) {
-      const box = canvas.getBoundingClientRect();
-      pointer.set((px - box.left) / box.width * 2 - 1, 1 - (py - box.top) / box.height * 2);
-      ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects([...machine.all, ...things], true)[0];
-      if (hit?.object.userData.prop !== undefined) return { prop: hit.object.userData.prop };
-      const o = ray.ray.origin, d = ray.ray.direction, t = -o.z / d.z;
-      return t > 0 ? { place: [o.x + d.x * t, o.y + d.y * t] } : {};
+      const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera);
+      const hit = ray.intersectObjects(things, true)[0]; if (hit) return { prop: hit.object.userData.prop };
+      const o = ray.ray.origin, d = ray.ray.direction, t = -o.z / d.z; return t > 0 ? { place: [o.x + d.x * t, o.y + d.y * t] } : {};
     },
     draw() { renderer.render(scene, camera); },
   };
-  view.dress(look); view.size(); view.grow(0);
+  view.dress(look); view.size();
   return view;
 }
