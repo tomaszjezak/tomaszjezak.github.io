@@ -3,8 +3,8 @@ const ninja = document.querySelector('ninja-keys');
 
 // add the home and posts menu items
 ninja.data = [{
-    id: "nav-about",
-    title: "about",
+    id: "nav-tomasz-jezak",
+    title: "Tomasz Jezak",
     section: "Navigation",
     handler: () => {
       window.location.href = "/";
@@ -17,7 +17,7 @@ ninja.data = [{
             window.location.href = "/papers/";
           },
         },{id: "nav-projects",
-          title: "projects",
+          title: "Projects",
           description: "",
           section: "Navigation",
           handler: () => {
@@ -417,7 +417,15 @@ ninja.data = [{
           section: "News",},{id: "news-began-m-s-in-computer-science-at-uc-san-diego-specializing-in-robotics-and-machine-learning",
           title: '🎉 Began M.S. in Computer Science at UC San Diego, specializing in Robotics...',
           description: "",
-          section: "News",},{id: "projects-safety-critical-multi-modal-ml-pipeline-and-dataset",
+          section: "News",},{id: "news-joined-amazon-s-industrial-robotics-group-as-a-robotics-software-development-engineer-co-op",
+          title: 'Joined Amazon’s Industrial Robotics Group as a Robotics Software Development Engineer co-op.',
+          description: "",
+          section: "News",},{id: "projects-a-robot-hand-that-stacks-blocks",
+          title: 'A robot hand that stacks blocks',
+          description: "A vision model, an xArm, and an XHand at a tabletop. Picking up the first cube was only half the problem.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/agentic-robots/";
+            },},{id: "projects-safety-critical-multi-modal-ml-pipeline-and-dataset",
           title: 'Safety-Critical, Multi-Modal ML Pipeline and Dataset',
           description: "Large-scale ML pipeline and human detection dataset at Amazon Robotics",
           section: "Projects",handler: () => {
@@ -427,6 +435,11 @@ ninja.data = [{
           description: "Multi-robot control system for warehouse robots at Amazon Robotics",
           section: "Projects",handler: () => {
               window.location.href = "/projects/amazon-swarm-robotics/";
+            },},{id: "projects-finding-the-rover-with-apriltags",
+          title: 'Finding the rover with AprilTags',
+          description: "Use a camera and a known landmark to correct drift in the rover’s pose.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/apriltag-localization/";
             },},{id: "projects-academic-question-answering",
           title: 'Academic Question Answering',
           description: "Dense retrieval with Supervised Contrastive Learning for the KDD Cup 2024",
@@ -442,31 +455,44 @@ ninja.data = [{
           description: "Custom data marketplace for reducing AI bias",
           section: "Projects",handler: () => {
               window.location.href = "/projects/blocky/";
+            },},{id: "projects-covering-the-whole-floor",
+          title: 'Covering the whole floor',
+          description: "Give a rover a cleaning robot’s job: visit every reachable part of the room.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/coverage-planning/";
             },},{id: "projects-image-diffusion-fine-tuning",
           title: 'Image Diffusion Fine-Tuning',
           description: "Fine-tuning Stable Diffusion for Fan Art generation",
           section: "Projects",handler: () => {
               window.location.href = "/projects/diffusion/";
+            },},{id: "projects-mapping-while-moving",
+          title: 'Mapping while moving',
+          description: "Estimate the rover’s pose and the locations of the tags at the same time.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/ekf-slam/";
+            },},{id: "projects-planning-around-obstacles",
+          title: 'Planning around obstacles',
+          description: "Trade a short path for more clearance by changing a single safety margin.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/path-planning/";
+            },},{id: "projects-driving-by-dead-reckoning",
+          title: 'Driving by dead reckoning',
+          description: "Calibrate a four-wheel rover and send it between waypoints without a map.",
+          section: "Projects",handler: () => {
+              window.location.href = "/projects/waypoint-navigation/";
             },},{
-        id: 'social-cv',
-        title: 'CV',
+        id: 'social-github',
+        title: 'GitHub',
         section: 'Socials',
         handler: () => {
-          window.open("/assets/pdf/example_pdf.pdf", "_blank");
+          window.open("https://github.com/tomaszjezak", "_blank");
         },
       },{
-        id: 'social-email',
-        title: 'email',
+        id: 'social-linkedin',
+        title: 'LinkedIn',
         section: 'Socials',
         handler: () => {
-          window.open("mailto:%79%6F%75@%65%78%61%6D%70%6C%65.%63%6F%6D", "_blank");
-        },
-      },{
-        id: 'social-inspire',
-        title: 'Inspire HEP',
-        section: 'Socials',
-        handler: () => {
-          window.open("https://inspirehep.net/authors/1010907", "_blank");
+          window.open("https://www.linkedin.com/in/tomasz-jezak", "_blank");
         },
       },{
         id: 'social-rss',
@@ -476,18 +502,11 @@ ninja.data = [{
           window.open("/feed.xml", "_blank");
         },
       },{
-        id: 'social-scholar',
-        title: 'Google Scholar',
+        id: 'social-youtube',
+        title: 'YouTube',
         section: 'Socials',
         handler: () => {
-          window.open("https://scholar.google.com/citations?user=qc6CJjYAAAAJ", "_blank");
-        },
-      },{
-        id: 'social-custom_social',
-        title: 'Custom_social',
-        section: 'Socials',
-        handler: () => {
-          window.open("https://www.alberteinstein.com/", "_blank");
+          window.open("https://youtube.com/@tomaszjezak0", "_blank");
         },
       },{
       id: 'light-theme',
