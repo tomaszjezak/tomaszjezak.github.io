@@ -20,9 +20,9 @@
   const first = document.querySelector('.first'), button = first.querySelector('.run');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   const able = 'DecompressionStream' in window && !!document.createElement('canvas').getContext('webgl2');
-  let sim;
+  let sim; // also first.sim, for sim/tools/shots.mjs
   const load = async () => {
-    try { sim = await (await import('{{ '/assets/sim/sim.js' | relative_url }}')).start(first, new URL('{{ '/assets/sim/' | relative_url }}', location)); }
+    try { sim = await (await import('{{ '/assets/sim/sim.js' | relative_url }}')).start(first, new URL('{{ '/assets/sim/' | relative_url }}', location)); first.sim = sim; }
     catch (error) { console.error(error); first.classList.add('calm'); button.hidden = true; }
   };
   const label = paused => { button.textContent = paused ? 'Run the simulation' : 'Pause'; };

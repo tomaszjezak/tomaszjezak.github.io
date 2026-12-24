@@ -86,7 +86,7 @@ function lettering(anisotropy) {
 const hole = { value: new THREE.Vector4(0, 0, -10, 1.5) };
 const OPEN = `
   { vec3 at = -vViewPosition;
-    if (at.z > hole.z + 0.75) {
+    if (at.z > hole.z + 1.4) {
       vec2 d = at.xy * (hole.z / at.z) - hole.xy;
       float keep = smoothstep(hole.w * 0.72, hole.w * 1.25, length(d * vec2(1.0, 0.85)));
       if (keep < 0.04 + 0.92 * fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))))) discard;
@@ -149,8 +149,8 @@ function gypsum() {
           float rough = 0.02 * n2(vAt * vec2(38.0, 7.0)) + 0.012 * n2(vAt * 90.0);
           float mud = max(1.0 - smoothstep(0.115, 0.135, joint + rough), 1.0 - smoothstep(0.04, 0.052, screw + rough * 0.6));
           tone = mix(tone, vec3(0.83, 0.82, 0.785) * (0.97 + 0.05 * n2(vAt * vec2(9.0, 70.0))), coated * mud);
-          tone = mix(tone, vec3(0.955, 0.95, 0.93), smoothstep(-0.02, 0.06, z - vFront.z));
         }
+        tone = mix(tone, vec3(0.955, 0.95, 0.93), smoothstep(-0.02, 0.06, vAt.y - vFront.z) * step(-0.5, vFace));
         diffuseColor.rgb = tone;`);
   };
   return m;
@@ -306,7 +306,7 @@ export async function createView(canvas, armUrl, look, house) {
       camera.lookAt(focus); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       at.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); hole.value.set(at.x, at.y, at.z, 1.35);
       paint.middle.value.set(focus.x, focus.y);
-      sun.target.position.set(focus.x, focus.y, 0); sun.position.set(focus.x - 7.6, focus.y - 3.6, 8.6);
+      sun.target.position.set(focus.x, focus.y, 0); sun.position.set(focus.x - 6.4, focus.y - 5.6, 8.4);
     },
     /** What is under the pointer: a loose thing, or a place on the sheet. */
     pick(px, py) {

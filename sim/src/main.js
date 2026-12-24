@@ -39,9 +39,10 @@ export async function start(first, base) {
       const n = Math.atan2(panel.ny, panel.nx), to = [0.75, -0.75].map(a => Math.atan2(-Math.cos(n + a), -Math.sin(n + a))).map(t => wrap(t - orbit.turn)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
       orbit.turn += to * k * 0.8;
     }
-    orbit.tilt += (0.56 - orbit.tilt) * k; orbit.far += (9.2 - orbit.far) * k;
+    const tall = panel?.h > 3 ? 1 : 0;
+    orbit.tilt += (0.52 - tall * 0.06 - orbit.tilt) * k; orbit.far += (9.4 + tall * 2.4 - orbit.far) * k;
     const s = work.panel?.sections[work.at], side = s ? 0.4 : 0;
-    view.follow(state.x + (s ? s.x - state.x : 0) * side, state.y + (s ? s.y - state.y : 0) * side, 0.95 + state.lift * 0.35, dt, snap);
+    view.follow(state.x + (s ? s.x - state.x : 0) * side, state.y + (s ? s.y - state.y : 0) * side, 0.95 + tall * 0.55 + state.lift * 0.12, dt, snap);
   }
 
   function advance(dt) {

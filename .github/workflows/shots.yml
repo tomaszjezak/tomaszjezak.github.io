@@ -1,12 +1,16 @@
 name: Shots (temporary)
-on: { push: { branches: [sim-hero], paths: ["sim/**", ".github/workflows/shots.yml"] } }
+on: { push: { branches: [sim-hero] } }
 jobs:
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: cd sim && npm ci --silent && npm i --no-save --silent puppeteer-core && node build.mjs && mkdir -p /tmp/out && node tools/shots.mjs "$(which google-chrome)" /tmp/out tools/shots.json software
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3", bundler-cache: true }
+      - run: cd sim && npm ci --silent && npm i --no-save --silent puppeteer-core && node build.mjs
+      - run: bundle exec jekyll build && mkdir -p /tmp/out && cp Gemfile.lock /tmp/out/
+      - run: cd sim && node tools/shots.mjs "$(which google-chrome)" "$PWD/../_site" /tmp/out tools/shots.json software
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: /tmp/out }
