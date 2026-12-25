@@ -7,9 +7,11 @@ export const LAYERS = ['brick', 'redbrick', 'stone', 'tile', 'slate', 'concrete'
 export const SPAN = [0.95, 1.0, 1.5, 0.85, 1.0, 1.3, 2.6, 1.5, 3.2, 2.4, 3.4, 1.7, 1.1, 5.5, 2.6];
 export const layer = name => LAYERS.indexOf(name);
 
+function grains() { const d = new Uint8Array(65536); let s = 77; for (let i = 0; i < d.length; i++) d[i] = (s = s * 16807 % 2147483647) >> 8; const t = new THREE.DataTexture(d, 256, 256, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
 /** Shared by all materials: replaced once the full pictures have arrived. */
 export const shared = {
-  tones: { value: null }, reliefs: { value: null }, night: { value: 0 }, clock: { value: 0 },
+  mist: { value: new THREE.Vector4(1, 1, 0, 0) }, // width and height of the picture, how much, 1 beside a card or 0 above it
+  grains: { value: grains() }, tones: { value: null }, reliefs: { value: null }, night: { value: 0 }, clock: { value: 0 },
 };
 
 const strip = (size, depth, filter) => {
@@ -51,7 +53,7 @@ export async function loadSky(renderer, url) {
       const i = (y * w + x) * 4, up = (0.5 - (y + 0.5) / h) * Math.PI; // height above the horizon
       for (let c = 0; c < 3; c++) L[c] = (p[i + c] / 255) ** 2.2 * 4;
       const below = Math.min(1, Math.max(0, -up / 0.12)), g = night ? [0.020, 0.026, 0.045] : [0.50, 0.44, 0.35];
-      if (night) { const grey = (L[0] + L[1] + L[2]) / 3, warm = Math.exp(-Math.max(up, 0) * 5) * (0.5 + 0.5 * Math.cos((x / w - 0.62) * 2 * Math.PI)); L[0] = grey * 0.045 + 0.35 * warm; L[1] = grey * 0.075 + 0.17 * warm; L[2] = grey * 0.17 + 0.10 * warm; }
+      if (night) { const grey = (L[0] + L[1] + L[2]) / 3, warm = Math.exp(-Math.max(up, 0) * 5) * (0.5 + 0.5 * Math.cos((x / w - 0.98) * 2 * Math.PI)); L[0] = grey * 0.045 + 0.35 * warm; L[1] = grey * 0.075 + 0.17 * warm; L[2] = grey * 0.17 + 0.10 * warm; }
       const o = ((h - 1 - y) * w + x) * 4; for (let c = 0; c < 3; c++) d[o + c] = half(L[c] * (1 - below) + g[c] * below); d[o + 3] = half(1);
     }
     const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -61,24 +63,32 @@ export async function loadSky(renderer, url) {
   return maps;
 }
 
+/** How much of a spot lies in haze: more far away, and most where the name stands at the opening, a bank of sea mist behind the houses. */
+export const MIST = `uniform vec4 mist;
+  float hazed(float d) { float far = max(d - fogNear, 0.0) / fogFar; vec2 q = gl_FragCoord.xy / mist.xy; float bank = mist.w > 0.5 ? smoothstep(0.95, 0.35, q.x) * smoothstep(0.42, 0.8, q.y) : smoothstep(0.52, 0.72, q.y);
+    return 1.0 - exp(-far - 9.0 * mist.z * bank * max(smoothstep(-0.02, 0.32, far), 0.55 * smoothstep(30.0, 70.0, fogNear))); }`;
 // Haze: thin near the picture, thicker behind it, in the tone of the page.
 THREE.ShaderChunk.fog_pars_fragment = `
 #ifdef USE_FOG
-  uniform vec3 fogColor; uniform float fogNear, fogFar; varying float vFogDepth;
+  uniform vec3 fogColor; uniform float fogNear, fogFar; varying float vFogDepth; ${MIST}
 #endif`;
 THREE.ShaderChunk.fog_fragment = `
 #ifdef USE_FOG
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.94 * (1.0 - exp(-max(vFogDepth - fogNear, 0.0) / fogFar)));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, hazed(vFogDepth));
 #endif`;
+// Materials that are not dressed read the mist as well.
+THREE.Material.prototype.onBeforeCompile = s => { s.uniforms.mist = shared.mist; };
 
 export const NOISE = `
   float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
   float hash1(float v) { return fract(sin(v * 12.9898) * 43758.5453); }
-  float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }`;
+  uniform sampler2D grains; float noise(vec2 p) { vec2 i = floor(p), f = fract(p); return textureLod(grains, (i + f * f * (3.0 - 2.0 * f) + 0.5) / 256.0, 0.0).r; }`; // one look into a picture of chance instead of four sums
 export const MATTER = `
   uniform mediump sampler2DArray tones, reliefs; uniform float night;
   const float SPAN[${SPAN.length}] = float[](${SPAN.map(s => s.toFixed(3)).join(', ')});
   vec3 tone(int k, vec2 at) { return texture(tones, vec3(at / SPAN[k], float(k))).rgb; }
+  vec3 tone(int k, vec2 at, vec2 x, vec2 y) { return textureGrad(tones, vec3(at / SPAN[k], float(k)), x / SPAN[k], y / SPAN[k]).rgb; }
+  vec3 relief(int k, vec2 at, vec2 x, vec2 y) { return textureGrad(reliefs, vec3(at / SPAN[k], float(k)), x / SPAN[k], y / SPAN[k]).rgb; }
   vec3 relief(int k, vec2 at) { return texture(reliefs, vec3(at / SPAN[k], float(k))).rgb; } // slope to the side, slope up, roughness
   float reflected(float open, vec3 c) { float a = dot(c, vec3(0.333)); return max(open, ((open * (2.04 * a - 0.33) - 4.8 * a + 0.64) * open + 2.76 * a + 0.69) * open); } // light that comes back from the walls of a corner
 `;
@@ -88,9 +98,22 @@ export const LEAN = `vec3 lean(vec3 n, vec3 u, vec3 v, vec2 slope, float k) { re
 export const CORNERS = `
   { float seen = reflected(open, diffuseColor.rgb); reflectedLight.indirectDiffuse *= seen; reflectedLight.indirectSpecular *= min(1.0, open * open + 0.12 + 0.5 * open * (1.0 - material.roughness)); }`;
 
+/** A plain body of one surface, its picture laid on from the side each face looks to. */
+export const solid = (name, tint = [1, 1, 1]) => dressed(new THREE.MeshStandardMaterial({ color: new THREE.Color(...tint) }), `solid${name}`, s => {
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFace, vPlace;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    { mat4 m = modelMatrix;
+    #ifdef USE_INSTANCING
+      m = m * instanceMatrix;
+    #endif
+    vPlace = (m * vec4(position, 1.0)).xyz; vFace = mat3(m) * (normal / vec3(dot(m[0], m[0]), dot(m[1], m[1]), dot(m[2], m[2]))); }`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vFace, vPlace; ${NOISE} ${MATTER} ${LEAN}`).replace('#include <color_fragment>', `#include <color_fragment>
+    vec3 face = normalize(vFace), U = abs(face.z) > 0.7 ? vec3(1, 0, 0) : normalize(cross(vec3(0, 0, 1), face)), V = cross(face, U); vec2 on = vec2(dot(vPlace, U), dot(vPlace, V)); vec3 bump = relief(${layer(name)}, on); diffuseColor.rgb *= tone(${layer(name)}, on) * (0.8 + 0.4 * noise(on * 1.7));`)
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(bump.z, 0.4, 1.0);').replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(lean(face, U, V, bump.xy, 1.0), 0.0)).xyz);');
+});
+
 /** Adds the shared values to a material and lets \`edit\` change its shader. */
 export function dressed(material, key, edit, uniforms = {}) {
   material.customProgramCacheKey = () => key;
-  material.onBeforeCompile = s => { Object.assign(s.uniforms, { tones: shared.tones, reliefs: shared.reliefs, night: shared.night, clock: shared.clock }, uniforms); edit?.(s); };
+  material.onBeforeCompile = s => { Object.assign(s.uniforms, { grains: shared.grains, tones: shared.tones, reliefs: shared.reliefs, night: shared.night, clock: shared.clock, mist: shared.mist }, uniforms); edit?.(s); };
   return material;
 }

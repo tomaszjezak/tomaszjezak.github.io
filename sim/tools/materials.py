@@ -4,7 +4,7 @@ The order of LAYERS is the order in src/matter.js. `mean` is the average reflect
 import os, sys
 import numpy as np
 from PIL import Image
-S, OUT = sys.argv[1], os.path.join(os.path.dirname(__file__), '..', 'textures')
+S, OUT = sys.argv[1], os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'sim', 'textures')
 LAYERS = [ # name, source, mean, vivid, contrast
     ('brick', 'medieval_red_brick', (.36, .225, .148), .62, .75), ('redbrick', 'medieval_red_brick', (.235, .095, .062), 1.1, 1.0),
     ('stone', 'sandstone_blocks_08', (.56, .47, .355), .9, 1.1), ('tile', 'clay_roof_tiles_02', (.33, .135, .075), .62, .9),

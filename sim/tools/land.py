@@ -1,12 +1,12 @@
 """The lie of the land and the sky, for the simulation (see CREDITS.txt for the photograph of the sky).
 usage: node -e "import('./src/world.js').then(w=>console.log(JSON.stringify({outline:w.outline,road:w.road.at,stops:w.stops.map(s=>s.at),ranges:w.ranges.map(r=>({...r,line:r.line.map(p=>w.place(...p))}))})))" > world.json
        python3 tools/land.py world.json SKY.hdr.npy
-Writes textures/height.webp (metres = value * 7.4 / 255 - 3.2), textures/slope.webp (two panels, sideways and up) and textures/earth.webp (tint, open sky)."""
+Writes assets/sim/textures/height.webp (metres = value * 7.4 / 255 - 3.2), textures/slope.webp (two panels, sideways and up) and textures/earth.webp (tint, open sky)."""
 import json, os, subprocess, sys
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-W = json.load(open(sys.argv[1])); OUT = os.path.join(os.path.dirname(__file__), '..', 'textures')
+W = json.load(open(sys.argv[1])); OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'assets', 'sim', 'textures')
 X0, Y0, WIDE, HIGH, N = -100, -62.5, 200, 125, 2048; M = N * HIGH // WIDE; R = N / WIDE # 10.24 cells a metre
 px = lambda p: ((p[0] - X0) * R, (Y0 + HIGH - p[1]) * R)
 im = Image.new('L', (N, M)); ImageDraw.Draw(im).polygon([px(p) for p in W['outline']], fill=255); land = np.asarray(im) > 0
@@ -35,12 +35,13 @@ push.tofile('/tmp/push.f32'); subprocess.run(['node', os.path.join(os.path.dirna
 hh = np.fromfile('/tmp/worn.f32', np.float32).reshape(mm, low); os.remove('/tmp/push.f32'); os.remove('/tmp/worn.f32')
 hh = nd.gaussian_filter(hh, .8); h = np.maximum(nd.zoom(hh, (M / mm, N / low), order=3), 0) * free ** .5
 h += (ridged(.9, 4, 90) - .8) * .05 * step(.15, .7, h); h = np.maximum(h, 0); h = 4.6 * (1 - np.exp(-h / 4.2)); print('highest', h.max()); h = np.minimum(h, 4.15)
+quay = step(66, 69, X) * step(9, 12, Y) * step(35, 31, Y) # Boston: a wall of cut stone
 # The coast: a worn cliff with a beach at its foot. Steep and rocky in the west and north-east, flat and sandy in the south.
-rocky = np.clip(step(-48, -62, X) + step(66, 74, X) * step(0, 8, Y), 0, 1); run = 2.4 - 1.5 * rocky
-d = sea + (noise(1.6, 70) * .28 + noise(.6, 71) * .14 + noise(.25, 72) * .05) * step(0, .5, sea); d = np.maximum(d, 0)
-cliff = -2.25 * step(0, 1, d / run) ** (.9 - .35 * rocky) + rocky * step(.02, .3, d) * (1 - step(run * .7, run * 1.3, d)) * (ridged(.9, 4, 80) - .75) * .28
-floor = -2.05 - .95 * step(run * .8, run + 7, sea) - .15 * np.clip(sea - run, 0, None) ** .5
-h = np.where(land, h, np.where(d < run * .85, np.maximum(cliff, floor), floor + (np.maximum(cliff, floor) - floor) * (1 - step(run * .85, run * 1.1, d))))
+rocky = np.clip(step(-48, -62, X) + step(66, 74, X) * step(0, 8, Y), 0, 1); run = (2.4 - 1.5 * rocky) * (1 - .55 * quay)
+d = sea + (noise(1.6, 70) * .28 + noise(.6, 71) * .14 + noise(.25, 72) * .05) * step(0, .5, sea) * (1 - .92 * quay); d = np.maximum(d, 0)
+cliff = -2.25 * step(0, 1, d / run) ** (.9 - .35 * rocky) + rocky * (1 - quay) * step(.02, .3, d) * (1 - step(run * .7, run * 1.3, d)) * (ridged(.9, 4, 80) - .75) * .28
+floor = -2.05 - .35 * quay - (.95 - .35 * quay) * step(run * .8, run + 7 - 5.5 * quay, sea) - .15 * np.clip(sea - run, 0, None) ** .5
+h = np.where(land, h, np.where(d < run * .85, np.maximum(cliff - .9 * quay * step(.5, 1, d / run), floor), floor + (np.maximum(cliff, floor) - floor) * (1 - step(run * .85, run * 1.1, d))))
 h = np.where(land, h, np.clip(h, -3.2, 0)); h = np.where(land, h, nd.gaussian_filter(h, 1.0))
 np.save(sys.argv[1] + '.h.npy', h.astype(np.float32))
 # Slope and how much of the sky each spot sees, from sixteen sides.
@@ -55,11 +56,11 @@ see = np.clip(see / 16, 0, 1)
 # Earth from above: green east, golden plains, pale desert, snow on the high ground.
 lon = X / 3.3 - 96; wet = np.clip(step(-22, 30, X + noise(16, 20) * 9) + .8 * step(-58, -75, X) * step(12, 30, Y), 0, 1); hot = step(18, -14, Y + noise(12, 21) * 7) * step(14, -20, X)
 mix = lambda a, b, t: a + (b - a) * t[..., None]; col = lambda *c: np.array(c, np.float32)[None, None]
-c = mix(col(.36, .30, .17), col(.13, .165, .065), wet); c = mix(c, col(.42, .30, .19), hot * (1 - wet)); c = c * (1 + .16 * noise(3, 22) + .10 * noise(1, 23) + .12 * noise(9, 24))[..., None]
-c = mix(c, col(.20, .17, .095), where * step(.03, .3, h)); c = mix(c, col(.085, .10, .045), where * np.clip(.95 + .8 * noise(2.2, 25) + 1.6 * (1 - see.repeat(2, 0).repeat(2, 1)[:M, :N]), 0, 1) * step(3.1, 2.0, h) * .88)
-c = mix(c, col(.86, .88, .92), step(2.75, 3.1, h + noise(1.2, 26) * .25 + (Y - 20) * .012) * step(.55, .8, n[..., 2]) * step(4, 12, Y))
+c = mix(col(.30, .26, .145), col(.13, .165, .065), wet); c = mix(c, col(.36, .275, .165), hot * (1 - wet)); c = c * (1 + .16 * noise(3, 22) + .10 * noise(1, 23) + .12 * noise(9, 24))[..., None]
+c = mix(c, col(.115, .115, .056), where * step(.02, .25, h)); c = mix(c, col(.055, .072, .03), where * np.clip(.95 + .8 * noise(2.2, 25) + 1.6 * (1 - see.repeat(2, 0).repeat(2, 1)[:M, :N]), 0, 1) * step(3.1, 2.0, h) * .88)
+c = mix(c, col(.86, .88, .92), step(2.75, 3.1, h + noise(1.2, 26) * .25 + (Y - 20) * .012) * step(.55, .8, n[..., 2]) * step(24, 31, Y))
 c = nd.zoom(np.clip(c, .004, 1), (.5, .5, 1), order=1); g = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 top = Image.fromarray((g * 255).round().clip(0, 255).astype(np.uint8)); under = Image.fromarray((np.repeat(see[..., None], 3, 2) * 255).round().astype(np.uint8)); e = Image.new('RGB', (top.width, top.height * 2)); e.paste(top, (0, 0)); e.paste(under, (0, top.height)); e.save(f'{OUT}/earth.webp', quality=66, method=6)
 z = nd.zoom(nd.gaussian_filter(h, 1), 640 / N, order=1); Image.fromarray(((z + 3.2) * 255 / 7.4).round().clip(0, 255).astype(np.uint8)).save(f'{OUT}/height.webp', lossless=True, method=6)
-sky = np.load(sys.argv[2]); sky = np.roll(sky, round((.886 - .5947) * sky.shape[1]), 1); sky = sky.reshape(256, 2, 512, 2, 3).mean((1, 3)); Image.fromarray(((np.clip(sky / 4, 0, 1) ** (1 / 2.2)) * 255).round().astype(np.uint8)).save(f'{OUT}/sky.webp', quality=80, method=6)
+sky = np.load(sys.argv[2]); sky = np.roll(sky, round((.609 - .5947) * sky.shape[1]), 1); sky = sky.reshape(256, 2, 512, 2, 3).mean((1, 3)); Image.fromarray(((np.clip(sky / 4, 0, 1) ** (1 / 2.2)) * 255).round().astype(np.uint8)).save(f'{OUT}/sky.webp', quality=80, method=6)
 print('highest', h.max(), {f: os.path.getsize(f'{OUT}/{f}.webp') // 1024 for f in ('height', 'slope', 'earth', 'sky')})

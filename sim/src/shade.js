@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const TAKE = `precision highp float; precision highp sampler2D; in vec3 vP, vN; uniform sampler2D depths; uniform mat4 seen; uniform vec3 toward; out vec4 o;
   void main() { vec3 n = normalize(vN); vec4 q = seen * vec4(vP + n * 0.022, 1.0); vec2 at = q.xy * 0.5 + 0.5; float z = q.z * 0.5 + 0.5 - 0.0004, s = 0.0; vec2 px = 0.7 / vec2(textureSize(depths, 0));
     for (int i = 0; i < 4; i++) s += step(z, texture(depths, at + px * vec2(float(i & 1) * 2.0 - 1.0, float(i >> 1) * 2.0 - 1.0)).r); if (max(abs(q.x), abs(q.y)) > 0.99) s = 4.0;
-    float w = max(dot(n, toward), 0.0) + 0.02, under = clamp(-n.z, 0.0, 1.0); o = vec4((s * 0.25 * (1.0 - under) + 0.5 * under) * w, w, 0.0, 1.0); }`;
+    float w = max(dot(n, toward), 0.0) + 0.02, under = clamp(-n.z, 0.0, 1.0); o = vec4((s * 0.25 * (1.0 - under) + 0.8 * under) * w, w, 0.0, 1.0); }`;
 const SPREAD = `precision highp float; precision highp sampler2D; in vec2 at; uniform sampler2D raw; uniform float soft; out vec4 o;
   void main() { ivec2 p = ivec2(at * vec2(textureSize(raw, 0))), top = textureSize(raw, 0) - 1; vec2 s = texelFetch(raw, p, 0).rg * (1.0 - soft); if (s.g < 1e-4) s = vec2(0.0);
     if (s.g == 0.0) for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { float k = exp(-float(x * x + y * y) * (soft > 0.0 ? 0.35 : 1.5)); s += k * texelFetch(raw, clamp(p + ivec2(x, y), ivec2(0), top), 0).rg; }
@@ -27,7 +27,8 @@ export function createShade(renderer, places, { size, sides }) {
     return { at, half, solid, walls, floor };
   });
   const quad = new THREE.Scene(), screen = new THREE.Camera(), spread = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { raw: { value: null }, soft: { value: 0 } }, vertexShader: 'in vec3 position; out vec2 at; void main() { at = position.xy * 0.5 + 0.5; gl_Position = vec4(position, 1.0); }', fragmentShader: SPREAD, depthTest: false }); quad.add(mesh(new THREE.PlaneGeometry(2, 2), spread));
-  const all = sets.length * sides; let step = 0;
+  // Without additive pictures of fine steps there is no shade, and nothing else is lost.
+  const all = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? sets.length * sides : 0; let step = 0;
   const clear = t => { renderer.setRenderTarget(t); renderer.setClearColor(0, 0); renderer.clear(); };
   function one() {
     const { at, half, solid, walls, floor } = sets[step / sides | 0], k = step % sides, z = Math.sqrt((k + 0.5) / sides * 0.97 + 0.03) ** 0.9, a = k * 2.399963, r = Math.sqrt(1 - z * z), d = uniforms.toward.value.set(r * Math.cos(a), r * Math.sin(a), z), R = half * 1.05;

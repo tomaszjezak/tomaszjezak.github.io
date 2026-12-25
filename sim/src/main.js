@@ -25,7 +25,7 @@ export async function start(journey, base) {
   const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
 
   const keys = new Set();
-  let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0;
+  let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0, settled = false;
 
   // The page is the road: each chapter is a stop, and between two chapters lies the way from one to the next.
   const middles = () => chapters.map(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 - innerHeight / 2; });
@@ -81,7 +81,7 @@ export async function start(journey, base) {
     spent += performance.now() - t0; count++; slow += dt;
     if (count === 90) {
       journey.dataset.fps = (count / slow).toFixed(1); journey.dataset.ms = (spent / count).toFixed(2);
-      if (slow / count > 1 / 50 && view.ratio > 1) { view.ratio = Math.max(1, view.ratio - 0.25); view.size(); }
+      if (settled && slow / count > 1 / 50 && view.ratio > 1) { view.ratio = Math.max(1, view.ratio - 0.25); view.size(); }
       count = slow = spent = 0;
     }
   }
@@ -132,7 +132,7 @@ export async function start(journey, base) {
   advance(1 / 60); await view.warm(); view.draw();
   journey.classList.add('live');
   run();
-  const ready = view.better().then(() => { if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
+  const ready = view.better().then(() => { settled = true; count = slow = spent = 0; if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
   return {
     ready,
     sim, drywall, work, view, pilot, stops,

@@ -7,13 +7,14 @@ import { buildings, grounds, walls } from './places.js';
 import { borders, place, road, stops } from './world.js';
 import { assemble, lay as layOut } from './kit.js';
 import { DROP, createLand } from './land.js';
-import { CORNERS, LEAN, MATTER, NOISE, dressed, layer, loadMatter, loadSky, shared } from './matter.js';
+import { CORNERS, LEAN, MATTER, NOISE, dressed, layer, loadMatter, loadSky, shared, solid } from './matter.js';
 import { createFlora } from './flora.js';
+import { SUN } from './flora-frames.js';
 import { createShade } from './shade.js';
 
 const LOOKS = {
   light: { haze: 0xe3e9ec, ink: 0x1c2740, chalk: 0xf6f3ea, sun: 0xffeed6, sunPower: 5.4, env: 1.05, sky: [0.40, 0.46, 0.56], exposure: 0.78, blue: 0x254bfa, night: 0 },
-  dark: { haze: 0x131c30, ink: 0xd9e3fa, chalk: 0x93a5cc, sun: 0xa9c0ff, sunPower: 0.62, env: 1.0, sky: [0.035, 0.05, 0.10], exposure: 1.25, blue: 0x7c9bff, night: 1 },
+  dark: { haze: 0x131c30, ink: 0xd9e3fa, chalk: 0x93a5cc, sun: 0xa9c0ff, sunPower: 0.95, env: 1.15, sky: [0.05, 0.075, 0.14], exposure: 1.5, blue: 0x7c9bff, night: 1 },
 };
 const rise = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.exp(-6.5 * t) * Math.cos(5.2 * t) * (1 - t) ** 0.6;
 const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Matrix4().makeRotationX(Math.PI / 2);
@@ -32,15 +33,16 @@ class Pen {
 }
 
 /** Lettering on the sheet: one texture with every label, one mesh of quads. */
-function lettering(labels, anisotropy) {
+function lettering(labels, anisotropy, halo) {
   const canvas = document.createElement('canvas'), g = canvas.getContext('2d'), px = 96, row = 128;
   canvas.width = 2048; canvas.height = 1024;
-  g.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+  g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = 'rgba(12, 20, 36, 0.62)'; g.font = `600 ${px}px "IBM Plex Mono", ui-monospace, monospace`; g.textBaseline = 'middle'; g.fillStyle = '#fff';
   const pos = [], uv = [];
   let x = 8, y = 0;
   for (const [text, cx, cy, size, turn = 0] of labels) {
     const w = g.measureText(text).width + 16;
     if (x + w > canvas.width) { x = 8; y += row; }
+    if (halo) g.strokeText(text, x + 8, y + row / 2);
     g.fillText(text, x + 8, y + row / 2);
     const hw = w / px * size / 2, hh = row / px * size / 2, c = Math.cos(turn), s = Math.sin(turn);
     const corner = (a, b) => { pos.push(cx + a * hw * c - b * hh * s, cy + a * hw * s + b * hh * c, 0); uv.push((x + (a + 1) / 2 * w) / canvas.width, 1 - (y + (1 - b) / 2 * row) / canvas.height); };
@@ -48,7 +50,7 @@ function lettering(labels, anisotropy) {
     x += w + 8;
   }
   const map = new THREE.CanvasTexture(canvas); map.anisotropy = anisotropy;
-  return new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)), new THREE.MeshBasicMaterial({ alphaMap: map, transparent: true, depthWrite: false, toneMapped: false }));
+  return new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)), new THREE.MeshBasicMaterial({ [halo ? 'map' : 'alphaMap']: map, transparent: true, depthTest: !halo, depthWrite: false, toneMapped: false }));
 }
 
 /** Light gauge steel, unit size -1 to 1: an open C with returned lips, standing (stud) or lying (track). */
@@ -108,6 +110,8 @@ function gypsum() {
   });
 }
 
+/** Stands under the lamps of the hall. */
+const lit = m => dressed(m, 'lit', s => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.34, 0.26, 0.17) * night;'); });
 const color = new THREE.Color(), mat = new THREE.Matrix4(), spin = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3();
 
 /** What stands around: jetties, boats, shelves with their drive units. */
@@ -119,17 +123,17 @@ function scenery(scene) {
   const planks = [], hulls = [], sails = [];
   for (const y of [15.4, 19.6, 23.8]) { planks.push({ p: [81.4, y, -0.6], s: [4.8, 0.55, 0.07] }); for (let i = 0; i < 5; i++) for (const k of [-0.24, 0.24]) planks.push({ p: [79.6 + i, y + k, -1.4], s: [0.08, 0.08, 1.8] }); }
   for (const [x, y, t, s] of [[81.4, 16.9, 0.1, 1], [82.6, 21.3, 0.05, 1.15], [85.6, 18.6, 1.2, 1.3], [88.4, 23.4, 2.1, 1.1], [-73.6, -34.2, 0.8, 1.25], [-79.5, -40.6, 1.9, 1.5], [-84, -30.5, 2.6, 1.3], [-91, -36.4, 0.5, 1.4]]) { hulls.push({ p: [x, y, -DROP + 0.12], turn: t, s: [s, s, s] }); sails.push({ p: [x, y, -DROP + 0.2], turn: t, s: [s, s, s] }); }
-  many(new THREE.BoxGeometry(1, 1, 1), std(0xcdb48f), planks);
+  many(new THREE.BoxGeometry(1, 1, 1), solid('planks', [1.5, 1.45, 1.4]), planks);
   const hull = new THREE.SphereGeometry(0.62, 18, 8, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2).applyMatrix4(FLAT).scale(1, 0.34, 0.42).translate(0, 0, 0.1);
   many(hull, std(0xfaf8f3, 0.6, { side: THREE.DoubleSide }), hulls);
   const sail = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0.04, 0, 0.12, -0.52, 0, 0.16, 0.04, 0, 1.5, 0.1, 0, 0.12, 0.1, 0, 1.25, 0.56, 0, 0.14], 3)); sail.computeVertexNormals();
   many(sail, std(0xffffff, 0.9, { side: THREE.DoubleSide }), sails);
 
-  // Inside the hall: shelves on legs, some of them carried about by low drive units.
-  const bins = ['#e8c14c', '#6f8fd8', '#e6e2d8', '#d98a5b', '#b9c4cf'], shelf = [], bin = [], bays = [];
+  // Inside the hall, where lamps burn at night: shelves on legs, some of them carried about by low drive units.
+  const bins = ['#d2a21c', '#2f58b8', '#c9c5ba', '#c4692f', '#8f9aa6'], shelf = [], bin = [], bays = [];
   for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) if (j !== 1 && i !== 4) bays.push([55 + i * 1.02, 15.5 + j * 1.25]);
   const pods = bays.map(([x, y], n) => { const first = [shelf.length, bin.length]; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) shelf.push({ p: [x + a * 0.36, y + b * 0.36, 0.95], s: [0.03, 0.03, 1.7] }); for (let k = 0; k < 5; k++) shelf.push({ p: [x, y, 0.36 + k * 0.34], s: [0.76, 0.76, 0.02] }); for (let k = 0; k < 4; k++) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (rnd() > 0.2) bin.push({ p: [x + a * 0.18, y + b * 0.18, 0.36 + k * 0.34 + 0.12], s: [0.3, 0.3, 0.16 + rnd() * 0.06], c: bins[Math.floor(rnd() * 5)] }); return { x, y, shelf: [first[0], shelf.length], bin: [first[1], bin.length] }; });
-  const racks = many(new THREE.BoxGeometry(1, 1, 1), std(0x9fb0c4, 0.5, { metalness: 0.3 }), shelf), goods = many(new THREE.BoxGeometry(1, 1, 1), std(0xffffff, 0.8), bin);
+  const racks = many(new THREE.BoxGeometry(1, 1, 1), lit(std(0xaab2ba, 0.42, { metalness: 0.6 })), shelf), goods = many(new THREE.BoxGeometry(1, 1, 1), lit(std(0xffffff, 0.6)), bin);
   const puck = many(new RoundedBoxGeometry(0.52, 0.44, 0.17, 4, 0.06), std(0x254bfa, 0.45), Array.from({ length: 6 }, () => ({ p: [0, 0, 0.12] })));
   puck.frustumCulled = racks.frustumCulled = goods.frustumCulled = false;
   const store = [racks, goods, puck], full = [...shelf.map(s => s.p), ...bin.map(b => b.p)];
@@ -182,7 +186,7 @@ export async function createView(canvas, look, drywall, props, base) {
   { const g = rivers.geometry(), n = new Float32Array(g.attributes.position.count * 3).fill(0); for (let i = 2; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x24444c, roughness: 0.12, side: THREE.DoubleSide })); m.position.z = 0.006; m.receiveShadow = true; scene.add(m); }
   const sharp = renderer.capabilities.getMaxAnisotropy();
   // Town names for the view from above; they fade when one comes close. The buildings' names are small and stay.
-  const names = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 3.6]), ['PACIFIC', -84, -14, 2.6, Math.PI / 2], ['ATLANTIC', 88, -9, 2.6, Math.PI / 2.6], ['N', 33, -43.6, 2], ['0', 40, -50.2, 1.3], ['20 m', 60, -50.2, 1.3]], sharp);
+  const names = lettering([...stops.filter(s => s.name).map(s => [s.name, ...s.label, 3.6]), ['PACIFIC', -84, -14, 2.6, Math.PI / 2], ['ATLANTIC', 88, -9, 2.6, Math.PI / 2.6], ['N', 33, -43.6, 2], ['0', 40, -50.2, 1.3], ['20 m', 60, -50.2, 1.3]], sharp, true);
   const letters = lettering([['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42]], sharp);
   letters.position.z = 0.013; names.position.z = 0.02; names.renderOrder = 4; scene.add(letters, names);
   // The way so far, in blue.
@@ -194,7 +198,7 @@ export async function createView(canvas, look, drywall, props, base) {
   // Buildings.
   layOut(kits, small ? 1024 : 2048);
   const corners = { value: null }, sky4 = { value: null }, states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i], corners); scene.add(g); return g; });
-  const around = scenery(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = await createFlora(scene, url, small, land.height);
+  const around = scenery(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = createFlora(scene, camera, renderer, url, small, land);
   // What gives shade to the sky: the buildings, the robot's walls, the crowns of the trees.
   const own = walls.map(w => { const r = run(w), [x, y] = r.at(r.length / 2); return new THREE.BoxGeometry(r.length, w.t, w.h).applyMatrix4(new THREE.Matrix4().makeRotationZ(r.angle).setPosition(x, y, w.h / 2)); });
   const shade = createShade(renderer, grounds.map((g, stop) => ({ ...g, blocks: blocks.filter((_, i) => buildings[i].stop === stop), others: [...walls.flatMap((w, i) => w.stop === stop ? [own[i]] : []), ...flora.crowns(g)] })), { size: small ? 1024 : 2048, sides: small ? 56 : 96 });
@@ -237,9 +241,9 @@ export async function createView(canvas, look, drywall, props, base) {
   const view = {
     scene, renderer, wide: 1, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
     dress(name) {
-      const l = LOOKS[name];
-      scene.background = new THREE.Color(l.haze); scene.fog.color.set(l.haze); scene.environment = skies[l.night]; scene.environmentIntensity = l.env; renderer.toneMappingExposure = l.exposure; shared.night.value = l.night;
-      for (const m of [letters, names, faint, key]) m.material.color.set(l.ink); lines.material.color.set(l.chalk); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.chalk); pail.color.set(l.blue);
+      const l = light = LOOKS[name];
+      scene.background = new THREE.Color(l.haze); scene.fog.color.set(l.haze); scene.environment = skies[l.night]; scene.environmentIntensity = l.env; shared.night.value = l.night;
+      for (const m of [letters, faint]) m.material.color.set(l.ink); for (const m of [names, key]) m.material.color.set(l.chalk); lines.material.color.set(l.chalk); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.chalk); pail.color.set(l.blue);
       sun.color.set(l.sun); sun.intensity = l.sunPower; flora.dress({ sun: sun.color.toArray(), sunPower: l.sunPower, sky: l.sky });
       pieces.forEach(lay); parts.forEach(hang);
     },
@@ -248,11 +252,11 @@ export async function createView(canvas, look, drywall, props, base) {
       renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false);
       camera.aspect = w / h; camera.fov = beside ? 30 : 46;
       // The picture sits in what the words leave free: beside the card; on small windows below the name, then (`below` = 1) above the card.
-      view.settle = below => camera.setViewOffset(w, h, -beside / 2, h * (beside ? -0.02 : 0.31 * below - 0.08), w, h); view.settle(0);
+      view.settle = below => { shared.mist.value.set(canvas.width, canvas.height, Math.max(0, 1 - below * 1.6), beside ? 1 : 0); camera.setViewOffset(w, h, -beside / 2, h * (beside ? -0.02 : 0.31 * below - 0.08), w, h); }; view.settle(0);
       view.wide = beside ? Math.max(1, 1.02 / ((w - beside) / h)) : Math.max(0.8, 0.62 * h / w);
     },
     /** No words to make room for: the still pictures. */
-    centre() { view.settle = () => {}; camera.clearViewOffset(); },
+    centre(bank = 0) { view.settle = () => {}; shared.mist.value.set(canvas.width, canvas.height, bank, canvas.width > canvas.height ? 1 : 0); camera.clearViewOffset(); },
     /** Draws what has been built: only what changed. */
     grow(dt, time, progress) {
       for (const p of pieces) { if (p.time >= 0 && p.time < 1.3) p.time += dt; const now = p.time < 0 ? -1 : Math.min(p.time, 1.3); if (now !== p.drawn) { p.drawn = now; lay(p); } }
@@ -262,7 +266,7 @@ export async function createView(canvas, look, drywall, props, base) {
       if (painted) fronts.needsUpdate = true;
       buildings.forEach((b, i) => { const s = progress[b.stop]; states[i].value = b.wait ? Math.max(0, Math.min(1, (s - b.wait) / (1 - b.wait))) : s; if (blocks[i].steel) blocks[i].steel.visible = states[i].value > 0 && states[i].value < 1; });
       grounds.forEach((_, i) => { land.uniforms.grown.value[i] = Math.max(0, Math.min(1, (progress[i] - 0.3) / 0.5)); });
-      shared.clock.value = time; around.tick(time, progress[1]);
+      shared.clock.value = time; flora.grow(dt); around.tick(time, progress[1]);
     },
     things(sim) { const p = sim.data.xpos, q = sim.data.xquat; things.forEach((g, i) => { const b = sim.firstProp + i; g.position.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); g.quaternion.set(q[b * 4 + 1], q[b * 4 + 2], q[b * 4 + 3], q[b * 4]); const [w, d] = props[i].size, r = props[i].kind === 'box' ? d : w; dark(i, p[b * 3], p[b * 3 + 1], g.rotation.z, w * 1.5, r * 1.5, p[b * 3 + 2]); });
       const { x, y, heading } = sim.state; dark(props.length, x, y, heading, 0.74, 0.58, 0); under.instanceMatrix.needsUpdate = true;
@@ -273,11 +277,11 @@ export async function createView(canvas, look, drywall, props, base) {
       camera.position.set(eye.x - Math.sin(turn) * f, eye.y - Math.cos(turn) * f, eye.z + Math.sin(tilt) * eye.far);
       camera.near = Math.max(0.4, eye.far * 0.04); camera.far = eye.far * 6 + 260;
       camera.lookAt(eye.x, eye.y, eye.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      land.uniforms.wide.value = pull; scene.fog.near = eye.far * 1.05; scene.fog.far = 58 * Math.max(1, eye.far / 24) ** 1.35;
+      land.uniforms.wide.value = pull; scene.fog.near = eye.far * 1.05; renderer.toneMappingExposure = light.exposure * (1 + light.night * 0.9 * THREE.MathUtils.smoothstep(eye.far, 40, 180)); scene.fog.far = 40 * Math.max(1, eye.far / 24) ** 1.35;
       const half = Math.min(110, 13 * Math.max(1, eye.far / 24)), c = sun.shadow.camera;
       if (Math.abs(c.right - half) > half * 0.02) { Object.assign(c, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 60 + half * 4 }); c.updateProjectionMatrix(); sun.shadow.normalBias = 0.02 * half / 13; }
       const step = half * 2 / sun.shadow.mapSize.x * 8, sx = Math.round(eye.x / step) * step, sy = Math.round(eye.y / step) * step, k = 18 + half * 1.6; // whole steps, so shadows do not crawl
-      sun.target.position.set(sx, sy, 0); sun.position.set(sx - 0.54 * k, sy - 0.47 * k, 0.7 * k);
+      sun.target.position.set(sx, sy, 0); sun.position.set(...SUN).multiplyScalar(k).add(sun.target.position);
       trail.geometry.setDrawRange(0, Math.max(0, road.at.length * s / road.length | 0) * 6); trail.material.opacity = THREE.MathUtils.clamp((eye.far - 24) / 50, 0.06, 0.92);
       names.material.opacity = THREE.MathUtils.clamp((eye.far - 45) / 45, 0, 1); names.visible = names.material.opacity > 0;
       faint.visible = eye.far > 30;
@@ -291,7 +295,7 @@ export async function createView(canvas, look, drywall, props, base) {
     },
     draw() { if (shading) { shading = shade.look(small ? 3 : 6); if (!shading) { corners.value = shade.corners.value; sky4.value = shade.ground.value; } } renderer.render(scene, camera); },
     /** The full pictures, once the page runs, and all the shade at once: for stills. */
-    async better() { await better(); while (shade.look(24)); shading = false; corners.value = shade.corners.value; sky4.value = shade.ground.value; },
+    async better() { await Promise.all([better(), flora.ready]); while (shade.look(24)); shading = false; corners.value = shade.corners.value; sky4.value = shade.ground.value; },
     /** Prepares everything once, also what is still hidden, so that nothing stutters when it first appears. */
     async warm() {
       const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
@@ -299,7 +303,7 @@ export async function createView(canvas, look, drywall, props, base) {
       for (const o of hidden) o.visible = false;
     },
   };
-  let shading = true;
+  let shading = true, light = LOOKS[look];
   view.dress(look); view.size();
   return view;
 }

@@ -1,6 +1,7 @@
 // The three places, built from the kit. Simplified from the general shape of the real buildings; about one to seven.
 import * as THREE from 'three';
 import { Kit, TINT } from './kit.js';
+import { outline } from './world.js';
 
 const T = TINT, row = (n, from, to, w, z0, z1, arch) => Array.from({ length: n }, (_, i) => ({ s: from + (to - from) * (i + 0.5) / n, w, z0, z1, arch }));
 const square = (cx, cy, h, cut = 0) => cut ? [[-h, -h + cut], [-h + cut, -h], [h - cut, -h], [h, -h + cut], [h, h - cut], [h - cut, h], [-h + cut, h], [-h, h - cut]].map(([x, y]) => [cx + x, cy + y]) : [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [cx + x, cy + y]);
@@ -85,7 +86,7 @@ function geisel(x, y, half) {
     k.slab(edge, z, plate, T1);
     for (let j = 0; j < 8; j++) {
       const a = wall[j], b = wall[(j + 1) % 8], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(l / 0.36));
-      k.wall(a, b, z + plate, z + up, { tint: T.dark, thick: 0.04, line: false, holes: row(n, 0.01, l - 0.01, l / n - 0.035, z + plate + 0.02, z + up - 0.02) });
+      k.wall(a, b, z + plate, z + up, { tint: T.metal, thick: 0.04, line: false, holes: row(n, 0.01, l - 0.01, l / n - 0.035, z + plate + 0.02, z + up - 0.02) });
     }
     if (i === floors.length - 1) k.slab(edge, z + up, plate, T1);
   });
@@ -108,13 +109,21 @@ function geisel(x, y, half) {
 /** A fulfilment hall, cut open to the south: a tall front wall for the robot, steel frames, shelves inside. */
 function hall(x, y, w, d, front) {
   const k = new Kit(4.2), H = 3.66;
-  k.wall([x + w, y], [x + w, y + d], 0, H, { holes: row(3, 0.4, d - 0.4, 1.0, 2.5, 3.2) });
-  k.wall([x + w, y + d], [x, y + d], 0, H, { holes: row(4, 0.5, w - 0.5, 1.6, 2.5, 3.2) });
+  k.wall([x + w, y], [x + w, y + d], 0, H, { trim: T.steel, sill: false, holes: row(3, 0.4, d - 0.4, 1.0, 2.35, 3.05) });
+  k.wall([x + w, y + d], [x, y + d], 0, H, { holes: row(4, 0.5, w - 0.5, 1.6, 2.35, 3.05) });
   k.wall([x, y + d], [x, y], 0, H, { holes: [{ s: d - 1.6, w: 1.5, z0: 0, z1: 1.8 }] });
   for (let i = 0; i <= 5; i++) { // frames across the hall stay open, so one sees in
     const fx = x + 0.1 + (w - 0.2) * i / 5;
     for (const fy of [y + 0.06, y + d - 0.12]) k.bar([fx, fy, 0], [fx, fy, H + 0.05], 0.1, 0.1);
   }
+  k.slab([[x + 0.05, y - 0.02], [x + w - 0.05, y - 0.02], [x + w - 0.05, y + d - 0.05], [x + 0.05, y + d - 0.05]], 0, 0.024, T.white);
+  for (const [px, py, sx, sy] of [[x + w * 0.5, y + 2.24, w - 2, 0.05], [x + w * 0.5, y + 5.42, w - 2, 0.05], [x + 1.0, y + 3.83, 0.05, 3.2], [x + w - 1.05, y + 3.83, 0.05, 3.2]]) k.put(new THREE.BoxGeometry(sx, sy, 0.004), new THREE.Matrix4().makeTranslation(px, py, 0.027), T.yellow, { order: 0.3 });
+  // Parapet, a dark band below it, girders under the open sky, roller doors with their bumpers to the west.
+  for (const [cx, cy, sx, sy] of [[x + w, y + d / 2, 0.18, d + 0.18], [x + w / 2, y + d, w + 0.18, 0.18], [x, y + d / 2, 0.18, d + 0.18]]) { k.put(new THREE.BoxGeometry(sx, sy, 0.06), new THREE.Matrix4().makeTranslation(cx, cy, H + 0.03), T.steel); k.put(new THREE.BoxGeometry(sx - 0.05, sy - 0.05, 0.22), new THREE.Matrix4().makeTranslation(cx, cy, H - 0.3), T.navy); }
+  for (let i = 0; i <= 5; i++) { const fx = x + 0.1 + (w - 0.2) * i / 5; for (const fy of [y + 0.06, y + d - 0.12]) k.put(new THREE.BoxGeometry(0.09, 0.09, H), new THREE.Matrix4().makeTranslation(fx, fy, H / 2), T.steel);
+    k.put(new THREE.BoxGeometry(0.07, d - 0.1, 0.035), new THREE.Matrix4().makeTranslation(fx, y + d / 2, H + 0.02), T.steel); k.put(new THREE.BoxGeometry(0.05, d - 0.1, 0.03), new THREE.Matrix4().makeTranslation(fx, y + d / 2, H - 0.26), T.steel);
+    for (let j = 0; j < 16; j++) k.put(new THREE.BoxGeometry(0.025, 0.46, 0.025), new THREE.Matrix4().makeRotationX(j % 2 ? 0.62 : -0.62).setPosition(fx, y + 0.3 + (d - 0.6) * (j + 0.5) / 16, H - 0.12), T.steel); }
+  k.put(new THREE.BoxGeometry(0.03, 1.5, 1.8), new THREE.Matrix4().makeTranslation(x - 0.02, y + 1.6, 0.9), T.steel); for (const s of [-1, 1]) k.put(new THREE.BoxGeometry(0.1, 0.1, 1.9), new THREE.Matrix4().makeTranslation(x - 0.08, y + 1.6 + s * 0.8, 0.95), T.metal);
   k.front = front;
   return k;
 }
@@ -122,16 +131,19 @@ function hall(x, y, w, d, front) {
 /** One brick town house with a rounded bay, tall windows and a slate roof. Its front faces east, at x. */
 function house(k, x, y, w, h, bay) {
   const d = 3, sides = row(2, 0.15, w - 0.15, 0.42, 0.55, 1.15).concat(row(2, 0.15, w - 0.15, 0.42, 1.55, 2.2), h > 3 ? row(2, 0.15, w - 0.15, 0.42, 2.55, 3.05) : []);
-  k.wall([x, y], [x, y + w], 0, h, { tint: T.brick, holes: bay ? [] : sides });
-  k.wall([x, y + w], [x - d, y + w], 0, h, { tint: T.brick }); k.wall([x - d, y + w], [x - d, y], 0, h, { tint: T.brick, holes: sides }); k.wall([x - d, y], [x, y], 0, h, { tint: T.brick });
+  k.wall([x, y], [x, y + w], 0, h, { tint: T.brick, thick: 0.18, trim: T.stone, holes: bay ? [] : sides }); k.put(new THREE.BoxGeometry(0.1, w, 0.34), new THREE.Matrix4().makeTranslation(x + 0.06, y + w / 2, 0.17), T.stone);
+  k.teeth([x + 0.08, y], [x + 0.08, y + w], h - 0.1, 0.1, T.stone);
+  k.wall([x, y + w], [x - d, y + w], 0, h, { tint: T.brick }); k.wall([x - d, y + w], [x - d, y], 0, h, { tint: T.brick, trim: T.stone, holes: sides }); k.wall([x - d, y], [x, y], 0, h, { tint: T.brick });
   if (bay) {
     const c = y + w / 2, r = w * 0.36, p = i => [x + 0.02 + Math.cos(-Math.PI / 2 + i * Math.PI / 5) * r * 0.75, c + Math.sin(-Math.PI / 2 + i * Math.PI / 5) * r];
-    for (let i = 0; i < 5; i++) { const a = p(i), b = p(i + 1), l = Math.hypot(a[0] - b[0], a[1] - b[1]); k.wall(a, b, 0, h - 0.25, { tint: T.brick, thick: 0.06, holes: [[0.5, 1.15], [1.5, 2.2], ...(h > 3 ? [[2.5, 3.0]] : [])].map(([z0, z1]) => ({ s: l / 2, w: l * 0.6, z0, z1 })) }); }
+    for (let i = 0; i < 5; i++) { const a = p(i), b = p(i + 1), l = Math.hypot(a[0] - b[0], a[1] - b[1]); k.wall(a, b, 0, h - 0.25, { tint: T.brick, thick: 0.12, trim: T.stone, holes: [[0.5, 1.15], [1.5, 2.2], ...(h > 3 ? [[2.5, 3.0]] : [])].map(([z0, z1]) => ({ s: l / 2, w: l * 0.6, z0, z1 })) }); }
     k.slab([0, 1, 2, 3, 4, 5].map(p), h - 0.25, 0.06, T.stone);
   }
   k.put(new THREE.BoxGeometry(0.18, w + 0.04, 0.12), new THREE.Matrix4().makeTranslation(x + 0.05, y + w / 2, h), T.stone);
   k.faces([[[x, y, h], [x, y + w, h], [x - 0.35, y + w, h + 0.6], [x - 0.35, y, h + 0.6]], [[x - 0.35, y, h + 0.6], [x - 0.35, y + w, h + 0.6], [x - d + 0.35, y + w, h + 0.6], [x - d + 0.35, y, h + 0.6]], [[x - d, y + w, h], [x - d, y, h], [x - d + 0.35, y, h + 0.6], [x - d + 0.35, y + w, h + 0.6]], [[x - d, y, h], [x, y, h], [x - 0.35, y, h + 0.6], [x - d + 0.35, y, h + 0.6]], [[x, y + w, h], [x - d, y + w, h], [x - d + 0.35, y + w, h + 0.6], [x - 0.35, y + w, h + 0.6]]], T.dark);
-  k.put(new THREE.BoxGeometry(0.3, 0.55, 0.7), new THREE.Matrix4().makeTranslation(x - d / 2, y + w, h + 0.75), T.brick);
+  k.put(new THREE.BoxGeometry(0.3, 0.55, 0.7), new THREE.Matrix4().makeTranslation(x - d / 2, y + w, h + 0.75), T.brick); k.put(new THREE.BoxGeometry(0.36, 0.61, 0.06), new THREE.Matrix4().makeTranslation(x - d / 2, y + w, h + 1.1), T.stone);
+  for (const p of [-0.16, 0, 0.16]) k.put(new THREE.CylinderGeometry(0.045, 0.055, 0.16, 9), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x - d / 2, y + w + p, h + 1.2), T.roof);
+  if (h > 3) for (const p of bay ? [0.3] : [0.27, 0.73]) { const wy = y + w * (bay ? 0.5 : p); k.put(new THREE.BoxGeometry(0.34, 0.42, 0.4), new THREE.Matrix4().makeTranslation(x - 0.2, wy, h + 0.28), T.stone); k.put(new THREE.PlaneGeometry(0.3, 0.3), new THREE.Matrix4().makeRotationY(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).setPosition(x - 0.02, wy, h + 0.28), null, { into: k.glass, map: (a, b) => b, pane: [wy - 0.15, h + 0.13, 0.3, 0.3] }); k.put(new THREE.BoxGeometry(0.4, 0.5, 0.05), new THREE.Matrix4().makeTranslation(x - 0.18, wy, h + 0.5), T.dark); } // dormers
 }
 function terrace(x, y) {
   const k = new Kit(4.4);
@@ -145,8 +157,12 @@ function terrace(x, y) {
 /** A clock tower by the harbour, stepped, with a steep pointed top. */
 function clock(x, y) {
   const k = new Kit(7.6), W = row(3, 0.2, 1.8, 0.26, 0.5, 1.3), up = [[0.5, 1.2], [1.6, 2.3], [2.7, 3.4], [3.8, 4.4]].flatMap(([a, b]) => row(3, 0.15, 1.35, 0.22, a + 1.5, b + 1.5));
-  k.room(x - 1, y - 1, x + 1, y + 1, 0, 1.7, { tint: T.stone, sides: [W, W, W, W] }); k.slab(square(x, y, 1.08), 1.7, 0.08, T.white);
-  k.room(x - 0.75, y - 0.75, x + 0.75, y + 0.75, 1.78, 6.0, { tint: T.stone, line: false, sides: [up, up, up, up] });
+  k.room(x - 1, y - 1, x + 1, y + 1, 0, 1.7, { tint: T.stone, thick: 0.18, trim: T.stone, sides: [W, W, W, W] }); k.slab(square(x, y, 1.08), 1.7, 0.08, T.white);
+  k.room(x - 0.75, y - 0.75, x + 0.75, y + 0.75, 1.78, 6.0, { tint: T.stone, thick: 0.16, trim: T.stone, line: false, sides: [up, up, up, up] });
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.put(new THREE.BoxGeometry(0.2, 0.2, 4.2), new THREE.Matrix4().makeTranslation(x + a * 0.74, y + b * 0.74, 3.88), T.stone);
+  for (const z of [1.86, 5.62, 6.02]) k.put(new THREE.BoxGeometry(1.76, 1.76, 0.07), new THREE.Matrix4().makeTranslation(x, y, z), T.stone);
+  for (const s of [-1, 1]) { k.teeth([x - 0.82, y + s * 0.82], [x + 0.82, y + s * 0.82], 6.48, 0.1, T.stone); k.teeth([x + s * 0.82, y - 0.82], [x + s * 0.82, y + 0.82], 6.48, 0.1, T.stone); }
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = new THREE.Matrix4().makeRotationZ(Math.atan2(dy, dx)), on = (g, t, side, z, spin = 0) => k.put(g, new THREE.Matrix4().makeTranslation(x, y, 6.25).multiply(q).multiply(new THREE.Matrix4().makeTranslation(0.85, side, z)).multiply(new THREE.Matrix4().makeRotationX(spin)), t); on(new THREE.BoxGeometry(0.012, 0.03, 0.25), T.metal, 0.04, 0.1, -0.4); on(new THREE.BoxGeometry(0.012, 0.035, 0.17), T.metal, -0.05, 0.05, 1.0); on(new THREE.TorusGeometry(0.34, 0.03, 6, 32).rotateY(Math.PI / 2), T.steel, 0, 0); for (let i = 0; i < 12; i++) on(new THREE.BoxGeometry(0.012, 0.018, 0.05).translate(0, 0, 0.28), T.metal, 0, 0, i * Math.PI / 6); }
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.put(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 32), new THREE.Matrix4().makeRotationZ(dx ? Math.PI / 2 : 0).setPosition(x + dx * 0.81, y + dy * 0.81, 6.25), T.white);
   k.room(x - 0.75, y - 0.75, x + 0.75, y + 0.75, 6.0, 6.55, { tint: T.stone, line: false }); k.slab(square(x, y, 0.86), 6.55, 0.09, T.white);
   k.hip(x, y, 1.08, 6.64, 1.5, T.copper);
@@ -181,16 +197,20 @@ export const trees = {
   palm: [[-68.6, -13.4, 3.3], [-64.6, -13.4, 3.0], [-50.4, -13.2, 3.2], [-49.4, -8.4, 3.5], [-72.4, -11.8, 3.1], [-70.2, -8.2, 3.6], [-47.8, -7.2, 3.1]],
 };
 /** Hedges: from, to, height and how close. */
-export const beds = [[-67.9, -10.32, -64.3, -10.32, 0.3, 0.14], [-58.1, -18.3, -55.5, -18.3, 0.32, 0.15], [-51.3, -18.3, -48.7, -18.3, 0.32, 0.15]];
+export const beds = [[-67.9, -10.32, -64.3, -10.32, 0.3, 0.14], [-58.1, -18.3, -55.5, -18.3, 0.32, 0.15], [-51.3, -18.3, -48.7, -18.3, 0.32, 0.15], [-64.2, -7.1, -53.1, -7.1, 0.42, 0.22],
+  [53, 21.4, 63, 21.4, 0.45, 0.24], [-63.85, -43.3, -63.85, -33.4, 0.5, 0.24], [-62.9, -43.2, -60.5, -43.2, 0.4, 0.2], [-57.1, -43.2, -53.1, -43.2, 0.4, 0.2], [-62.9, -33.6, -53.1, -33.6, 0.4, 0.2]];
 
 /** What is laid on the ground at each place: the square it is drawn on, then lawns, paving and beds, later ones on top. */
 const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+const soft = 1.7, edge = []; // the walk along Boston's quay: pieces of the shore that belong together
+outline.forEach((p, i) => { if (p[0] < 74 || p[1] < 9 || p[1] > 33) return; if (edge.length && edge.at(-1).last === i - 1) { edge.at(-1).push(p); edge.at(-1).last = i; } else edge.push(Object.assign([p], { last: i })); });
 export const grounds = [
-  { at: [-60, -13], half: 18, lay: [['lawn', box(-74, -25, -43, -5)], ['paving', box(-69, -12.0, -48, -5.4)], ['lawn', box(-68.6, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['paving', box(-72, -13.1, -46, -12.5)],
-    ['paving', [[-72, -17.4], [-46, -17.4]], 0.62], ...[-68, -60.5, -53.4].map(x => ['paving', [[x, -12.6], [x, -17.4]], 0.46]), ['paving', [[-68, -12.9], [-53.4, -17.4]], 0.4], ['paving', [[-68, -17.4], [-53.4, -12.9]], 0.4], ['paving', box(-55.2, -18.3, -51.6, -17)], ['bed', box(-58.2, -18.6, -55.4, -18)], ['bed', box(-51.4, -18.6, -48.6, -18)] ] },
-  { at: [58.5, 15.5], half: 14, lay: [['paving', box(52, 13.9, 64.6, 21.6)]] },
-  { at: [-57.5, -38.5], half: 15, lay: [['paving', box(-64.5, -44.6, -50.9, -32.2)]] },
-  { at: [73, 21], half: 15, lay: [['paving', box(72.8, 14.6, 76.2, 28.4)]] },
+  { at: [-60, -13], half: 18, lay: [['lawn', box(-73, -25, -43.5, -4), 0, soft], ['paving', box(-68.6, -10.6, -48.6, -5.6)], ['lawn', box(-68.2, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['bed', box(-64.4, -7.3, -52.9, -6.9)], ['paving', box(-72, -13.0, -46, -12.5)], ['paving', box(-73.6, -12.4, -70.9, -10.1)],
+    ['walk', [[-72, -17.4], [-46, -17.4]], 0.62], ...[-68, -53.4].map(x => ['paving', [[x, -12.6], [x, -17.4]], 0.42]), ['walk', [[-60.5, -12.6], [-60.5, -17.4]], 0.7], ['paving', [[-68, -12.9], [-53.4, -17.4]], 0.34], ['paving', [[-68, -17.4], [-53.4, -12.9]], 0.34], ['walk', Array.from({ length: 24 }, (_, i) => [-60.7 + 0.75 * Math.cos(i * Math.PI / 12), -15.15 + 0.75 * Math.sin(i * Math.PI / 12)])],
+    ['paving', box(-55.2, -18.3, -51.6, -17)], ['bed', box(-58.2, -18.6, -55.4, -18)], ['bed', box(-51.4, -18.6, -48.6, -18)]] },
+  { at: [58.5, 15.5], half: 14, lay: [['lawn', box(49, 6, 69, 26), 0, soft], ['paving', box(52.6, 13.8, 66.6, 21.9)], ['paving', box(52.4, 12.02, 64.4, 12.4)], ['bed', box(52.9, 21.1, 63.2, 21.7)]] },
+  { at: [-57.5, -38.5], half: 15, lay: [['lawn', box(-66.5, -47.5, -51.8, -30), 0, soft], ['paving', box(-64.3, -43.6, -51, -33)], ['walk', [[-58.8, -47.6], [-58.8, -43]], 1.3], ['bed', box(-64.2, -43.5, -63.5, -33.2)], ['bed', box(-63, -43.5, -60.4, -42.95)], ['bed', box(-57.2, -43.5, -53, -42.95)], ['bed', box(-63, -33.9, -53, -33.3)], ['lawn', box(-50.6, -46, -47.5, -31), 0, soft]] },
+  { at: [73, 21], half: 15, lay: [['lawn', box(63, 9.5, 80, 32), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27, 71.2, 30.2)], ['paving', box(73.55, 23.7, 74.95, 28.6)], ...edge.map(l => ['walk', l, 2.1])] },
 ];
 
 /** Loose things to push, beside the stops: half sizes in metres, mass in kilograms. */

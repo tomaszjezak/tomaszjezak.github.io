@@ -8,7 +8,7 @@ const of = (name, c = [1, 1, 1], base = [0.5, 0.45, 0.4]) => ({ k: layer(name), 
 /** Finishes: the photographed surface, a tint on it. */
 export const TINT = {
   white: of('plaster', [1.02, 1.0, 0.97]), stone: of('stone', [1.05, 1.05, 1.06]), sand: of('brick'), brick: of('redbrick'), roof: of('tile'), concrete: of('concrete', [1.12, 1.1, 1.06]),
-  dark: of('slate'), copper: of('plaster', [0.42, 0.66, 0.56]), wood: of('planks'), leaf: of('scrub', [0.55, 0.8, 0.5]), metal: of('plaster', [0.2, 0.21, 0.22]),
+  dark: of('slate'), copper: of('plaster', [0.42, 0.66, 0.56]), wood: of('planks'), leaf: of('scrub', [0.55, 0.8, 0.5]), metal: of('plaster', [0.16, 0.165, 0.17]), steel: of('plaster', [0.62, 0.65, 0.68]), yellow: of('plaster', [1.0, 0.62, 0.05]), navy: of('plaster', [0.05, 0.10, 0.22]), door: of('planks', [0.35, 0.16, 0.12]),
 };
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 /** Directions along a face: sideways and up its slope. The shaders do the same. */
@@ -163,7 +163,7 @@ export function lay(kits, size) {
 }
 
 const GONE = { skin: 'if (missing(vBuilt, done)) discard;', glass: 'if (done < 0.7 + 0.25 * vBuilt.z) discard;', steel: 'if (done <= 0.0 || done >= 1.0) discard;' };
-const HEAD = { skin: ['attribute vec3 tint, surf; attribute vec2 spot; varying vec3 vTint, vSurf, vFace; varying vec2 vSpot;', 'vTint = tint; vSurf = surf; vSpot = spot; vFace = normal;', 'varying vec3 vTint, vSurf, vFace; varying vec2 vSpot; uniform sampler2D corners;'], glass: ['attribute vec4 pane; varying vec4 vPane; varying vec3 vFace, vPlace;', 'vPane = pane; vFace = normal; vPlace = position;', 'varying vec4 vPane; varying vec3 vFace, vPlace;'], steel: ['', GROW, ''] };
+const HEAD = { skin: ['attribute vec3 tint, surf; attribute vec2 spot; varying vec3 vTint, vSurf, vFace, vPlace; varying vec2 vSpot;', 'vPlace = position; vTint = tint; vSurf = surf; vSpot = spot; vFace = normal;', 'varying vec3 vTint, vSurf, vFace, vPlace; varying vec2 vSpot; uniform sampler2D corners;'], glass: ['attribute vec4 pane; varying vec4 vPane; varying vec3 vFace, vPlace;', 'vPane = pane; vFace = normal; vPlace = position;', 'varying vec4 vPane; varying vec3 vFace, vPlace;'], steel: ['', GROW, ''] };
 /** The shadow of a building that is half done has the same gaps. */
 function veil(material, done, kind) {
   material.customProgramCacheKey = () => `veil${kind}`;
@@ -177,7 +177,7 @@ function veil(material, done, kind) {
 /** Paper, tape and compound of gypsum board, then the finish from the top down. */
 const SKIN = `
   vec3 face = normalize(vFace) * faceDirection, U = abs(face.z) > 0.985 ? vec3(1, 0, 0) : normalize(cross(vec3(0, 0, 1), face)), V = cross(face, U);
-  int k = int(vSurf.z + 0.5); vec3 bump = relief(k, vSurf.xy); float rough = bump.z, open = mix(1.0, texture2D(corners, vSpot).r, smoothstep(0.55, 1.0, done));
+  int k = int(vSurf.z + 0.5); vec3 bump = relief(k, vSurf.xy); float rough = bump.z, open = mix(1.0, 0.2 + 0.8 * texture2D(corners, vSpot).r, smoothstep(0.55, 1.0, done));
   { vec2 size = vec2(${CELL.join(', ')}), c = fract(vBuilt.xy / size), m = min(c, 1.0 - c) * size;
     float joint = min(m.x, m.y), wide = max(fwidth(vBuilt.x), fwidth(vBuilt.y)), n = noise(vBuilt.xy * 14.0), late = 0.74 + 0.22 * (1.0 - vBuilt.z);
     vec3 paper = vec3(0.56, 0.53, 0.475) * (0.95 + 0.1 * noise(vBuilt.xy * vec2(9.0, 40.0)));
@@ -196,7 +196,7 @@ const PANE = `
     float h = hash(id + floor(dot(face.xy, vec2(3.0, 7.0)))), deep = 1.0 - 0.75 * hit.z / room.z; vec3 wall = near == t.z ? vec3(0.32, 0.29, 0.25) : near == t.y ? (d.y > 0.0 ? vec3(0.6, 0.58, 0.54) : vec3(0.16, 0.12, 0.09)) : vec3(0.42, 0.39, 0.34);
     if (h > 0.72) { wall = vec3(0.62, 0.58, 0.5); deep = 0.8 * step(o.y / room.y, 1.0) * smoothstep(0.35 + 0.4 * h, 0.36 + 0.4 * h, o.y / room.y) + 0.25; } // a blind half drawn
     float lamp = step(0.42, fract(h * 7.13)); inside = wall * deep * mix(vec3(0.16), vec3(2.6, 1.55, 0.72) * lamp * (0.45 + 0.75 * fract(h * 31.7)) + 0.015, night);
-    if (vPane.z > 0.0) { vec2 px = fwidth(vPane.xy), n = max(vec2(1.0), floor(vPane.zw / vec2(0.21, 0.27) + 0.5)), g = vPane.zw / n, e = abs(fract(vPane.xy / g + 0.5) - 0.5) * g, w = vec2(0.009);
+    inside *= step(0.001, vPane.z); if (vPane.z > 0.0) { vec2 px = fwidth(vPane.xy), n = max(vec2(1.0), floor(vPane.zw / vec2(0.27, 0.36) + 0.5)), g = vPane.zw / n, e = abs(fract(vPane.xy / g + 0.5) - 0.5) * g, w = vec2(0.009);
       vec2 l = 1.0 - smoothstep(w, w + px, e); vec2 b = min(vPane.xy, vPane.zw - vPane.xy); bar = max(max(l.x, l.y), 1.0 - smoothstep(0.02, 0.02 + px.x, min(b.x, b.y))); } }
   diffuseColor.rgb = mix(vec3(0.01), vec3(0.055, 0.05, 0.045), bar);`;
 
@@ -206,11 +206,12 @@ function patch(material, done, kind, corners) {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 built; varying vec3 vBuilt; uniform float done; ${head}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvBuilt = built; ${main}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBuilt; uniform float done; ${frag} ${STAGES} ${NOISE} ${MATTER} ${LEAN}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${GONE[kind]}`);
     if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity ); float faceDirection = gl_FrontFacing ? 1.0 : -1.0;').replace('#include <color_fragment>', SKIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rough, 0.25, 1.0);')
-      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(lean(face, U, V, bump.xy, k < 2 ? 0.55 : 0.85), 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '').replace('#include <aomap_fragment>', CORNERS);
+      .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(lean(face, U, V, bump.xy, k < 2 ? 0.55 : 0.85), 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '').replace('#include <aomap_fragment>', CORNERS)
+      .replace('#include <emissivemap_fragment>', '{ vec3 lamps = step(vec3(53.68, 14.4, -0.1), vPlace) * step(vPlace, vec3(63.24, 20.68, 3.5)); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.40, 0.30, 0.19) * night * lamps.x * lamps.y * lamps.z * open * (0.4 + 0.6 * smoothstep(3.6, 0.0, vPlace.z)); }'); // the open hall is lit at night
     if (kind === 'glass') s.fragmentShader = s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity ); float faceDirection = gl_FrontFacing ? 1.0 : -1.0;').replace('#include <color_fragment>', PANE).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.6, bar);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(face, 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '')
-      .replace('#include <aomap_fragment>', `{ vec3 w = normalize(face + U * (hash(floor(vPlace.xy * 1.7) + floor(vPlace.z * 1.8)) - 0.5) * 0.09 + V * 0.03), r = reflect(look, w); r.z = abs(r.z) * 0.8 + 0.06; float f = 0.14 + 0.86 * pow(1.0 - max(0.0, dot(-look, w)), 5.0);
-        reflectedLight.indirectSpecular = mix(textureLod(envMap, envMapRotation * normalize(r), 1.0).rgb * envMapIntensity * f, reflectedLight.indirectSpecular, bar); totalEmissiveRadiance += inside * (1.0 - bar) * (1.0 - f); }`);
+      .replace('#include <aomap_fragment>', `{ vec3 w = normalize(face + U * (hash(floor(vPlace.xy * 1.7) + floor(vPlace.z * 1.8)) - 0.5) * 0.09 + V * 0.03), r = reflect(look, w); r.z = abs(r.z) * 0.8 + 0.06; float f = mix(0.34, 0.16, night) + 0.66 * pow(1.0 - max(0.0, dot(-look, w)), 5.0);
+        reflectedLight.indirectSpecular = mix(textureLod(envMap, envMapRotation * normalize(r), 0.6).rgb * envMapIntensity * f, reflectedLight.indirectSpecular, bar); totalEmissiveRadiance += inside * (1.0 - bar) * (1.0 - f); }`);
   }, { done, corners });
 }
 
