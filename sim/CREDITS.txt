@@ -11,7 +11,7 @@ recoloured and packed with the scripts in sim/tools:
   Wood Textured Concrete, Concrete Wall 007, Asphalt 04, Withered Grass, Coast Sand 01, Rock Face 03, Rectangular Paving,
   Weathered Planks, Aerial Grass Rock.
 - Poly Haven, sky: Kloofendal 48d Partly Cloudy (Pure Sky).
-- Poly Haven, models, photographed from many sides: Tree Small 02, Island Tree 01, Jacaranda Tree, Searsia Lucida.
+- Poly Haven, models, photographed from many sides: Tree Small 02, Island Tree 01, Searsia Lucida.
 - ambientCG (ambientcg.com): Grass 004.
 
 The map of North America behind the opening, made by sim/tools/america.py from pictures and lines in the public domain:

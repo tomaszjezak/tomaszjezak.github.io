@@ -8,14 +8,15 @@ export function createPilot(sim, drywall, work) {
   const { lead } = sim, { ahead } = robot.stand;
   // At a stop the arm stands level with the middle of the wall, so the robot itself is a little behind.
   const marks = stops.map(({ s, at }, i) => {
-    const panel = drywall.panels.find(p => p.stop === i), h = road.point(s).heading, middle = panel.sections[Math.floor(panel.sections.length / 2)];
+    const panel = drywall.panels.find(p => p.stop === i); if (!panel) return { s }; // it only drives in here
+    const h = road.point(s).heading, middle = panel.sections[Math.floor(panel.sections.length / 2)];
     return { s: s + (middle.x - at[0]) * Math.cos(h) + (middle.y - at[1]) * Math.sin(h) - ahead, panel, i: Math.floor(panel.sections.length / 2) };
   });
   let s = marks[0].s, v = 0, goal = s, errand = null, held = 0;
   const near = () => marks.reduce((b, m, i) => Math.abs(m.s - s) < Math.abs(marks[b].s - s) ? i : b, 0);
 
   const pilot = {
-    marks, hold: false, // while one looks at the whole map nothing begins and nothing is finished
+    marks, wait: false, hold: false, // while one looks at the whole map nothing begins and nothing is finished
     /** Straight to a few metres before a stop, for somebody who comes from the map. */
     land(i) { s = clamp(marks[i].s - (i ? 7 : 2.5), 1, road.length - 1); v = 0; goal = marks[i].s; errand = null; work.stop(); const p = road.point(s); sim.place(p.x, p.y, p.heading, true); },
     get s() { return s; }, get speed() { return v; }, get stop() { return near(); },
@@ -40,6 +41,7 @@ export function createPilot(sim, drywall, work) {
         const d = goal - s, l = Math.abs(d), most = clamp(Math.abs(d) / 1.6, 34, 120);
         want = Math.sign(d) * (l < 0.01 ? 0 : l < 7 ? Math.min(6.5, Math.sqrt(5 * l)) : Math.min(most, 6.5 + (l - 7) * 1.7));
       }
+      if (pilot.wait) want = clamp(want, -7, 7); // until the map lies over it
       const pull = Math.abs(want) > Math.abs(v) ? 3.2 + Math.abs(v) * 2.2 : 6 + Math.abs(v) * 3.4;
       v += clamp(want - v, -pull * dt, pull * dt);
       if (!keys && Math.abs(goal - s) < Math.abs(v) * dt) { s = goal; v = 0; } else s = clamp(s + v * dt, 1, road.length - 1);
@@ -48,7 +50,7 @@ export function createPilot(sim, drywall, work) {
 
       if (!pilot.hold) marks.forEach((m, i) => {
         const d = Math.abs(m.s - s), { panel } = m;
-        if (panel.done || panel.self) return;
+        if (!panel || panel.done || panel.self) return;
         const here = !keys && Math.abs(goal - m.s) < 0.6;
         if (here && d < 0.05 && Math.abs(v) < 0.1) { if (work.panel !== panel && errand === null) work.begin(panel, m.i); }
         else if (!here && d < 9 || work.panel === panel && d > 0.35) { if (work.panel === panel) work.stop(); drywall.finish(panel); } // driven past: it finishes by itself

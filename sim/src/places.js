@@ -147,58 +147,12 @@ function hall(x, y, w, d, front) {
   return k;
 }
 
-/** One brick town house with a rounded bay, tall windows and a slate roof. Its front faces east, at x. */
-function house(k, x, y, w, h, bay) {
-  const d = 3, sides = row(2, 0.15, w - 0.15, 0.42, 0.55, 1.15).concat(row(2, 0.15, w - 0.15, 0.42, 1.55, 2.2), h > 3 ? row(2, 0.15, w - 0.15, 0.42, 2.55, 3.05) : []);
-  k.wall([x, y], [x, y + w], 0, h, { tint: T.brick, thick: 0.18, trim: T.stone, holes: bay ? [] : sides }); k.put(new THREE.BoxGeometry(0.1, w, 0.34), new THREE.Matrix4().makeTranslation(x + 0.06, y + w / 2, 0.17), T.stone);
-  k.teeth([x + 0.08, y], [x + 0.08, y + w], h - 0.1, 0.1, T.stone);
-  k.wall([x, y + w], [x - d, y + w], 0, h, { tint: T.brick }); k.wall([x - d, y + w], [x - d, y], 0, h, { tint: T.brick, trim: T.stone, holes: sides }); k.wall([x - d, y], [x, y], 0, h, { tint: T.brick });
-  if (bay) {
-    const c = y + w / 2, r = w * 0.36, p = i => [x + 0.02 + Math.cos(-Math.PI / 2 + i * Math.PI / 5) * r * 0.75, c + Math.sin(-Math.PI / 2 + i * Math.PI / 5) * r];
-    for (let i = 0; i < 5; i++) { const a = p(i), b = p(i + 1), l = Math.hypot(a[0] - b[0], a[1] - b[1]); k.wall(a, b, 0, h - 0.25, { tint: T.brick, thick: 0.12, trim: T.stone, holes: [[0.5, 1.15], [1.5, 2.2], ...(h > 3 ? [[2.5, 3.0]] : [])].map(([z0, z1]) => ({ s: l / 2, w: l * 0.6, z0, z1 })) }); }
-    k.slab([0, 1, 2, 3, 4, 5].map(p), h - 0.25, 0.06, T.stone);
-  }
-  k.put(new THREE.BoxGeometry(0.18, w + 0.04, 0.12), new THREE.Matrix4().makeTranslation(x + 0.05, y + w / 2, h), T.stone);
-  k.faces([[[x, y, h], [x, y + w, h], [x - 0.35, y + w, h + 0.6], [x - 0.35, y, h + 0.6]], [[x - 0.35, y, h + 0.6], [x - 0.35, y + w, h + 0.6], [x - d + 0.35, y + w, h + 0.6], [x - d + 0.35, y, h + 0.6]], [[x - d, y + w, h], [x - d, y, h], [x - d + 0.35, y, h + 0.6], [x - d + 0.35, y + w, h + 0.6]], [[x - d, y, h], [x, y, h], [x - 0.35, y, h + 0.6], [x - d + 0.35, y, h + 0.6]], [[x, y + w, h], [x - d, y + w, h], [x - d + 0.35, y + w, h + 0.6], [x - 0.35, y + w, h + 0.6]]], T.dark);
-  k.put(new THREE.BoxGeometry(0.3, 0.55, 0.7), new THREE.Matrix4().makeTranslation(x - d / 2, y + w, h + 0.75), T.brick); k.put(new THREE.BoxGeometry(0.36, 0.61, 0.06), new THREE.Matrix4().makeTranslation(x - d / 2, y + w, h + 1.1), T.stone);
-  for (const p of [-0.16, 0, 0.16]) k.put(new THREE.CylinderGeometry(0.045, 0.055, 0.16, 9), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x - d / 2, y + w + p, h + 1.2), T.roof);
-  if (h > 3) for (const p of bay ? [0.3] : [0.27, 0.73]) { const wy = y + w * (bay ? 0.5 : p); k.put(new THREE.BoxGeometry(0.34, 0.42, 0.4), new THREE.Matrix4().makeTranslation(x - 0.2, wy, h + 0.28), T.stone); k.put(new THREE.PlaneGeometry(0.3, 0.3), new THREE.Matrix4().makeRotationY(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 2)).setPosition(x - 0.02, wy, h + 0.28), null, { into: k.glass, map: (a, b) => b, pane: [wy - 0.15, h + 0.13, 0.3, 0.3] }); k.put(new THREE.BoxGeometry(0.4, 0.5, 0.05), new THREE.Matrix4().makeTranslation(x - 0.18, wy, h + 0.5), T.dark); } // dormers
-}
-function terrace(x, y) {
-  const k = new Kit(4.4);
-  house(k, x, y - 4.2, 2, 3.3, true); house(k, x, y - 2.2, 2, 3.0, false);
-  house(k, x, y + 1.9, 2, 3.3, true); house(k, x, y + 3.9, 2, 3.0, true); house(k, x, y + 5.9, 2, 3.4, false);
-  // The house in the middle: its front is the robot's work.
-  const d = 3; k.wall([x, y + 1.85], [x - d, y + 1.85], 0, 2.44, { tint: T.brick }); k.wall([x - d, y + 1.85], [x - d, y - 0.15], 0, 2.44, { tint: T.brick }); k.wall([x - d, y - 0.15], [x, y - 0.15], 0, 2.44, { tint: T.brick });
-  k.slab([[x + 0.12, y - 0.2], [x + 0.12, y + 1.9], [x - d, y + 1.9], [x - d, y - 0.2]], 2.44, 0.1, T.stone);
-  k.teeth([x + 0.1, y - 0.2], [x + 0.1, y + 1.9], 2.36, 0.1, T.stone); k.put(new THREE.BoxGeometry(0.12, 2.04, 0.24), new THREE.Matrix4().makeTranslation(x + 0.04, y + 0.85, 2.64), T.brick); k.put(new THREE.BoxGeometry(0.18, 2.1, 0.05), new THREE.Matrix4().makeTranslation(x + 0.04, y + 0.85, 2.78), T.stone);
-  // Door and windows in the front the robot built.
-  { const { box, pane, frame } = fittings(k, (s, o, z) => [x + 0.0585 + o, y + s, z], true); for (const [s, z, w, h] of [[1.32, 0.62, 0.44, 0.66], [0.38, 1.56, 0.4, 0.6], [1.32, 1.56, 0.4, 0.6]]) { pane(s, z, w, h); frame(s, z, w, h, 0.06, 0.05, T.stone); }
-    frame(0.38, 0.12, 0.42, 0.9, 0.07, 0.07, T.stone, false); box(0.38, 0.012, 0.5, 0.42, 0.024, 0.76, T.door); pane(0.38, 0.88, 0.42, 0.14); for (const [e, z] of [[-1, 0.33], [1, 0.33], [-1, 0.66], [1, 0.66]]) box(0.38 + e * 0.095, 0.028, z, 0.13, 0.012, 0.24, T.door); box(0.38, 0.1, 0.05, 0.62, 0.2, 0.1, T.stone); box(0.38, 0.05, 0.09, 0.5, 0.1, 0.06, T.stone); box(0.85, 0.012, 0.13, 2.02, 0.024, 0.26, T.stone); }
-  return k;
-}
-/** A clock tower by the harbour, stepped, with a steep pointed top. */
-function clock(x, y) {
-  const k = new Kit(7.6, 1), W = row(3, 0.2, 1.8, 0.26, 0.5, 1.3), up = [[0.5, 1.2], [1.6, 2.3], [2.7, 3.4], [3.8, 4.4]].flatMap(([a, b]) => row(3, 0.15, 1.35, 0.22, a + 1.5, b + 1.5));
-  k.room(x - 1, y - 1, x + 1, y + 1, 0, 1.7, { tint: T.stone, thick: 0.18, trim: T.stone, sides: [W, W, W, W] }); k.slab(square(x, y, 1.08), 1.7, 0.08, T.white);
-  k.room(x - 0.75, y - 0.75, x + 0.75, y + 0.75, 1.78, 6.0, { tint: T.stone, thick: 0.16, trim: T.stone, line: false, sides: [up, up, up, up] });
-  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.put(new THREE.BoxGeometry(0.2, 0.2, 4.2), new THREE.Matrix4().makeTranslation(x + a * 0.74, y + b * 0.74, 3.88), T.stone);
-  for (const z of [1.86, 5.62, 6.02]) k.put(new THREE.BoxGeometry(1.76, 1.76, 0.07), new THREE.Matrix4().makeTranslation(x, y, z), T.stone);
-  for (const s of [-1, 1]) { k.teeth([x - 0.82, y + s * 0.82], [x + 0.82, y + s * 0.82], 6.48, 0.1, T.stone); k.teeth([x + s * 0.82, y - 0.82], [x + s * 0.82, y + 0.82], 6.48, 0.1, T.stone); }
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = new THREE.Matrix4().makeRotationZ(Math.atan2(dy, dx)), on = (g, t, side, z, spin = 0) => k.put(g, new THREE.Matrix4().makeTranslation(x, y, 6.25).multiply(q).multiply(new THREE.Matrix4().makeTranslation(0.85, side, z)).multiply(new THREE.Matrix4().makeRotationX(spin)), t); on(new THREE.BoxGeometry(0.012, 0.03, 0.25), T.metal, 0.04, 0.1, -0.4); on(new THREE.BoxGeometry(0.012, 0.035, 0.17), T.metal, -0.05, 0.05, 1.0); on(new THREE.TorusGeometry(0.34, 0.03, 6, 32).rotateY(Math.PI / 2), T.steel, 0, 0); for (let i = 0; i < 12; i++) on(new THREE.BoxGeometry(0.012, 0.018, 0.05).translate(0, 0, 0.28), T.metal, 0, 0, i * Math.PI / 6); }
-  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k.put(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 32), new THREE.Matrix4().makeRotationZ(dx ? Math.PI / 2 : 0).setPosition(x + dx * 0.81, y + dy * 0.81, 6.25), T.white);
-  k.room(x - 0.75, y - 0.75, x + 0.75, y + 0.75, 6.0, 6.55, { tint: T.stone, line: false }); k.slab(square(x, y, 0.86), 6.55, 0.09, T.white);
-  k.hip(x, y, 1.08, 6.64, 1.5, T.copper);
-  return k;
-}
-
 const HALF = 4.3;
 /** Everything that gets built, by stop. */
 export const buildings = [
   { stop: 3, kit: () => royce(-60.5, -10.0) }, { stop: 3, kit: () => powell(-53.4, -18.2), wait: 0.16, aside: true },
   { stop: 2, kit: () => hall(53.7, 14.5, 9.6, 6.2) },
   { stop: 1, kit: () => geisel(-54.5 - HALF, -38.4, HALF) },
-  { stop: 0, kit: () => terrace(72.98, 19.4) }, { stop: 0, kit: () => clock(69.6, 28.6), wait: 0.1 },
   ...works.map(kit => ({ stop: 2, kit, stands: true })), // round the hall, there before the robot comes
 ];
 
@@ -208,7 +162,6 @@ export const walls = [
   { stop: 3, from: [-53.15, -9.95], to: [-56.85, -9.95], t: 0.09, h: LOW, tint: TINT.sand },
   { stop: 2, from: [63.25, 14.5], to: [59.55, 14.5], t: 0.09, h: 3.66, tint: TINT.white },
   { stop: 1, from: [-53.02, -40.3], to: [-53.02, -36.5], t: 0.09, h: 1.22, tint: TINT.concrete },
-  { stop: 0, from: [72.98, 19.3], to: [72.98, 21.2], t: 0.09, h: LOW, tint: TINT.brick },
 ];
 for (const w of walls) { w.sides = [w.stop > 1 ? 1 : -1]; w.doors = []; w.windows = []; }
 
@@ -217,10 +170,9 @@ export const trees = {
   gum: [[-60.6, -31.4, 3.6], [-62.8, -32.4, 4.1], [-64.2, -34.2, 3.3], [-64.6, -42.8, 3.9], [-63.4, -45.2, 3.4], [-60.6, -45.8, 4.2], [-57.2, -46.4, 3.2], [-57.4, -30.8, 3.8], [-54.6, -31.4, 3.1], [-65.4, -30.6, 4], [-62, -47.6, 3.7], [-54.6, -45.6, 3.5], [-66.4, -38.6, 3.4], [-59, -29.4, 3.3], [-61.4, -28.8, 3.9], [-50.4, -47.4, 3.6]],
   oak: [[-69.6, -15, 2.1], [-63.6, -20.6, 2.3], [-69.4, -20.4, 2.4], [-46.4, -18, 2.2], [-71, -14.6, 2.0], [-62.6, -3.9, 2.3], [-58.4, -4.2, 2.6], [-55.4, -4.4, 2.2], [-66, -4.6, 2.1], [-59.8, -19.6, 1.9], [-46.2, -8.6, 2.0]],
   fig: [[-66.4, -18.6, 1.8], [-70.4, -8.6, 2.2], [-60.6, -3.2, 2.7], [-53.2, -3.6, 2.3], [-50.2, -6.2, 2.1], [-68.4, -5.8, 2.2], [-48.2, -21, 2.2], [-47.6, -14.4, 1.8], [-64.2, -3.6, 2.2]],
-  jacaranda: [],
   // Late autumn in Boston: some still burn, most are bare.
   maple: [[76.4, 25.8, 1.8], [76.2, 13.6, 1.7], [70.8, 12.6, 1.9], [68.2, 11.4, 1.6], [48.6, 11.9, 1.7], [66.9, 13.2, 1.5]],
-  bare: [[63.4, 11.9, 1.9], [46.4, 11.8, 2.0], [44.2, 12.2, 1.8], [78.0, 17.6, 1.7], [77.6, 22.4, 1.9], [69.4, 14.0, 2.0], [41.6, 11.6, 2.1], [52.2, 24.0, 1.8], [66.2, 9.6, 1.7]],
+  bare: [[63.4, 11.9, 1.9], [46.4, 11.8, 2.0], [44.2, 12.2, 1.8], [69.4, 14.0, 2.0], [41.6, 11.6, 2.1], [52.2, 24.0, 1.8], [66.2, 9.6, 1.7]],
   palm: [[-68.6, -13.4, 3.3], [-64.6, -13.4, 3.0], [-50.4, -13.2, 3.2], [-49.4, -8.4, 3.5], [-72.4, -11.8, 3.1], [-70.2, -8.2, 3.6], [-47.8, -7.2, 3.1]],
 };
 /** Hedges: from, to, height and how close. */
@@ -233,8 +185,8 @@ const soft = 2.6, edge = []; // the walk along Boston's quay: pieces of the shor
 outline.forEach((p, i) => { if (p[0] < 74 || p[1] < 9 || p[1] > 33) return; if (edge.length && edge.at(-1).last === i - 1) { edge.at(-1).push(p); edge.at(-1).last = i; } else edge.push(Object.assign([p], { last: i })); });
 export const quay = edge;
 export const grounds = [
-  { at: [73, 21], half: 15, lay: [['lawn', box(63, 11.2, 80, 31), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27, 71.2, 30.2)], ['paving', box(73.55, 23.7, 74.95, 28.6)], ...edge.map(l => ['walk', l, 2.1])] },
-  { at: [-57.5, -38.5], half: 15, lay: [['lawn', box(-65.6, -46.6, -51.8, -30.6), 0, soft], ['paving', box(-64.3, -43.6, -51, -33)], ['walk', [[-58.8, -47.6], [-58.8, -43]], 1.3], ['bed', box(-64.2, -43.5, -63.5, -33.2)], ['bed', box(-63, -43.5, -60.4, -42.95)], ['bed', box(-57.2, -43.5, -53, -42.95)], ['bed', box(-63, -33.9, -53, -33.3)], ['lawn', box(-50.6, -45.4, -48.4, -31.4), 0, soft]] },
+  { at: [73, 21], half: 15, lay: [['lawn', box(63, 11.2, 80, 31), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27.2, 73.6, 30.2)], ['paving', box(67.9, 14.4, 73, 27.4)], ['paving', box(73.55, 19.6, 74.95, 28.6)], ['paving', box(73.55, 14.4, 74.0, 19.7)], ...edge.map(l => ['walk', l, 2.1])] },
+  { at: [-57.5, -38.5], half: 15, lay: [['lawn', box(-65.6, -51, -51.8, -28), 0, soft], ['paving', box(-64.3, -43.6, -51, -33)], ['walk', [[-58.8, -47.6], [-58.8, -43]], 1.3], ['bed', box(-64.2, -43.5, -63.5, -33.2)], ['bed', box(-63, -43.5, -60.4, -42.95)], ['bed', box(-57.2, -43.5, -53, -42.95)], ['bed', box(-63, -33.9, -53, -33.3)], ['lawn', box(-50.6, -51, -45, -26), 0, soft]] },
   { at: [58.5, 15.5], half: 15.5, lay: [['yard', box(49, 5.4, 63.2, 11.5)], ['yard', box(51.6, 11.3, 53.4, 12.9)], ['yard', box(43.2, 15.2, 53.4, 23)], ['paving', box(52.6, 13.8, 66.6, 21.9)], ['yard', box(63.5, 14.2, 66.5, 21.8)], ['paving', box(53.5, 12.02, 64.4, 12.4)], ['yard', box(52.6, 20.9, 66.4, 23)]] },
   { at: [-60, -13], half: 20, lay: [['lawn', box(-72.4, -24.4, -46.8, -4.6), 0, soft], ['paving', box(-68.6, -10.6, -48.6, -5.6)], ['lawn', box(-68.2, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['bed', box(-64.4, -7.3, -52.9, -6.9)], ['paving', box(-72, -13.0, -46, -12.5)], ['paving', box(-73.6, -12.4, -70.9, -10.1)],
     ['walk', [[-72, -17.4], [-46, -17.4]], 0.62], ...[-68, -53.4].map(x => ['paving', [[x, -12.6], [x, -17.4]], 0.42]), ['walk', [[-60.5, -12.6], [-60.5, -17.4]], 0.7], ['paving', [[-68, -12.9], [-53.4, -17.4]], 0.34], ['paving', [[-68, -17.4], [-53.4, -12.9]], 0.34], ['walk', Array.from({ length: 24 }, (_, i) => [-60.7 + 0.75 * Math.cos(i * Math.PI / 12), -15.15 + 0.75 * Math.sin(i * Math.PI / 12)])],
@@ -243,7 +195,7 @@ export const grounds = [
 
 /** Loose things to push, beside the stops: half sizes in metres, mass in kilograms. */
 export const props = [
-  ...[[-58.6, -11.9, 0.2], [-58.1, -12.3, 0.9], [-51.6, -12.1, 0.4], [57.6, 12.4, 0.15], [57.1, 12.1, 0.8], [-50.9, -41.2, 0.5], [-50.6, -35.2, 0.1], [75.2, 22.4, 0.3], [75.1, 16.6, 1.1]]
+  ...[[-58.6, -11.9, 0.2], [-58.1, -12.3, 0.9], [-51.6, -12.1, 0.4], [57.6, 12.4, 0.15], [57.1, 12.1, 0.8], [-50.9, -41.2, 0.5], [-50.6, -35.2, 0.1], [74.4, 22.2, 0.3], [75.6, 16.2, 1.1]]
     .map(([x, y, yaw], i) => ({ kind: 'box', x, y, z: 0.17 + i % 2 * 0.03, yaw, size: [0.2 + i % 2 * 0.05, 0.17 + i % 3 * 0.03, 0.17 + i % 2 * 0.03], mass: 3 })),
-  ...[[-61.6, -12.2], [59, 12.1], [-50.8, -36.6], [75.3, 20.4]].map(([x, y]) => ({ kind: 'bucket', x, y, z: 0.15, yaw: 0, size: [0.13, 0.15], mass: 2 })),
+  ...[[-61.6, -12.2], [59, 12.1], [-50.8, -36.6], [75.7, 19.6]].map(([x, y]) => ({ kind: 'bucket', x, y, z: 0.15, yaw: 0, size: [0.13, 0.15], mass: 2 })),
 ];

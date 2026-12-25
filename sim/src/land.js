@@ -138,7 +138,7 @@ export async function createLand(scene, url, small, most, sky4) {
   ground.castShadow = false; scene.add(ground);
 
   const p = [], way = [], n = road.at.length, side = road.at.map((_, i) => { const q = road.at[Math.min(n - 1, i + 1)], o = road.at[Math.max(0, i - 1)], l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [-(q[1] - o[1]) / l, (q[0] - o[0]) / l]; });
-  for (let i = 0; i + 1 < n; i++) for (const [k, s] of [[i, 1], [i, -1], [i + 1, -1], [i, 1], [i + 1, -1], [i + 1, 1]]) { p.push(road.at[k][0] + side[k][0] * s, road.at[k][1] + side[k][1] * s, 0.008); way.push(road.far[k], s); }
+  for (let i = 0; i + 1 < n; i++) if (road.at[i][0] < 68 || road.at[i][0] > 73.06 || road.at[i][1] < 15) for (const [k, s] of [[i, 1], [i, -1], [i + 1, -1], [i, 1], [i + 1, -1], [i + 1, 1]]) { p.push(road.at[k][0] + side[k][0] * s, road.at[k][1] + side[k][1] * s, 0.008); way.push(road.far[k], s); }
   const strip = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(p, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 2 ? 1 : 0), 3)).setAttribute('way', new THREE.Float32BufferAttribute(way, 2));
   const tar = new THREE.Mesh(strip, dressed(new THREE.MeshStandardMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), 'road', s => {
     place(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 way; varying vec2 vWay;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWay = way;'); surface(s, ROAD, ASPHALT, 'rough', 'lean(face, vec3(1, 0, 0), vec3(0, 1, 0), bump.xy, 0.7)', CORNERS);
@@ -146,7 +146,7 @@ export async function createLand(scene, url, small, most, sky4) {
 
   const water = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), dressed(new THREE.MeshStandardMaterial({ transparent: true }), 'sea', s => {
     place(s); surface(s, WATER, SEA, 'mix(0.09, 0.3, clamp(length(vViewPosition) / 160.0, 0.0, 1.0)) + 0.6 * foam', 'face');
-  }, uniforms)); water.position.z = -DROP; water.receiveShadow = true; water.renderOrder = -3; scene.add(water);
+  }, uniforms)); water.position.z = -DROP; water.receiveShadow = true; water.renderOrder = -3; water.material.defines = { ...water.material.defines, FAR: 1 }; scene.add(water);
   const small2 = new OffscreenCanvas(512, 320), pen = small2.getContext('2d', { willReadFrequently: true }); pen.drawImage(colours, 0, 0, colours.width, colours.height / 2, 0, 0, 512, 320); const seen = pen.getImageData(0, 0, 512, 320).data;
   return { uniforms, height: ground.geometry.at, /** How open to the sky, 0 in a gorge to 1 on a ridge. */ open: (x, y) => seen[(Math.min(319, Math.max(0, (y - LOW) / HIGH * 320 | 0)) * 512 + Math.min(511, Math.max(0, (x - LEFT) / WIDE * 512 | 0))) * 4] / 255 };
 }
