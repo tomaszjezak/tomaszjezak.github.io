@@ -53,7 +53,8 @@ const SOIL = `
   c1 = mix(c1, far1, 0.35);
   // Each keeps its grain, the wild ones take their colour from the map.
   if (one == 7 && floorPlan.g < 0.5 || one == 8 || one == 13 && floorPlan.b < 0.5) c1 = c1 / MEAN[one] * tint; if (two == 7 && floorPlan.g < 0.5 || two == 8 || two == 13 && floorPlan.b < 0.5) c2 = c2 / MEAN[two] * tint;
-  if (one == 2) { c1 *= vec3(0.44, 0.49, 0.56) * (0.86 + 0.28 * noise(vec2(floor(side.x * 2.7 + 0.5 * mod(floor(side.y * 4.6), 2.0)), floor(side.y * 4.6)))) * mix(0.55, 1.0, smoothstep(-1.9, -1.2, vPlace.z)); } if (two == 2) { c2 *= vec3(0.44, 0.49, 0.56); } if (one == 1) c1 = mix(c1, vec3(0.30, 0.2, 0.15), 0.35) * 1.15; // granite of the quay; walks of old brick
+  if (one == 2) { vec2 cell = vec2(0.0, side.y / 0.27); cell.x = side.x / 0.66 + 0.5 * mod(floor(cell.y), 2.0); vec2 e = (0.5 - abs(fract(cell) - 0.5)) * vec2(0.66, 0.27); float joint = smoothstep(0.004, 0.02, min(e.x, e.y) - 0.006 * noise(side * 30.0));
+    c1 = vec3(0.235, 0.225, 0.205) * (0.72 + 0.5 * hash(floor(cell))) * (0.8 + 0.4 * noise(side * 24.0)) * (0.75 + 0.45 * noise(side * vec2(2.3, 0.5))) * mix(0.32, 1.0, joint) * mix(vec3(0.42, 0.47, 0.36), vec3(1.0), smoothstep(-1.95, -1.3, vPlace.z)); b1 = vec3(0.5, 0.5, 0.85); } if (two == 2) { c2 *= vec3(0.44, 0.49, 0.56); } if (one == 1) c1 = mix(c1, vec3(0.30, 0.2, 0.15), 0.35) * 1.15; // granite of the quay; weed at the tide line; walks of old brick
   if (one == 7) c1 *= mix(vec3(1.0), vec3(1.55, 1.18, 0.95), smoothstep(0.52, 0.8, noise(vPlace.xy * 0.55 + 20.0) * 0.65 + 0.35 * patchy)); // dry patches
   float grain = dot(c1 / MEAN[one], vec3(0.33)) - dot(c2 / MEAN[two], vec3(0.33)), blend = smoothstep(-0.14, 0.14, w1 - w2 + 0.22 * grain); blend = both ? 0.5 + 0.5 * blend : 1.0;
   vec3 c = mix(c2, c1, blend), bump = mix(b2, b1, blend); c *= 0.84 + 0.32 * noise(vPlace.xy * 0.33 + 7.0) * 0.6 + 0.13 * patchy;
