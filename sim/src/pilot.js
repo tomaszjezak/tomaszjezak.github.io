@@ -15,7 +15,9 @@ export function createPilot(sim, drywall, work) {
   const near = () => marks.reduce((b, m, i) => Math.abs(m.s - s) < Math.abs(marks[b].s - s) ? i : b, 0);
 
   const pilot = {
-    marks,
+    marks, hold: false, // while one looks at the whole map nothing begins and nothing is finished
+    /** Straight to a few metres before a stop, for somebody who comes from the map. */
+    land(i) { s = clamp(marks[i].s - (i ? 7 : 2.5), 1, road.length - 1); v = 0; goal = marks[i].s; errand = null; work.stop(); const p = road.point(s); sim.place(p.x, p.y, p.heading, true); },
     get s() { return s; }, get speed() { return v; }, get stop() { return near(); },
     /** Metres to the nearest stop. */
     get away() { return Math.abs(marks[near()].s - s); },
@@ -44,7 +46,7 @@ export function createPilot(sim, drywall, work) {
       const p = road.point(s);
       Object.assign(lead, { x: p.x, y: p.y, heading: p.heading, vx: Math.cos(p.heading) * v, vy: Math.sin(p.heading) * v });
 
-      marks.forEach((m, i) => {
+      if (!pilot.hold) marks.forEach((m, i) => {
         const d = Math.abs(m.s - s), { panel } = m;
         if (panel.done || panel.self) return;
         const here = !keys && Math.abs(goal - m.s) < 0.6;

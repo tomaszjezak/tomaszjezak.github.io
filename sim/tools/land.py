@@ -35,12 +35,12 @@ push.tofile('/tmp/push.f32'); subprocess.run(['node', os.path.join(os.path.dirna
 hh = np.fromfile('/tmp/worn.f32', np.float32).reshape(mm, low); os.remove('/tmp/push.f32'); os.remove('/tmp/worn.f32')
 hh = nd.gaussian_filter(hh, .8); h = np.maximum(nd.zoom(hh, (M / mm, N / low), order=3), 0) * free ** .5
 h += (ridged(.9, 4, 90) - .8) * .05 * step(.15, .7, h); h = np.maximum(h, 0); h = 4.6 * (1 - np.exp(-h / 4.2)); print('highest', h.max()); h = np.minimum(h, 4.15)
-quay = step(66, 69, X) * step(9, 12, Y) * step(35, 31, Y) # Boston: a wall of cut stone
+quay = np.maximum(step(66, 69, X) * step(9, 12, Y) * step(35, 31, Y), step(26, 31, X) * step(84, 80, X) * step(3, 5, Y) * step(46, 40, Y)) # Boston: a wall of cut stone
 # The coast: a worn cliff with a beach at its foot. Steep and rocky in the west and north-east, flat and sandy in the south.
 rocky = np.clip(step(-48, -62, X) + step(66, 74, X) * step(0, 8, Y), 0, 1); run = (2.4 - 1.5 * rocky) * (1 - .55 * quay)
 d = sea + (noise(1.6, 70) * .28 + noise(.6, 71) * .14 + noise(.25, 72) * .05) * step(0, .5, sea) * (1 - .92 * quay); d = np.maximum(d, 0)
 cliff = -2.25 * step(0, 1, d / run) ** (.9 - .35 * rocky) + rocky * (1 - quay) * step(.02, .3, d) * (1 - step(run * .7, run * 1.3, d)) * (ridged(.9, 4, 80) - .75) * .28
-floor = -2.05 - .35 * quay - (.95 - .35 * quay) * step(run * .8, run + 7 - 5.5 * quay, sea) - .15 * np.clip(sea - run, 0, None) ** .5
+near = quay * step(7, 2, sea); floor = -2.05 - .35 * near - (.95 - .35 * near) * step(run * .8, run + 7 - 5.5 * near, sea) - .15 * np.clip(sea - run, 0, None) ** .5
 h = np.where(land, h, np.where(d < run * .85, np.maximum(cliff - .9 * quay * step(.5, 1, d / run), floor), floor + (np.maximum(cliff, floor) - floor) * (1 - step(run * .85, run * 1.1, d))))
 h = np.where(land, h, np.clip(h, -3.2, 0)); h = np.where(land, h, nd.gaussian_filter(h, 1.0))
 # Slope and how much of the sky each spot sees, from sixteen sides.
@@ -60,6 +60,11 @@ c = mix(c, col(.115, .115, .056), where * step(.02, .25, h)); c = mix(c, col(.05
 c = mix(c, col(.86, .88, .92), step(2.75, 3.1, h + noise(1.2, 26) * .25 + (Y - 20) * .012) * step(.55, .8, n[..., 2]) * step(24, 31, Y))
 basin = np.exp(-((X + 58) / 27) ** 4 - ((Y - 10) / 19) ** 4) * step(2.4, .2, h) # round Los Angeles brush covers the ground
 c = mix(c, mix(col(.150, .150, .072), col(.075, .092, .038), np.clip(.45 + .8 * noise(2.6, 31) + .5 * noise(.9, 32), 0, 1)), basin * .9)
+for x0, y0, x1, y1 in ((-71, -23, -48, -6), (-64, -45, -50, -32)): # watered ground round the two campuses, running out into the dry land
+    away = np.hypot(np.maximum(np.maximum(x0 - X, X - x1), 0), np.maximum(np.maximum(y0 - Y, Y - y1), 0)) + noise(3.2, 35) * 2.6 + noise(1.0, 36) * 1.2
+    c = mix(c, mix(col(.050, .085, .024), col(.105, .115, .045), step(1, 8, away)), step(13, 2.5, away) * .92)
+town = step(28, 38, X) * step(86, 80, X) * step(-3, 5, Y) * step(40, 34, Y) # trodden ground and late grass round Boston
+c = mix(c, mix(col(.215, .185, .135), col(.150, .150, .075), np.clip(.45 + .9 * noise(2.2, 33) + .5 * noise(.8, 34), 0, 1)), town * .88)
 c = nd.zoom(np.clip(c, .004, 1), (.5, .5, 1), order=1); g = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 top = Image.fromarray((g * 255).round().clip(0, 255).astype(np.uint8)); under = Image.fromarray((np.repeat(see[..., None], 3, 2) * 255).round().astype(np.uint8)); e = Image.new('RGB', (top.width, top.height * 2)); e.paste(top, (0, 0)); e.paste(under, (0, top.height)); e.save(f'{OUT}/earth.webp', quality=66, method=6)
 z = nd.zoom(nd.gaussian_filter(h, 1), 640 / N, order=1); Image.fromarray(((z + 3.2) * 255 / 7.4).round().clip(0, 255).astype(np.uint8)).save(f'{OUT}/height.webp', lossless=True, method=6)

@@ -8,14 +8,14 @@ const of = (name, c = [1, 1, 1], base = [0.5, 0.45, 0.4]) => ({ k: layer(name), 
 /** Finishes: the photographed surface, a tint on it. */
 export const TINT = {
   white: of('plaster', [1.02, 1.0, 0.97]), stone: of('stone', [1.05, 1.05, 1.06]), sand: of('brick'), brick: of('redbrick'), roof: of('tile'), concrete: of('concrete', [1.12, 1.1, 1.06]),
-  dark: of('slate'), copper: of('plaster', [0.42, 0.66, 0.56]), wood: of('planks'), leaf: of('scrub', [0.55, 0.8, 0.5]), metal: of('plaster', [0.16, 0.165, 0.17]), steel: of('plaster', [0.62, 0.65, 0.68]), yellow: of('plaster', [1.0, 0.62, 0.05]), rubber: of('plaster', [0.025, 0.026, 0.028]), navy: of('plaster', [0.05, 0.10, 0.22]), door: of('planks', [0.35, 0.16, 0.12]),
+  dark: of('slate'), copper: of('plaster', [0.42, 0.66, 0.56]), wood: of('planks'), leaf: of('scrub', [0.55, 0.8, 0.5]), metal: of('plaster', [0.16, 0.165, 0.17]), steel: of('plaster', [0.62, 0.65, 0.68]), yellow: of('plaster', [1.0, 0.62, 0.05]), yellow2: of('plaster', [0.62, 0.17, 0.08]), sheet: of('plaster', [0.36, 0.44, 0.47]), sheet2: of('plaster', [0.50, 0.47, 0.42]), rust: of('rock', [0.75, 0.42, 0.26]), rubber: of('plaster', [0.025, 0.026, 0.028]), navy: of('plaster', [0.05, 0.10, 0.22]), door: of('planks', [0.35, 0.16, 0.12]),
 };
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 /** Directions along a face: sideways and up its slope. The shaders do the same. */
 const along = n => { const u = Math.abs(n.z) > 0.985 ? X.clone() : Z.clone().cross(n).normalize(); return [u, n.clone().cross(u)]; };
 
 export class Kit {
-  constructor(height, raw = 0) { this.height = height; this.raw = raw; this.glow = 0; // raw: bare boards (0) or bare concrete (1) before the finish; glow: light thrown up from the ground below
+  constructor(height, raw = 0) { this.height = height; this.raw = raw; this.glow = 0; this.late = false; // raw: bare boards (0) or bare concrete (1) before the finish; glow: light thrown up from the ground below
     this.skin = { p: [], n: [], a: [], s: [], t: [] }; this.steel = { p: [], n: [], a: [] }; this.glass = { p: [], n: [], a: [], pane: [] }; this.ink = []; this.charts = []; }
   order(z) { return Math.min(1, Math.max(0, z / this.height)); }
   /** Any geometry. `map` gives each corner its place on the boards; without it the height and the way round are used. */
@@ -34,7 +34,7 @@ export class Kit {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i), nx = n.getX(i), ny = n.getY(i);
       into.p.push(x, y, z); into.n.push(nx, ny, n.getZ(i));
       const s = map ? map(x, y, z) : Math.abs(nx) > Math.abs(ny) ? y : x;
-      into.a.push(s, z, order ?? this.order(z)); into.t?.push(...tint.c); into.pane?.push(...(pane ? [s - pane[0], z - pane[1], pane[2], pane[3]] : [0, 0, 0, 0]));
+      into.a.push(s, z, order ?? (this.late ? (into === this.glass ? 1.15 : 2.1) : this.order(z))); into.t?.push(...tint.c); into.pane?.push(...(pane ? [s - pane[0], z - pane[1], pane[2], pane[3]] : [0, 0, 0, 0]));
     }
     for (const { dir, list } of sheets.values()) this.charts.push({ dir, list });
     return this;
@@ -103,7 +103,7 @@ export class Kit {
   /** A flat plate over a polygon. */
   slab(points, z, thick, tint = TINT.concrete, holes = []) {
     const shape = new THREE.Shape(points.map(p => new THREE.Vector2(...p))); for (const h of holes) shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(...p))));
-    return this.put(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, z), tint, { order: this.order(z) });
+    return this.put(new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false }), new THREE.Matrix4().makeTranslation(0, 0, z), tint, { order: this.late ? 2.1 : this.order(z) });
   }
   /** Flat faces given by their corners, for roofs. */
   faces(list, tint, order) {
