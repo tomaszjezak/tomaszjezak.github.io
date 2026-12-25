@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#f4f3ef">
     <link rel="icon" href="/assets/img/mark.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css?1798237383">
+    <link rel="stylesheet" href="/assets/css/site.css?1798240027">
     <script>
       // Before the first paint: the chosen colours, else the light sheet.
       try { document.documentElement.dataset.theme = localStorage.theme || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }
@@ -30,97 +30,151 @@
     <header class="top wrap">
       <a class="brand" href="/#top" aria-label="Tomasz Jezak, home"><span aria-hidden="true">TJ</span></a>
       <nav aria-label="Main">
-        <a class="stop" href="/#ucla">Undergrad</a><a class="stop" href="/#la-jolla">Grad</a><a class="stop" href="/#harbour">Amazon</a>
+        <a class="stop" href="/#harbour">Amazon</a><a class="stop" href="/#la-jolla">Grad</a><a class="stop" href="/#ucla">Undergrad</a>
         <a href="/#about">About</a>
         <a href="/projects/">Projects<span class="long"> &amp; papers</span></a>
         <button class="theme" type="button" aria-label="Switch between light and dark"></button>
       </nav>
     </header>
     <main id="main">
-  <div class="journey calm">
+  <div class="journey calm over">
   <div class="stage">
     
+    <canvas tabindex="0" aria-label="Live simulation. Four places, newest first: Boston harbour, UC San Diego in La Jolla, the works at the edge of Boston, and UCLA. A robot drives from one to the next, and at each its buildings rise from their floor plans. Drive with W, A, S, D or the arrow keys. Click the road to send the robot there, click a box to push it."></canvas>
     
-    
-      <picture class="still">
-        <source media="(max-width: 700px)" srcset="/assets/img/map-tall-light.webp">
-        <img src="/assets/img/map-light.webp" alt="A map of the United States, seen from the air. A robot drives along a road from UCLA to Boston and La Jolla, and at each place buildings rise from their floor plans." loading="lazy">
-      </picture>
-    
-      <picture class="still night">
-        <source media="(max-width: 700px)" srcset="/assets/img/map-tall-dark.webp">
-        <img src="/assets/img/map-dark.webp" alt="" loading="lazy">
-      </picture>
-    
-    <canvas tabindex="0" aria-label="Live simulation. A map of the United States, seen from the air. A robot drives along a road from UCLA to Boston and La Jolla, and at each place buildings rise from their floor plans. Drive with W, A, S, D or the arrow keys. Click the road to send the robot there, click a box to push it."></canvas>
+    <div class="earth">
+      <div class="ground">
+        
+          <picture class="still">
+            <source media="(max-width: 1240px), (max-aspect-ratio: 5/4)" srcset="/assets/img/america-tall-light.webp">
+            <img src="/assets/img/america-light.webp" alt="Map of North America with a line from Boston to San Diego, back to Boston and on to Los Angeles." loading="lazy">
+          </picture>
+        
+          <picture class="still night">
+            <source media="(max-width: 1240px), (max-aspect-ratio: 5/4)" srcset="/assets/img/america-tall-dark.webp">
+            <img src="/assets/img/america-dark.webp" alt="Map of North America at night with a line from Boston to San Diego, back to Boston and on to Los Angeles." loading="lazy">
+          </picture>
+        
+        
+          
+          <svg class="wide" viewBox="0 0 2400 1500" aria-hidden="true"><path class="edge" d="M1842 569Q1335 1147 602 916M602 916Q1234 789 1841 569M1841 569Q1127 368 577 868"/><path d="M1842 569Q1335 1147 602 916M602 916Q1234 789 1841 569M1841 569Q1127 368 577 868"/><path class="arrows" d="M1630.3 759.1L1626.7 770.8L1638.9 770.7M1402.5 893.4L1396.1 903.9L1408.0 906.7M1156.5 963.6L1147.7 972.1L1158.5 977.9M892.1 969.5L881.5 975.6L890.6 983.8M850.1 869.5L858.1 860.3L846.8 855.5M1100.4 807.6L1108.1 798.2L1096.7 793.7M1348.5 738.4L1356.0 728.6L1344.4 724.6M1594.6 661.7L1601.8 651.7L1590.1 648.0M1568.0 509.8L1557.5 516.2L1566.8 524.2M1300.4 512.4L1291.5 520.8L1302.3 526.7M1045.9 571.4L1039.0 581.5L1050.8 584.9M804.5 686.8L799.9 698.1L812.1 699.0"/></svg>
+        
+          
+          <svg class="tall" viewBox="0 0 860 1240" aria-hidden="true"><path class="edge" d="M775 488Q489 763 102 676M102 676Q444 603 774 488M774 488Q395 412 89 650"/><path d="M775 488Q489 763 102 676M102 676Q444 603 774 488M774 488Q395 412 89 650"/><path class="arrows" d="M596.0 610.8L589.9 623.0L603.3 625.0M330.7 687.5L320.2 696.1L331.6 703.5M302.4 637.5L311.1 627.0L298.4 622.0M571.8 562.4L579.9 551.5L567.1 547.1M558.7 462.2L548.2 470.8L559.6 478.2M281.2 525.6L274.4 537.4L287.7 540.2"/></svg>
+        
+      </div>
+      
+        
+        <a class="dot" href="#ucla" data-stop="ucla" tabindex="-1" aria-hidden="true" style="--x:0.2406;--y:0.5784;--tx:0.1034;--ty:0.5241"><i>4</i></a>
+      
+        
+        <a class="dot" href="#boston" data-stop="boston" tabindex="-1" aria-hidden="true" style="--x:0.7672;--y:0.3793;--tx:0.9005;--ty:0.3934"><i>3</i></a>
+      
+        
+        <a class="dot" href="#la-jolla" data-stop="la-jolla" tabindex="-1" aria-hidden="true" style="--x:0.2507;--y:0.6106;--tx:0.1187;--ty:0.5452"><i>2</i></a>
+      
+        
+        <a class="dot" href="#harbour" data-stop="harbour" tabindex="-1" aria-hidden="true" style="--x:0.7676;--y:0.3796;--tx:0.9011;--ty:0.3937"><i>1</i></a>
+      
+      <nav class="atlas" aria-label="The four places on the map, newest first">
+        
+          
+          <div class="place" data-stop="harbour" style="--x:0.7676;--y:0.3796">
+            <img class="model" src="/assets/img/model-harbour.webp" alt="" width="320" height="200" loading="lazy">
+            <a class="to" href="#harbour"><i aria-hidden="true">1</i><b>Amazon’s Industrial Robotics Group</b> <span>since Jul 2026</span> <em>Robotics Software Development Engineer co-op</em></a>
+            
+          </div>
+        
+          
+          <div class="place" data-stop="la-jolla" style="--x:0.2507;--y:0.6106">
+            <img class="model" src="/assets/img/model-la-jolla.webp" alt="" width="320" height="200" loading="lazy">
+            <a class="to" href="#la-jolla"><i aria-hidden="true">2</i><b>UC San Diego</b> <span>since Sep 2025</span> <em>Master’s in Computer Science: robotics and machine learning</em></a>
+            
+              <ul aria-label="Projects">
+                
+                  
+                  
+                  <li><a href="/projects/agentic-robots/" aria-label="Agentic Solutions for General Purpose Robotics"><i></i><span aria-hidden="true">Agentic Solutions for General Purpose Robotics</span></a></li>
+                
+                  
+                  
+                  <li><a href="/projects/coverage-planning/" aria-label="Mobile Robotics"><i></i><span aria-hidden="true">Mobile Robotics</span></a></li>
+                
+                  
+                  
+                  <li><a href="/projects/autonomous-vehicle/" aria-label="Campus Car Autonomy Stack"><i></i><span aria-hidden="true">Campus Car Autonomy Stack</span></a></li>
+                
+              </ul>
+            
+          </div>
+        
+          
+          <div class="place" data-stop="boston" style="--x:0.7672;--y:0.3793">
+            <img class="model" src="/assets/img/model-boston.webp" alt="" width="320" height="200" loading="lazy">
+            <a class="to" href="#boston"><i aria-hidden="true">3</i><b>Amazon Robotics</b> <span>Aug 2024 – May 2025</span> <em>Machine Learning and Robotics Co-op, 9 months</em></a>
+            
+              <ul aria-label="Projects">
+                
+                  
+                  
+                  <li><a href="/projects/amazon-ml-pipeline/" aria-label="Safety-Critical, Multi-Modal ML Pipeline and Dataset"><i></i><span aria-hidden="true">Safety-Critical, Multi-Modal ML Pipeline and Dataset</span></a></li>
+                
+                  
+                  
+                  <li><a href="/projects/amazon-swarm-robotics/" aria-label="Swarm Robotics Control"><i></i><span aria-hidden="true">Swarm Robotics Control</span></a></li>
+                
+              </ul>
+            
+          </div>
+        
+          
+          <div class="place" data-stop="ucla" style="--x:0.2406;--y:0.5784">
+            <img class="model" src="/assets/img/model-ucla.webp" alt="" width="320" height="200" loading="lazy">
+            <a class="to" href="#ucla"><i aria-hidden="true">4</i><b>UCLA</b> <span>until Jun 2024</span> <em>B.S. in Applied Mathematics, specializing in Computation</em></a>
+            
+              <ul aria-label="Projects">
+                
+                  
+                  
+                  <li><a href="/projects/aqa/" aria-label="Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning"><i></i><span aria-hidden="true">Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning</span></a></li>
+                
+                  
+                  
+                  <li><a href="/projects/diffusion/" aria-label="Image Diffusion Fine-Tuning for Fan Art Generation"><i></i><span aria-hidden="true">Image Diffusion Fine-Tuning for Fan Art Generation</span></a></li>
+                
+              </ul>
+            
+          </div>
+        
+      </nav>
+    </div>
+    <div class="wrap leave"><button class="out" type="button"><kbd aria-hidden="true">M</kbd><span>Whole map</span></button></div>
     <div class="wrap controls">
       <p class="hint-mouse"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to drive, click to push</p>
       <div class="hint-touch" role="group" aria-label="Drive"><button type="button" data-drive="-1" aria-label="Back along the road">←</button><button type="button" data-drive="1" aria-label="On along the road">→</button></div>
       <button class="run" type="button">Pause</button>
     </div>
   </div>
-  <section class="chapter opening" data-stop="ucla" id="top">
+  <section class="chapter opening" id="top">
     <div class="wrap">
       <h1>Tomasz Jezak</h1>
       <p>Robotics and machine learning at Amazon’s Industrial Robotics Group and UC San Diego.</p>
     </div>
   </section>
   
-    <section class="chapter" data-stop="ucla" id="ucla">
+    <section class="chapter" data-stop="harbour" id="harbour">
       <div class="wrap">
-        <img class="plate" src="/assets/img/place-ucla.webp" alt="Model of Royce Hall and Powell Library, with the robot at work on the right wing." width="1440" height="960" loading="lazy">
+        <img class="plate" src="/assets/img/place-harbour.webp" alt="Model of brick town houses by Boston harbour, with a clock tower behind them and the city’s towers in the haze." width="1440" height="960" loading="lazy">
         <div class="note">
-          <h2>UCLA</h2>
+          <h2 tabindex="-1">Amazon’s Industrial Robotics Group</h2>
           
             
             
-            <p class="when"><time datetime="2024-06-15">Jun 15, 2024</time>
- Graduated from UCLA with a B.S. in Applied Mathematics, specializing in Computation.</p>
+            <p class="when"><time datetime="2026-07-20">Jul 20, 2026</time>
+ Joined Amazon’s Industrial Robotics Group as a Robotics Software Development Engineer co-op.</p>
           
-          <div class="text"><p>I studied Applied Mathematics at UCLA, where I worked on <a href="/projects/aqa/">academic search</a> and <a href="/projects/diffusion/">computer vision</a>.</p>
+          <div class="text"><p>I’m a Robotics Software Development Engineer co-op at Amazon’s Industrial Robotics Group.</p>
 </div>
-          
-            <ul class="links">
-              
-                
-                
-                <li><a href="/projects/aqa/">Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning</a></li>
-              
-                
-                
-                <li><a href="/projects/diffusion/">Image Diffusion Fine-Tuning for Fan Art Generation</a></li>
-              
-            </ul>
-          
-        </div>
-      </div>
-    </section>
-  
-    <section class="chapter" data-stop="boston" id="boston">
-      <div class="wrap">
-        <img class="plate" src="/assets/img/place-boston.webp" alt="Model of a fulfilment hall, open to the front, with shelves and small drive units inside." width="1440" height="960" loading="lazy">
-        <div class="note">
-          <h2>Amazon Robotics</h2>
-          
-            
-            
-            <p class="when"><time datetime="2024-08-19">Aug 2024 – May 2025</time>
- Machine Learning and Robotics Co-op at Amazon Robotics (9 months).</p>
-          
-          <div class="text"><p>I worked on robotics and machine learning at <a href="https://www.aboutamazon.com/news/tag/robotics">Amazon Robotics</a> with <a href="https://www.linkedin.com/in/yivanov/">Yuri Ivanov</a>.</p>
-</div>
-          
-            <ul class="links">
-              
-                
-                
-                <li><a href="/projects/amazon-ml-pipeline/">Safety-Critical, Multi-Modal ML Pipeline and Dataset</a></li>
-              
-                
-                
-                <li><a href="/projects/amazon-swarm-robotics/">Swarm Robotics Control</a></li>
-              
-            </ul>
           
         </div>
       </div>
@@ -130,7 +184,7 @@
       <div class="wrap">
         <img class="plate" src="/assets/img/place-la-jolla.webp" alt="Model of Geisel Library on its bent piers, above the cliffs and the sea." width="1440" height="960" loading="lazy">
         <div class="note">
-          <h2>UC San Diego</h2>
+          <h2 tabindex="-1">UC San Diego</h2>
           
             
             
@@ -162,19 +216,61 @@
       </div>
     </section>
   
-    <section class="chapter" data-stop="harbour" id="harbour">
+    <section class="chapter" data-stop="boston" id="boston">
       <div class="wrap">
-        <img class="plate" src="/assets/img/place-harbour.webp" alt="Model of brick town houses by Boston harbour, with a clock tower behind them." width="1440" height="960" loading="lazy">
+        <img class="plate" src="/assets/img/place-boston.webp" alt="Model of a fulfilment hall among mills and stores at the edge of Boston, open to the front, with shelves and small drive units inside; the city’s towers behind it." width="1440" height="960" loading="lazy">
         <div class="note">
-          <h2>Amazon’s Industrial Robotics Group</h2>
+          <h2 tabindex="-1">Amazon Robotics</h2>
           
             
             
-            <p class="when"><time datetime="2026-07-20">Jul 20, 2026</time>
- Joined Amazon’s Industrial Robotics Group as a Robotics Software Development Engineer co-op.</p>
+            <p class="when"><time datetime="2024-08-19">Aug 2024 – May 2025</time>
+ Machine Learning and Robotics Co-op at Amazon Robotics (9 months).</p>
           
-          <div class="text"><p>I’m a Robotics Software Development Engineer co-op at Amazon’s Industrial Robotics Group.</p>
+          <div class="text"><p>I worked on robotics and machine learning at <a href="https://www.aboutamazon.com/news/tag/robotics">Amazon Robotics</a> with <a href="https://www.linkedin.com/in/yivanov/">Yuri Ivanov</a>.</p>
 </div>
+          
+            <ul class="links">
+              
+                
+                
+                <li><a href="/projects/amazon-ml-pipeline/">Safety-Critical, Multi-Modal ML Pipeline and Dataset</a></li>
+              
+                
+                
+                <li><a href="/projects/amazon-swarm-robotics/">Swarm Robotics Control</a></li>
+              
+            </ul>
+          
+        </div>
+      </div>
+    </section>
+  
+    <section class="chapter" data-stop="ucla" id="ucla">
+      <div class="wrap">
+        <img class="plate" src="/assets/img/place-ucla.webp" alt="Model of Royce Hall and Powell Library, with the robot at work on the right wing." width="1440" height="960" loading="lazy">
+        <div class="note">
+          <h2 tabindex="-1">UCLA</h2>
+          
+            
+            
+            <p class="when"><time datetime="2024-06-15">Jun 15, 2024</time>
+ Graduated from UCLA with a B.S. in Applied Mathematics, specializing in Computation.</p>
+          
+          <div class="text"><p>I studied Applied Mathematics at UCLA, where I worked on <a href="/projects/aqa/">academic search</a> and <a href="/projects/diffusion/">computer vision</a>.</p>
+</div>
+          
+            <ul class="links">
+              
+                
+                
+                <li><a href="/projects/aqa/">Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning</a></li>
+              
+                
+                
+                <li><a href="/projects/diffusion/">Image Diffusion Fine-Tuning for Fan Art Generation</a></li>
+              
+            </ul>
           
         </div>
       </div>
@@ -182,7 +278,7 @@
   
 </div>
 <script>
-  // Still pictures are what the page starts with; where the simulation will run, the long road takes their place before anything is painted.
+  // The map and still pictures are what the page starts with; where the simulation will run, the long road takes the pictures' place before anything is painted.
   if ('DecompressionStream' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelector('.journey').classList.remove('calm');
 </script>
 <script type="module">
@@ -209,7 +305,7 @@
   else if (calm) label(true);
   else (window.requestIdleCallback ?? setTimeout)(load, { timeout: 600 });
   button.addEventListener('click', async () => {
-    if (!sim) { label(false); await load(); journey.classList.remove('calm'); return; }
+    if (!sim) { label(false); await load(); journey.classList.remove('calm'); sim?.dive(0); return; }
     label(sim.pause());
   });
 </script>
