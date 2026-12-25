@@ -93,7 +93,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .calm .plate { display: block; order: 2; width: 100%; height: auto; border-radius: 18px; }
 .calm .note { padding: 0; background: none; box-shadow: none; }
 .controls { position: absolute; z-index: 2; inset: auto 0 26px; display: flex; align-items: center; justify-content: flex-end; gap: 24px; font-size: 15px; font-weight: 500; pointer-events: none; }
-.controls p { display: flex; align-items: center; gap: 5px; }
+.controls p { display: flex; align-items: center; gap: 5px; padding: 7px 16px 7px 8px; border-radius: 99px; background: color-mix(in srgb, var(--panel) 80%, transparent); }
 kbd { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--panel) 75%, transparent); font: 500 12px/1 var(--mono); }
 kbd:last-of-type { margin-right: 5px; }
 .run { min-height: 42px; padding: 0 19px; border-radius: 99px; background: var(--ink); color: var(--on-ink); font-weight: 600; pointer-events: auto; }

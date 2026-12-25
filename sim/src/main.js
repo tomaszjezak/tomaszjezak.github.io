@@ -20,12 +20,12 @@ export async function start(journey, base) {
   await document.fonts.load('500 20px "IBM Plex Mono"').catch(() => {});
   const [mujoco, view] = await Promise.all([
     fetch(url('mujoco.wasm.gz')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(wasmBinary => loadMujoco({ wasmBinary })),
-    createView(canvas, look(), drywall, props),
+    createView(canvas, look(), drywall, props, base),
   ]);
   const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
 
   const keys = new Set();
-  let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0;
+  let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0, settled = false;
 
   // The page is the road: each chapter is a stop, and between two chapters lies the way from one to the next.
   const middles = () => chapters.map(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 - innerHeight / 2; });
@@ -76,12 +76,12 @@ export async function start(journey, base) {
   function tick(now) {
     frame = requestAnimationFrame(tick);
     const dt = clamp((now - before) / 1000, 0, 0.1), t0 = performance.now();
-    before = now; advance(dt); view.draw();
+    before = now; advance(dt); view.draw(false); // shadows at every second picture are quick enough
     // Too slow for this screen: fewer pixels, in steps, and never back up.
     spent += performance.now() - t0; count++; slow += dt;
     if (count === 90) {
       journey.dataset.fps = (count / slow).toFixed(1); journey.dataset.ms = (spent / count).toFixed(2);
-      if (slow / count > 1 / 50 && view.ratio > 1) { view.ratio = Math.max(1, view.ratio - 0.25); view.size(); }
+      if (settled && slow / count > 1 / 50 && view.ratio > 1) { view.ratio = Math.max(1, view.ratio - 0.25); view.size(); }
       count = slow = spent = 0;
     }
   }
@@ -132,7 +132,9 @@ export async function start(journey, base) {
   advance(1 / 60); await view.warm(); view.draw();
   journey.classList.add('live');
   run();
+  const first = view.better(), ready = first.then(() => new Promise(r => (window.requestIdleCallback ?? setTimeout)(r, { timeout: 1500 }))).then(() => view.rest()).then(() => { settled = true; count = slow = spent = 0; if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
   return {
+    first, ready, // the first stop as it should look; everything
     sim, drywall, work, view, pilot, stops,
     pause() { paused = !paused; run(); return paused; },
     /** Runs ahead without the clock, for the still pictures. */

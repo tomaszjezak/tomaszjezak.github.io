@@ -4,6 +4,18 @@ The simulation on the first screen uses:
 - three.js 0.188, MIT License.
 - Typefaces DM Sans and IBM Plex Mono, SIL Open Font License 1.1.
 
+Photographed surfaces, sky and tree models, all released under CC0 1.0 (public domain, no conditions). They were cut down,
+recoloured and packed with the scripts in sim/tools:
+
+- Poly Haven (polyhaven.com), textures: Medieval Red Brick, Sandstone Blocks 08, Clay Roof Tiles 02, Grey Roof Tiles 02,
+  Wood Textured Concrete, Concrete Wall 007, Asphalt 04, Withered Grass, Coast Sand 01, Rock Face 03, Rectangular Paving,
+  Weathered Planks, Aerial Grass Rock.
+- Poly Haven, sky: Kloofendal 48d Partly Cloudy (Pure Sky).
+- Poly Haven, models, photographed from many sides: Tree Small 02, Island Tree 01, Jacaranda Tree, Searsia Lucida.
+- ambientCG (ambientcg.com): Grass 004.
+
+The palm, the eucalyptus, the mountains and the coast are made by those scripts.
+
 The map, the buildings, the robot and all other code are made for this site. The buildings are simplified from the general shape
 of the real ones; their owners have no part in this site.
 
