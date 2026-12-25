@@ -3,13 +3,10 @@
   nav: Amazon
   title: Amazon’s Industrial Robotics Group
   years: since Jul 2026
-  line: "Robotics Software Development Engineer Co-op"
+  line: "Robotics Software Development Engineer Co-op. Simulation, dexterous manipulation, sensors, locomotion."
   picture: Model of brick town houses by Boston harbour, with a clock tower behind them and the city’s towers in the haze.
   news: [industrial-robotics]
-  text: |
-    The group builds robots for manufacturing and industrial operations: foundation models for robotics, dexterous manipulation, locomotion and a sense of touch learned in simulation.
-
-    [How Amazon teaches robots to feel](https://www.amazon.science/blog/amazon-and-university-of-michigan-give-robots-a-sense-of-touch)
+  text: Simulation, dexterous manipulation, sensors, locomotion.
   projects: []
 - stop: la-jolla
   nav: Grad
