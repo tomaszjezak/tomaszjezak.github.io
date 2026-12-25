@@ -1,1 +1,219 @@
-<!DOCTYPE html> <html lang="en"> <head> <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"> <meta charset="utf-8"> <meta name="viewport" content="width=device-width,initial-scale=1"> <title> projects &amp; papers · Tomasz Jezak </title> <meta name="description" content="Tomasz Jezak | Robotics and machine learning at UC San Diego. Mobile robot demos, computer vision, and AI for construction estimating."> <link rel="canonical" href="https://tomaszjezak.github.io/projects/"> <link rel="stylesheet" href="/assets/css/lab.css"> <script defer crossorigin="anonymous" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script> <script defer src="/assets/js/lab.js"></script> </head> <body> <a class="skip" href="#main">Skip to content</a> <header class="nav wrap"> <a class="brand" href="/" aria-label="Tomasz Jezak home"><span>TJ</span><b>Tomasz Jezak</b></a> <nav> <a href="/">About</a><a href="/projects/">Projects &amp; papers</a><a class="external" href="https://github.com/tomaszjezak" rel="external nofollow noopener" target="_blank">GitHub ↗</a> </nav> </header> <main class="wrap" id="main"> <section class="catalog"> <div> <h1>Projects &amp; papers</h1> <a class="row-link" href="/projects/agentic-robots/"> <span> <small>CSE 252D</small> Agentic Solutions for General Purpose Robotics </span> <span>↗</span> </a> <a class="row-link" href="/projects/coverage-planning/"> <span> <small>CSE 276A · 5 demos</small> Mobile Robotics </span> <span>↗</span> </a> <a class="row-link" href="/projects/amazon-ml-pipeline/"> <span> Safety-Critical, Multi-Modal ML Pipeline and Dataset </span> <span>↗</span> </a> <a class="row-link" href="/projects/amazon-swarm-robotics/"> <span> Swarm Robotics Control </span> <span>↗</span> </a> <a class="row-link" href="/projects/autonomous-vehicle/"> <span> Campus Car Autonomy Stack </span> <span>↗</span> </a> <a class="row-link" href="/projects/blocky/"> <span> Blocky: Data Marketplace </span> <span>↗</span> </a> <a class="row-link" href="/projects/diffusion/"> <span> <small>UCLA CS 188 · Paper</small> Image Diffusion Fine-Tuning for Fan Art Generation </span> <span>↗</span> </a> <a class="row-link" href="/projects/aqa/"> <span> <small>UCLA · Paper</small> Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning </span> <span>↗</span> </a> </div> <section class="bench" aria-label="Interactive 3D project models"> <div class="bench-head"> <span class="label">Interactive lab / 3D</span><button class="reset" hidden type="button">Reset view ↺</button> </div> <div class="viewport"> <img class="poster" src="/assets/img/lab-arm.webp" alt="Illustration of the selected project"> <canvas hidden tabindex="0" aria-label="3D model. Drag or use arrow keys to orbit, plus and minus to zoom. Press space to run or pause."></canvas> </div> <div class="console"> <div class="readout"> <span class="status label" aria-live="polite">Illustrative model</span><span class="hint" hidden>Drag to orbit</span> </div> <button class="play pill" type="button" hidden>Run</button> </div> <div class="choices"> <a href="/projects/agentic-robots/" data-model="arm" data-action="Stack cubes" data-title="Agentic Solutions for General Purpose Robotics" aria-current="true">Bench arm</a> <a href="/projects/coverage-planning/" data-model="rover" data-action="Start coverage" data-title="Mobile Robotics">Rover</a> <a href="/projects/autonomous-vehicle/" data-model="autonomy" data-action="Drive route" data-title="Campus Car Autonomy Stack">Campus car</a> <a href="/projects/amazon-swarm-robotics/" data-model="fleet" data-action="Move fleet" data-title="Swarm Robotics Control">Fleet</a> <a href="/projects/aqa/" data-model="learning" data-action="Match vectors" data-title="Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning">AI search</a> </div> <a class="project-link" href="/projects/agentic-robots/"><span>Agentic Solutions for General Purpose Robotics</span> ↗</a> </section> </section> </main> <footer class="wrap"> <span>© 2026 Tomasz Jezak</span> <nav> <a href="https://www.youtube.com/@tomaszjezak0" rel="external nofollow noopener" target="_blank">YouTube ↗</a><a href="https://www.linkedin.com/in/tomasz-jezak" rel="external nofollow noopener" target="_blank">LinkedIn ↗</a><a href="https://github.com/tomaszjezak" rel="external nofollow noopener" target="_blank">GitHub ↗</a> </nav> </footer> </body> </html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    
+    
+    
+    <title>Projects &amp; papers · Tomasz Jezak</title>
+    <meta name="description" content="Tomasz Jezak | Robotics and machine learning at UC San Diego. Mobile robot demos, computer vision, and AI for construction estimating.">
+    
+      <link rel="canonical" href="https://tomaszjezak.github.io/projects/">
+    
+    <meta property="og:title" content="Projects &amp; papers · Tomasz Jezak">
+    <meta property="og:description" content="Tomasz Jezak | Robotics and machine learning at UC San Diego. Mobile robot demos, computer vision, and AI for construction estimating.">
+    <meta property="og:url" content="https://tomaszjezak.github.io/projects/">
+    <meta property="og:image" content="https://tomaszjezak.github.io/assets/img/first-screen.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#f4f3ef">
+    <link rel="icon" href="/assets/img/mark.svg" type="image/svg+xml">
+    <link rel="preload" href="/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/css/site.css?1798236127">
+    <script>
+      // Before the first paint: the chosen colours, else the light sheet.
+      try { document.documentElement.dataset.theme = localStorage.theme || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }
+    </script>
+  </head>
+  <body class="">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top wrap">
+      <a class="brand" href="/#top" aria-label="Tomasz Jezak, home"><span aria-hidden="true">TJ</span></a>
+      <nav aria-label="Main">
+        <a class="stop" href="/#ucla">Undergrad</a><a class="stop" href="/#la-jolla">Grad</a><a class="stop" href="/#harbour">Amazon</a>
+        <a href="/#about">About</a>
+        <a href="/projects/" aria-current="page">Projects<span class="long"> &amp; papers</span></a>
+        <button class="theme" type="button" aria-label="Switch between light and dark"></button>
+      </nav>
+    </header>
+    <main id="main" class="wrap">
+  <h1>Projects &amp; papers</h1>
+  
+<ul class="cards">
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/agentic-robots/">
+        <span class="picture"><img src="/assets/img/lab-arm.webp" alt="" loading="lazy"></span>
+        <h3>Agentic Solutions for General Purpose Robotics</h3>
+        <p>Alexiy Buynitsky, Conor McGartoll, Marco Lorenz, and Tomasz Jezak · UC San Diego</p>
+        <small>CSE 252D</small>
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/coverage-planning/">
+        <span class="picture"><img src="/assets/img/lab-rover.webp" alt="" loading="lazy"></span>
+        <h3>Mobile Robotics</h3>
+        <p>Five experiments on a Wave Rover, from open-loop driving to mapping and autonomous coverage. With Bryce Hackel at UC San Diego.</p>
+        <small>CSE 276A · 5 demos</small>
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/amazon-ml-pipeline/">
+        <span class="picture"><img src="/assets/img/ml-pipeline.webp" alt="" loading="lazy"></span>
+        <h3>Safety-Critical, Multi-Modal ML Pipeline and Dataset</h3>
+        <p>Large-scale ML pipeline and human detection dataset at Amazon Robotics</p>
+        
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/amazon-swarm-robotics/">
+        <span class="picture"><img src="/assets/img/swarm-robots.webp" alt="" loading="lazy"></span>
+        <h3>Swarm Robotics Control</h3>
+        <p>Multi-robot control system for warehouse robots at Amazon Robotics</p>
+        
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/autonomous-vehicle/">
+        <span class="picture"><img src="/assets/img/campus-car.webp" alt="" loading="lazy"></span>
+        <h3>Campus Car Autonomy Stack</h3>
+        <p>Localization and ROS2 development at UCSD Cognitive Robotics Lab</p>
+        
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/blocky/">
+        <span class="picture"><img src="/assets/img/blocky.webp" alt="" loading="lazy"></span>
+        <h3>Blocky: Data Marketplace</h3>
+        <p>Custom data marketplace for reducing AI bias</p>
+        
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/diffusion/">
+        <span class="picture"><img src="/assets/img/diffusion.webp" alt="" loading="lazy"></span>
+        <h3>Image Diffusion Fine-Tuning for Fan Art Generation</h3>
+        <p>Fine-tuning Stable Diffusion for Fan Art generation</p>
+        <small>UCLA CS 188 · Paper</small>
+      </a>
+    </li>
+  
+    
+    
+    <li>
+      <a class="card" href="/projects/aqa/">
+        <span class="picture"><img src="/assets/img/aqa.webp" alt="" loading="lazy"></span>
+        <h3>Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning</h3>
+        <p>Dense retrieval with Supervised Contrastive Learning for the KDD Cup 2024</p>
+        <small>UCLA · Paper</small>
+      </a>
+    </li>
+  
+</ul>
+
+  <section class="bench" aria-label="Interactive 3D project models">
+  
+  
+  
+  <div class="bench-head"><span class="label">Interactive lab / 3D</span><button class="reset" hidden type="button">Reset view ↺</button></div>
+  <div class="viewport">
+    <img class="poster" src="/assets/img/lab-arm.webp" alt="Illustration of the selected project" loading="lazy">
+    <canvas hidden tabindex="0" aria-label="3D model. Drag or use arrow keys to orbit, plus and minus to zoom. Press space to run or pause."></canvas>
+  </div>
+  <div class="console">
+    <div class="readout"><span class="status label" aria-live="polite">Illustrative model</span><span class="hint" hidden>Drag to orbit</span></div>
+    <button class="play pill" type="button" hidden>Run</button>
+  </div>
+  <div class="choices">
+    
+      
+      <a
+        href="/projects/agentic-robots/"
+        data-model="arm"
+        data-action="Stack cubes"
+        data-title="Agentic Solutions for General Purpose Robotics"
+        aria-current="true"
+      >Bench arm</a>
+    
+      
+      <a
+        href="/projects/coverage-planning/"
+        data-model="rover"
+        data-action="Start coverage"
+        data-title="Mobile Robotics"
+        
+      >Rover</a>
+    
+      
+      <a
+        href="/projects/autonomous-vehicle/"
+        data-model="autonomy"
+        data-action="Drive route"
+        data-title="Campus Car Autonomy Stack"
+        
+      >Campus car</a>
+    
+      
+      <a
+        href="/projects/amazon-swarm-robotics/"
+        data-model="fleet"
+        data-action="Move fleet"
+        data-title="Swarm Robotics Control"
+        
+      >Fleet</a>
+    
+      
+      <a
+        href="/projects/aqa/"
+        data-model="learning"
+        data-action="Match vectors"
+        data-title="Academic Question Answering using Dense Retrieval with Supervised Contrastive Learning"
+        
+      >AI search</a>
+    
+  </div>
+  
+    <a class="project-link" href="/projects/agentic-robots/"><span>Agentic Solutions for General Purpose Robotics</span> ↗</a>
+</section>
+<script defer crossorigin="anonymous" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" src="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.min.js"></script>
+<script defer src="/assets/js/lab.js"></script>
+
+</main>
+
+    <footer class="wrap">
+      <span>© 2026 Tomasz Jezak</span>
+      <nav aria-label="Elsewhere">
+        <a href="https://github.com/tomaszjezak">GitHub</a>
+        <a href="https://www.linkedin.com/in/tomasz-jezak">LinkedIn</a>
+        <a href="https://www.youtube.com/@tomaszjezak0">YouTube</a>
+      </nav>
+    </footer>
+    <script>
+      document.querySelector('.theme').addEventListener('click', () => {
+        const root = document.documentElement, next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.theme = next; } catch {}
+      });
+    </script>
+  </body>
+</html>
