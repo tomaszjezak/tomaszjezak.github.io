@@ -204,6 +204,9 @@ article.detail { margin: 28px auto 0; }
   .demos a { grid-template-columns: 112px minmax(0, 1fr); gap: 14px; font-size: 15px; }
   .bench-head, .console { padding-inline: 16px; }
 }
+@media (max-width: 370px) {
+  .top nav { font-size: 14px; gap: 11px; } /* or the first link touches the logo */
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; }
