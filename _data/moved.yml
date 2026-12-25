@@ -20,7 +20,6 @@
 "/":
   title: Tomasz Jezak
   from:
-    - /_pages/dropdown/
     - /assets/html/relativity.html
     - /assets/jupyter/blog.ipynb.html
     - /assets/plotly/demo.html
