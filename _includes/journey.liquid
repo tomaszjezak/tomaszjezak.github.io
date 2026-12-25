@@ -1,6 +1,6 @@
 <div class="journey calm over">
   <div class="stage">
-    {% assign story = 'Four places, newest first: Boston harbour, UC San Diego in La Jolla, the works at the edge of Boston, and UCLA. A robot drives from one to the next, and at each its buildings rise from their floor plans.' %}
+    {% assign story = 'Four places, newest first: a robotics lab on the Boston waterfront, UC San Diego in La Jolla, the works at the edge of Boston, and UCLA. A robot drives from one to the next, crossing a satellite map of the country in between, and at each its buildings rise from their floor plans.' %}
     <canvas tabindex="0" aria-label="Live simulation. {{ story }} Drive with W, A, S, D or the arrow keys. Click the road to send the robot there, click a box to push it."></canvas>
     {% assign looks = 'light,dark' | split: ',' %}{% assign shapes = 'wide,tall' | split: ',' %}
     <div class="earth">
@@ -16,6 +16,11 @@
           <svg class="{{ shape }}" viewBox="0 0 {{ map.size }}" aria-hidden="true"><path class="edge" d="{{ map.way }}"/><path d="{{ map.way }}"/><path class="arrows" d="{{ map.arrows }}"/></svg>
         {% endfor %}
       </div>
+      <div class="trip" aria-hidden="true">
+        {% for look in looks %}<img class="still{% if look == 'dark' %} night{% endif %}" data-src="{{ '/assets/img/america-near-' | append: look | append: '.webp' | relative_url }}" alt="">{% endfor %}
+        <svg viewBox="0 0 {{ site.data.map.wide.size }}"><path class="edge" d="{{ site.data.map.wide.way }}"/><path class="way" d="{{ site.data.map.wide.way }}"/><path class="gone"/></svg>
+      </div>
+      <img class="me" src="{{ '/assets/img/model-robot.webp' | relative_url }}" alt="" aria-hidden="true" width="240" height="240" loading="lazy">
       {% for c in site.data.journey reversed %}
         {% assign wide = site.data.map.wide[c.stop] %}{% assign tall = site.data.map.tall[c.stop] %}
         <a class="dot" href="#{{ c.stop }}" data-stop="{{ c.stop }}" tabindex="-1" aria-hidden="true" style="--x:{{ wide[0] }};--y:{{ wide[1] }};--tx:{{ tall[0] }};--ty:{{ tall[1] }}"><i>{{ forloop.rindex }}</i></a>

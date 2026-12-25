@@ -60,7 +60,7 @@ c = mix(c, col(.115, .115, .056), where * step(.02, .25, h)); c = mix(c, col(.05
 c = mix(c, col(.86, .88, .92), step(2.75, 3.1, h + noise(1.2, 26) * .25 + (Y - 20) * .012) * step(.55, .8, n[..., 2]) * step(24, 31, Y))
 basin = np.exp(-((X + 58) / 27) ** 4 - ((Y - 10) / 19) ** 4) * step(2.4, .2, h) # round Los Angeles brush covers the ground
 c = mix(c, mix(col(.150, .150, .072), col(.075, .092, .038), np.clip(.45 + .8 * noise(2.6, 31) + .5 * noise(.9, 32), 0, 1)), basin * .9)
-for x0, y0, x1, y1 in ((-71, -23, -48, -6), (-64, -45, -50, -32)): # watered ground round the two campuses, running out into the dry land
+for x0, y0, x1, y1 in ((-71, -27, -40, -2), (-64, -54, -38, -28)): # watered ground round the two campuses, running out into the dry land
     away = np.hypot(np.maximum(np.maximum(x0 - X, X - x1), 0), np.maximum(np.maximum(y0 - Y, Y - y1), 0)) + noise(3.2, 35) * 2.6 + noise(1.0, 36) * 1.2
     c = mix(c, mix(col(.050, .085, .024), col(.105, .115, .045), step(1, 8, away)), step(13, 2.5, away) * .92)
 town = step(28, 38, X) * step(86, 80, X) * step(-3, 5, Y) * step(40, 34, Y) # trodden ground and late grass round Boston

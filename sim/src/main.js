@@ -6,6 +6,7 @@ import { createWork } from './work.js';
 import { createPilot } from './pilot.js';
 import { createView } from './view.js';
 import { createBody } from './body.js';
+import { shared } from './matter.js';
 import { props } from './places.js';
 import { road, stops } from './world.js';
 
@@ -24,8 +25,8 @@ export async function start(journey, base) {
   ]);
   const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
 
-  const keys = new Set();
-  let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0, settled = false, over = true, down = 0, at = 0, came = -1; // over: the map is what one looks at; down: how far one has come down from it, to place `at`; came: the place one left
+  const keys = new Set(), there = stops.map(() => 0);
+  let thumb = 0, steering = false, visible = true, paused = false, frame = 0, before = 0, time = 0, count = 0, slow = 0, spent = 0, settled = false, over = true, down = 0, up = 0, at = 0, came = -1; // over: the map is what one looks at; down: how far one has come down from it, to place `at`; up: how far one has risen from a place to the map between two of them; came: the place one left
 
   // The page is the road: each chapter is a stop, and between two chapters lies the way from one to the next.
   const middles = () => chapters.map(c => { const r = c.getBoundingClientRect(); return r.top + r.height / 2 - innerHeight / 2; });
@@ -50,13 +51,24 @@ export async function start(journey, base) {
     const was = over; over = !steering && scrollY < innerHeight * 0.42; pilot.hold = over; journey.classList.toggle('over', over);
     if (over && !was) at = pilot.stop;
     if (was && !over) { at = Math.max(0, chapters.findLastIndex(c => c.getBoundingClientRect().top < innerHeight)); if (Math.abs(pilot.s - pilot.marks[at].s) > 12) pilot.land(at); } // it waits where one comes down
-    if (over !== was) { if (paused) { down = over ? 0 : 1; sink(0); camera(0, true); view.draw(); } run(); }
+    if (over !== was) { if (paused) { down = over ? 0 : 1; up = 0; sink(0); rise(0); camera(0, true); view.draw(); } run(); }
   };
   /** One move from the map to a place: the map grows round it until it gives way to the place itself, seen from as high up. */
+  const gentle = t => t * t * t * (t * (t * 6 - 15) + 10), centre = () => [(earth.clientWidth + view.beside) / 2, earth.clientHeight * (view.beside ? 0.52 : 0.33)];
+  const show = (node, seen) => { node.style.visibility = seen > 0 ? 'visible' : 'hidden'; node.style.opacity = seen; };
   function sink(dt) {
-    down = clamp(down + (over ? -dt / 1.1 : dt / 1.6), 0, 1); const t = down * down * down * (down * (down * 6 - 15) + 10), d = dots[at], x = d.offsetLeft + d.offsetWidth / 2, y = d.offsetTop + d.offsetHeight / 2, w = earth.clientWidth, h = earth.clientHeight;
-    earth.style.visibility = t < 0.85 ? '' : 'hidden'; if (t >= 0.85) return; earth.style.opacity = 1 - smooth((t - 0.4) / 0.4);
-    ground.style.setProperty('--line', 1 - smooth(t * 4)); ground.style.transformOrigin = `${x - ground.offsetLeft}px ${y - ground.offsetTop}px`; ground.style.transform = t ? `translate(${((w + view.beside) / 2 - x) * t}px, ${(h * (view.beside ? 0.52 : 0.35) - y) * t}px) scale(${18 ** t})` : '';
+    down = clamp(down + (over ? -dt / 1.1 : dt / 1.6), 0, 1); const t = gentle(down), d = dots[at], x = d.offsetLeft + d.offsetWidth / 2, y = d.offsetTop + d.offsetHeight / 2, [cx, cy] = centre();
+    show(ground, 1 - smooth((t - 0.4) / 0.4)); if (t >= 0.85) return;
+    ground.style.setProperty('--line', 1 - smooth(t * 4)); ground.style.transformOrigin = `${x - ground.offsetLeft}px ${y - ground.offsetTop}px`; ground.style.transform = t ? `translate(${(cx - x) * t}px, ${(cy - y) * t}px) scale(${18 ** t})` : '';
+  }
+  // Between two places: the same map from nearer, and the robot crossing it along the line. No made-up country under its wheels.
+  const trip = earth.querySelector('.trip'), me = earth.querySelector('.me'), line = trip.querySelector('.way').getAttribute('d').match(/M[^M]+/g), gone = trip.querySelector('.gone'), pieces = line.map(d => { const p = gone.cloneNode(); p.setAttribute('d', d); return p; }), [mapW, mapH] = trip.querySelector('svg').getAttribute('viewBox').split(' ').slice(2).map(Number), CLEAR = 8;
+  function rise(dt) {
+    const { marks } = pilot, s = pilot.s, want = !over && down === 1 && pilot.away > CLEAR, was = up; up = clamp(up + (want ? dt / 0.9 : -dt / 1.1), 0, 1); pilot.wait = want && up < 0.7; if (!up && !was) return;
+    const i = clamp(marks.findLastIndex(m => m.s <= s), 0, marks.length - 2), from = marks[i].s + CLEAR + 4, to = marks[i + 1].s - CLEAR - 4, f = clamp((s - from) / (to - from), 0, 1), p = pieces[i], l = p.getTotalLength(), q = p.getPointAtLength(l * f), q2 = p.getPointAtLength(Math.min(l, l * f + 4)), q0 = p.getPointAtLength(Math.max(0, l * f - 4));
+    const w = earth.clientWidth, h = earth.clientHeight, W = Math.max(w, h * mapW / mapH) * (view.beside ? 1.55 : 2.1), H = W * mapH / mapW, S = 16 ** (1 - gentle(up)), seen = smooth((up - 0.3) / 0.35), [cx, cy] = centre(), px = q.x / mapW * W * S, py = q.y / mapH * H * S, tx = clamp(cx - px, w - W * S, 0), ty = clamp(cy - py, h - H * S, 0);
+    show(trip, seen); show(me, seen); trip.style.width = `${W}px`; trip.style.height = `${H}px`; trip.style.transform = `translate(${tx}px, ${ty}px) scale(${S})`; trip.style.setProperty('--line', smooth(up * 3 - 2));
+    gone.setAttribute('d', p.getAttribute('d')); gone.style.strokeDasharray = `${l * f} ${l}`; const v = Math.sign(pilot.speed || 1), west = (q2.x - q0.x) * v < 0; me.style.transform = `translate(${tx + px}px, ${ty + py + Math.sin(time * 19) * Math.min(1, Math.abs(pilot.speed) / 30)}px) scaleX(${west ? 1 : -1}) rotate(${clamp((q2.y - q0.y) * (q2.x > q0.x ? 1 : -1) * 2, -9, 9)}deg)`;
   }
   addEventListener('scroll', lift, { passive: true });
   function dive(i) { steering = false; keys.clear(); const r = chapters[i].getBoundingClientRect(); scrollBy({ top: r.top + (view.beside ? Math.min(r.height * 0.3, innerHeight * 0.62) : 0), behavior: 'instant' }); pilot.land(i); lift(); chapters[i].querySelector('h2').focus({ preventScroll: true }); }
@@ -71,18 +83,14 @@ export async function start(journey, base) {
     return Math.sign(along);
   }
 
-  // The picture: close and framed at a stop, higher the further it is from one, so that the whole map comes into view.
+  // The picture: close and framed at a stop; on the way to and from the map from higher up. What lies outside the place is haze.
   function camera(dt, snap) {
-    const p = road.point(pilot.s), here = stops[pilot.stop], stop = here.eye, away = pilot.away, out = smooth((away - 3) / 24);
-    const far = Math.exp(Math.log(stop.far) * (1 - out) + Math.log(30 + Math.min(190, away * 2.5)) * out) * view.wide, tilt = stop.tilt * (1 - out) + (0.72 + Math.min(0.4, away / 160)) * out, turn = stop.turn * (1 - out);
-    const [x, y, z] = [stop.look[0] * (1 - out) + p.x * out, stop.look[1] * (1 - out) + p.y * out, stop.look[2] * (1 - out)];
-    view.air += ((here.air ?? 40) * (1 - out) + 40 * out - view.air) * Math.min(1, dt * 2);
-    const k = snap ? 1 : 1 - Math.exp(-dt * Math.min(3, 0.7 + time * 0.35));
-    const aim = { far, tilt, turn, x, y, z };
-    if (down < 1) { const t = smooth(down), s = stops[at].eye; Object.assign(eye, { far: s.far * view.wide * 9 ** (1 - t), tilt: 1.45 + (s.tilt - 1.45) * smooth(t * 1.15 - 0.15), turn: s.turn, x: s.look[0], y: s.look[1], z: s.look[2] * t, dx: 0, dy: 0 }); } else
+    const i = down < 1 ? at : pilot.stop, here = stops[i], stop = here.eye, p = road.point(pilot.s), m = road.point(pilot.marks[i].s), follow = Math.min(1, 5 / Math.max(1, pilot.away)) * 0.5, high = down < 1 ? 1 - smooth(down) : smooth(up), most = down < 1 ? 9 : 5;
+    const aim = { far: stop.far * view.wide * most ** high, tilt: stop.tilt + (1.4 - stop.tilt) * smooth(high * 1.15), turn: stop.turn, x: stop.look[0] + (p.x - m.x) * follow, y: stop.look[1] + (p.y - m.y) * follow, z: stop.look[2] * (1 - high) };
+    shared.stage.value.set(...here.stage); shared.inland.value = here.inland ?? 0; view.air = here.air ?? 40; const k = snap || high > 0.001 ? 1 : 1 - Math.exp(-dt * Math.min(3, 0.7 + time * 0.35));
     eye.far *= Math.exp(Math.log(aim.far / eye.far) * k); eye.tilt += (aim.tilt - eye.tilt) * k; eye.turn += turnBack(aim.turn - eye.turn) * k; for (const c of ['x', 'y', 'z']) eye[c] += (aim[c] - eye[c]) * k;
-    if (Math.abs(pilot.speed) > 3) { eye.dx *= 1 - k; eye.dy *= 1 - k; }
-    view.settle(smooth(1 - chapters[0].getBoundingClientRect().top / innerHeight)); view.shoot(sim.state.x, sim.state.y, pilot.s);
+    if (high > 0) { eye.dx *= 1 - high; eye.dy *= 1 - high; }
+    view.settle(smooth(1 - chapters[0].getBoundingClientRect().top / innerHeight)); view.shoot();
   }
 
   function advance(dt) {
@@ -91,13 +99,15 @@ export async function start(journey, base) {
     if (way) steering = true;
     pilot.tick(dt, way);
     if (steering) { scrollBy({ top: toPage(), behavior: 'instant' }); if (!way && Math.abs(pilot.speed) < 0.05) steering = false; }
-    view.grow(dt, time, stops.map((_, i) => drywall.panels.find(p => p.stop === i).state)); view.things(sim); body.pose(sim, work, dt); if (down < 1 || over) sink(dt); camera(dt);
+    // The house goes up while one arrives; the last wall is the robot's.
+    stops.forEach((_, i) => { there[i] = i === (down < 1 ? at : pilot.stop) && up < 0.9 && !(over && down === 0) ? Math.min(0.94, there[i] + dt / 6 * (up > 0.3 || down < 0.6 ? 0.3 : 1)) : 0; });
+    view.grow(dt, time, stops.map((_, i) => Math.max(there[i], drywall.panels.find(p => p.stop === i)?.state ?? 1))); view.things(sim); body.pose(sim, work, dt); if (down < 1 || over) sink(dt); rise(dt); camera(dt);
     journey.dataset.stop = pilot.away < 12 ? stops[pilot.stop].id : 'road';
   }
   function tick(now) {
     frame = requestAnimationFrame(tick);
     const dt = clamp((now - before) / 1000, 0, 0.1), t0 = performance.now();
-    before = now; advance(dt); if (over && down === 0) { run(); return; } view.draw(false); // shadows at every second picture are quick enough
+    before = now; advance(dt); if (over && down === 0) { run(); return; } if (up < 1) view.draw(false); // shadows at every second picture are quick enough
     // Too slow for this screen: fewer pixels, in steps, and never back up.
     spent += performance.now() - t0; count++; slow += dt;
     if (count === 90) {
@@ -131,6 +141,7 @@ export async function start(journey, base) {
   canvas.addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, dx: eye.dx, dy: eye.dy, moved: false }; });
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;
+    view.hand = e.target === canvas && !over ? view.reach(e.clientX, e.clientY) : null;
     if (!press) { work.look = e.target === canvas ? view.pick(e.clientX, e.clientY).place ?? work.look : null; return; }
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (Math.hypot(dx, dy) > 6) press.moved = true;
@@ -155,7 +166,7 @@ export async function start(journey, base) {
   if (!over) camera(0, true); advance(1 / 60); await view.warm(); view.draw();
   journey.classList.add('live');
   run();
-  const first = view.better(), ready = first.then(() => new Promise(r => (window.requestIdleCallback ?? setTimeout)(r, { timeout: 1500 }))).then(() => view.rest()).then(() => { settled = true; count = slow = spent = 0; if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
+  const first = view.better(), ready = first.then(() => new Promise(r => (window.requestIdleCallback ?? setTimeout)(r, { timeout: 1500 }))).then(() => view.rest()).then(() => { const near = () => { for (const m of trip.querySelectorAll('[data-src]')) if (m.classList.contains('night') === (look() === 'dark') && !m.src) m.src = m.dataset.src; }; near(); new MutationObserver(near).observe(document.documentElement, { attributeFilter: ['data-theme'] }); }).then(() => { settled = true; count = slow = spent = 0; if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
   return {
     first, ready, // the first stop as it should look; everything
     sim, drywall, work, view, pilot, stops, dive, climb,

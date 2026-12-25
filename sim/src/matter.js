@@ -11,7 +11,8 @@ function grains() { const d = new Uint8Array(65536); let s = 77; for (let i = 0;
 /** Shared by all materials: replaced once the full pictures have arrived. */
 export const shared = {
   mist: { value: new THREE.Vector4(1, 1, 0, 0) }, // width and height of the picture, how much, 1 beside a card or 0 above it
-  grains: { value: grains() }, tones: { value: null }, reliefs: { value: null }, night: { value: 0 }, clock: { value: 0 },
+  stage: { value: new THREE.Vector4(0, 0, 14, 26) }, // middle of the place, how far it is clear, where it ends in haze
+  inland: { value: 0 }, grains: { value: grains() }, tones: { value: null }, reliefs: { value: null }, night: { value: 0 }, clock: { value: 0 },
 };
 
 const strip = (size, depth, filter) => {
@@ -53,7 +54,7 @@ export async function loadSky(renderer, url) {
       const i = (y * w + x) * 4, up = (0.5 - (y + 0.5) / h) * Math.PI; // height above the horizon
       for (let c = 0; c < 3; c++) L[c] = (p[i + c] / 255) ** 2.2 * 4;
       const below = Math.min(1, Math.max(0, -up / 0.12)), g = night ? [0.020, 0.026, 0.045] : [0.50, 0.44, 0.35];
-      if (night) { const grey = (L[0] + L[1] + L[2]) / 3, warm = Math.exp(-Math.max(up, 0) * 5) * (0.5 + 0.5 * Math.cos((x / w - 0.98) * 2 * Math.PI)); L[0] = grey * 0.045 + 0.35 * warm; L[1] = grey * 0.075 + 0.17 * warm; L[2] = grey * 0.17 + 0.10 * warm; }
+      if (night) { const grey = (L[0] + L[1] + L[2]) / 3, warm = Math.exp(-Math.max(up, 0) * 5) * (0.5 + 0.5 * Math.cos((x / w - 0.98) * 2 * Math.PI)); L[0] = grey * 0.045 + 0.05 * warm; L[1] = grey * 0.075 + 0.055 * warm; L[2] = grey * 0.17 + 0.09 * warm; }
       const o = ((h - 1 - y) * w + x) * 4; for (let c = 0; c < 3; c++) d[o + c] = half(L[c] * (1 - below) + g[c] * below); d[o + 3] = half(1);
     }
     const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
@@ -64,7 +65,8 @@ export async function loadSky(renderer, url) {
 }
 
 /** How much of a spot lies in haze: more far away, and most where the name stands at the opening, a bank of sea mist behind the houses. */
-export const MIST = `uniform vec4 mist;
+export const MIST = `uniform vec4 mist, stage; uniform float inland; varying vec3 vFogAt;
+  float beyond() { return smoothstep(stage.z, stage.w, distance(vFogAt.xy, stage.xy)); } // each place is a stage of its own: what lies outside is haze
   float hazed(float d) { float far = max(d - fogNear, 0.0) / fogFar; vec2 q = gl_FragCoord.xy / mist.xy; float bank = mist.w > 0.5 ? smoothstep(0.95, 0.35, q.x) * smoothstep(0.42, 0.8, q.y) : smoothstep(0.52, 0.72, q.y);
     return 1.0 - exp(-far - 9.0 * mist.z * bank * max(smoothstep(-0.02, 0.32, far), 0.55 * smoothstep(30.0, 70.0, fogNear))); }`;
 // Haze: thin near the picture, thicker behind it, in the tone of the page.
@@ -74,10 +76,16 @@ THREE.ShaderChunk.fog_pars_fragment = `
 #endif`;
 THREE.ShaderChunk.fog_fragment = `
 #ifdef USE_FOG
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, hazed(vFogDepth));
+  #ifdef FAR
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - (1.0 - hazed(vFogDepth)) * (1.0 - beyond() * inland));
+  #else
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - (1.0 - hazed(vFogDepth)) * (1.0 - beyond()));
+  #endif
 #endif`;
+THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying float vFogDepth; varying vec3 vFogAt;\n#endif';
+THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDepth = -mvPosition.z; vFogAt = cameraPosition + transpose(mat3(viewMatrix)) * mvPosition.xyz;\n#endif';
 // Materials that are not dressed read the mist as well.
-THREE.Material.prototype.onBeforeCompile = s => { s.uniforms.mist = shared.mist; };
+THREE.Material.prototype.onBeforeCompile = s => { s.uniforms.mist = shared.mist; s.uniforms.stage = shared.stage; s.uniforms.inland = shared.inland; };
 
 export const NOISE = `
   float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
@@ -114,6 +122,6 @@ export const solid = (name, tint = [1, 1, 1]) => dressed(new THREE.MeshStandardM
 /** Adds the shared values to a material and lets \`edit\` change its shader. */
 export function dressed(material, key, edit, uniforms = {}) {
   material.customProgramCacheKey = () => key;
-  material.onBeforeCompile = s => { Object.assign(s.uniforms, { grains: shared.grains, tones: shared.tones, reliefs: shared.reliefs, night: shared.night, clock: shared.clock, mist: shared.mist }, uniforms); edit?.(s); };
+  material.onBeforeCompile = s => { Object.assign(s.uniforms, { grains: shared.grains, tones: shared.tones, reliefs: shared.reliefs, night: shared.night, clock: shared.clock, mist: shared.mist, stage: shared.stage, inland: shared.inland }, uniforms); edit?.(s); };
   return material;
 }

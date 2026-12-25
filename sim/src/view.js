@@ -4,13 +4,14 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOARD, SHEET, run } from './drywall.js';
 import { buildings, grounds, quay, walls } from './places.js';
-import { borders, place, road, stops } from './world.js';
+import { road, stops } from './world.js';
 import { assemble, lay as layOut } from './kit.js';
 import { DROP, createLand } from './land.js';
 import { CORNERS, LEAN, MATTER, NOISE, dressed, layer, loadMatter, loadSky, shared, solid } from './matter.js';
 import { createFlora } from './flora.js';
 import { SUN } from './flora-frames.js';
 import { createShade } from './shade.js';
+import { createLab } from './lab.js';
 import { createCity, yard } from './boston.js';
 
 const LOOKS = {
@@ -169,45 +170,28 @@ export async function createView(canvas, look, drywall, props, base) {
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 2048 : 4096); sun.shadow.radius = small ? 1.5 : 2.4; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
 
-  // Ink and chalk: the floor plans, borders, rivers and the chart.
-  const pen = new Pen(), rivers = new Pen(), bounds = new Pen(), chart = new Pen(), kits = buildings.map(b => b.kit());
+  // The floor plans.
+  const pen = new Pen(), kits = buildings.map(b => b.kit());
   for (const k of kits) for (const l of k.ink) pen.line(...l.slice(0, 4), l[4] ?? 0.022);
   for (const w of walls) { const r = run(w); for (const d of [-w.t / 2, w.t / 2]) { const [a, b] = [r.at(0), r.at(r.length)]; pen.line(a[0] - r.uy * d, a[1] + r.ux * d, b[0] - r.uy * d, b[1] + r.ux * d, 0.028); } }
   for (const s of stops) { pen.arc(s.at[0], s.at[1], 0.34, 0, 2 * Math.PI, 0.03); pen.line(s.at[0] - 0.5, s.at[1], s.at[0] + 0.5, s.at[1], 0.014); pen.line(s.at[0], s.at[1] - 0.5, s.at[0], s.at[1] + 0.5, 0.014); }
-  const river = [[-93.3, 46], [-92.6, 44.4], [-91.2, 43], [-90.4, 41.5], [-91.2, 40], [-90.2, 38.7], [-89.2, 37], [-90, 35], [-91.1, 33.2], [-91.5, 31.3], [-90, 29.7]].map(p => place(...p)), missouri = [[-111.5, 46.5], [-104, 47.9], [-100.6, 46], [-98, 42.8], [-95.8, 41], [-94.6, 39.1], [-90.3, 38.8]].map(p => place(...p));
+
   // Paint on the yard: bays, a hatched strip to keep free, a line to stop at.
   const paint = new Pen(), gold = new Pen(); for (let i = 0; i < 10; i++) paint.line(53.6 + i * 0.95, 7.2, 53.6 + i * 0.95, 10.1, 0.05); paint.line(53.6, 7.2, 62.15, 7.2, 0.05); for (let i = 0; i < 4; i++) paint.line(49.1, 6.0 + i * 1.55, 51.9, 6.0 + i * 1.55, 0.05); paint.line(51.75, 11.85, 53.25, 11.85, 0.12); for (let i = 0; i < 16; i++) gold.line(53.7 + i * 0.5, 10.65, 54.0 + i * 0.5, 11.05, 0.05); gold.path([[53.6, 10.65], [61.7, 10.65], [61.7, 11.05], [53.6, 11.05]], 0.045, true);
   for (const [p, c] of [[paint, 0xd8d5cb], [gold, 0xc58f1c]]) { const g = p.geometry(), n = new Float32Array(g.attributes.position.count * 3); for (let i = 2; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); const m = new THREE.Mesh(g, dressed(new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'paint', s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = position.xy;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vOn; ${NOISE}`).replace('#include <color_fragment>', 'diffuseColor.a *= 0.35 + 0.6 * smoothstep(0.2, 0.55, noise(vOn * 9.0) * 0.6 + noise(vOn * 31.0) * 0.4);'); })); m.position.z = 0.011; m.receiveShadow = true; scene.add(m); }
-  const curve = points => new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(points.length * 8).map(v => [v.x, v.y]);
-  for (const r of [river, missouri]) rivers.path(curve(r), 0.34);
-  for (const b of borders) { // dashed, on land only by nature of the list
-    const p = []; for (let i = 0; i < b.length; i += 2) p.push(place(b[i], b[i + 1]));
-    for (let i = 0; i + 1 < p.length; i++) { const [a, c] = [p[i], p[i + 1]], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(l / 1.5)); for (let k = 0; k < n; k++) { const f = k / n, g = (k + 0.62) / n; bounds.line(a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f, a[0] + (c[0] - a[0]) * g, a[1] + (c[1] - a[1]) * g, 0.11); } }
-  }
-  // North arrow, out in the Gulf; no scale, the places are drawn far too large for one.
-  const N = [33, -49];
-  chart.arc(...N, 2.5, 0, 2 * Math.PI, 0.12); chart.line(N[0], N[1] - 3.3, N[0], N[1] + 3.6, 0.1); chart.line(N[0], N[1] + 3.6, N[0] - 0.9, N[1] - 1.2, 0.14); chart.line(N[0], N[1] + 3.6, N[0] + 0.9, N[1] - 1.2, 0.14); chart.line(N[0] - 0.9, N[1] - 1.2, N[0], N[1] - 0.3, 0.14); chart.line(N[0] + 0.9, N[1] - 1.2, N[0], N[1] - 0.3, 0.14);
   const inkOf = (p, z, opacity) => { const m = new THREE.Mesh(p.geometry(), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, opacity })); m.position.z = z; scene.add(m); return m; };
-  const lines = inkOf(pen, 0.012, 0.6), faint = inkOf(bounds, 0.004, 0.2), key = inkOf(chart, -DROP + 0.03, 0.7);
-  { const g = rivers.geometry(), n = new Float32Array(g.attributes.position.count * 3).fill(0); for (let i = 2; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x24444c, roughness: 0.12, side: THREE.DoubleSide })); m.position.z = 0.006; m.receiveShadow = true; scene.add(m); }
+  const lines = inkOf(pen, 0.012, 0.6);
   const sharp = renderer.capabilities.getMaxAnisotropy();
-  // Town names for the view from above; they fade when one comes close. The buildings' names are small and stay.
-  const names = lettering([['PACIFIC', -84, -14, 2.6, Math.PI / 2], ['ATLANTIC', 88, -9, 2.6, Math.PI / 2.6], ['N', 33, -43.6, 2]], sharp, true);
+  // The buildings' names on the ground.
   const letters = lettering([['ROYCE HALL', -60.5, -5.3, 0.42], ['POWELL LIBRARY', -53.4, -22, 0.42], ['GEISEL LIBRARY', -57.6, -44, 0.42]], sharp);
-  letters.position.z = 0.013; names.position.z = 0.02; names.renderOrder = 4; scene.add(letters, names);
+  letters.position.z = 0.013; scene.add(letters);
   // Buildings.
   layOut(kits, small ? 1024 : 2048);
   const corners = { value: null }, sky4 = { value: null }, states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i], corners); scene.add(g); return g; });
-  const city = createCity(scene), around = scenery(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = createFlora(scene, camera, renderer, url, small, land);
-  // The way so far, in blue.
-  const trail = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide })); trail.position.z = 0.016; trail.frustumCulled = false; scene.add(trail);
-  { const p = []; for (let i = 0; i + 1 < road.at.length; i++) { const a = road.at[i], b = road.at[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / l, y = (b[0] - a[0]) / l; for (const [q, s] of [[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]]) p.push(q[0] + x * s * 0.5, q[1] + y * s * 0.5, 0); }
-    trail.geometry.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); }
-
-
+  const city = createCity(scene), around = scenery(scene), lab = createLab(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = createFlora(scene, camera, renderer, url, small, land);
   // What gives shade to the sky: the buildings, the robot's walls, the crowns of the trees.
   const own = walls.map(w => { const r = run(w), [x, y] = r.at(r.length / 2); return new THREE.BoxGeometry(r.length, w.t, w.h).applyMatrix4(new THREE.Matrix4().makeRotationZ(r.angle).setPosition(x, y, w.h / 2)); });
-  const shade = createShade(renderer, grounds.map((g, stop) => ({ ...g, blocks: blocks.filter((_, i) => buildings[i].stop === stop), others: [...walls.flatMap((w, i) => w.stop === stop ? [own[i]] : []), ...flora.crowns(g)] })), { size: small ? 1024 : 2048, sides: small ? 56 : 96 });
+  const shade = createShade(renderer, grounds.map((g, stop) => ({ ...g, blocks: blocks.filter((_, i) => buildings[i].stop === stop), others: [...walls.flatMap((w, i) => w.stop === stop ? [own[i]] : []), ...(stop === 0 ? [new THREE.BoxGeometry(4.6, 12.3, 3.4).translate(70.7, 21.15, 1.7)] : []), ...flora.crowns(g)] })), { size: small ? 1024 : 2048, sides: small ? 56 : 96 });
   corners.value = shade.corners.value; sky4.value = shade.ground.value;
 
   // The robot's own walls.
@@ -240,16 +224,15 @@ export async function createView(canvas, look, drywall, props, base) {
   });
   // Under everything that moves: the dark where it nearly touches the ground.
   const under = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 at; void main() { vec2 d = max(abs(at) - 0.42, 0.0) / 0.58; float k = 1.0 - min(1.0, length(d)); gl_FragColor = vec4(0.0, 0.0, 0.0, 0.62 * k * k); }' }), props.length + 1); under.frustumCulled = false; under.renderOrder = -1; scene.add(under);
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1, 48), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); ring.renderOrder = 5; scene.add(ring);
 
   const dark = (i, x, y, turn, w, d, z) => { const k = Math.max(0.001, 1 - Math.max(0, z - 0.3) * 2); under.setMatrixAt(i, mat.compose(at.set(x, y, 0.017), spin.setFromAxisAngle(Z, turn), size.set(w * k, d * k, 1))); };
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const view = {
-    scene, renderer, wide: 1, air: 40, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
+    scene, renderer, lab, hand: null, wide: 1, air: 40, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
     dress(name) {
       const l = light = LOOKS[name];
       scene.background = new THREE.Color(l.haze); scene.fog.color.set(l.haze); scene.environment = skies[l.night]; scene.environmentIntensity = l.env; shared.night.value = l.night;
-      for (const m of [letters, faint]) m.material.color.set(l.ink); for (const m of [names, key]) m.material.color.set(l.chalk); lines.material.color.set(l.chalk); trail.material.color.set(l.blue); ring.material.color.set(l.blue); inkColor.set(l.chalk); pail.color.set(l.blue);
+      letters.material.color.set(l.ink); lines.material.color.set(l.chalk); inkColor.set(l.chalk); pail.color.set(l.blue);
       sun.color.set(l.sun); sun.intensity = l.sunPower; flora.dress({ sun: sun.color.toArray(), sunPower: l.sunPower, sky: l.sky });
       pieces.forEach(lay); parts.forEach(hang);
     },
@@ -265,21 +248,19 @@ export async function createView(canvas, look, drywall, props, base) {
     centre(bank = 0) { view.settle = () => {}; shared.mist.value.set(canvas.width, canvas.height, bank, canvas.width > canvas.height ? 1 : 0); camera.clearViewOffset(); },
     /** Draws what has been built: only what changed. */
     grow(dt, time, progress) {
-      const over = THREE.MathUtils.smoothstep(view.eye.far / view.wide, 62, 105); // from high up all of it stands
       for (const p of pieces) { if (p.time >= 0 && p.time < 1.3) p.time += dt; const now = p.time < 0 ? -1 : Math.min(p.time, 1.3); if (now !== p.drawn) { p.drawn = now; lay(p); } }
       let painted = false;
       parts.forEach((p, i) => { if (p.time !== p.drawn) { p.drawn = p.time; hang(p, i); } if (p.section.dirty) { front.set([p.section.screw, p.section.tape, p.section.smooth], i * 3); painted = true; } });
       for (const { section } of parts) section.dirty = false;
       if (painted) fronts.needsUpdate = true;
-      buildings.forEach((b, i) => { const s = b.stands ? 1 : Math.max(progress[b.stop], over); states[i].value = b.wait ? Math.max(0, Math.min(1, (s - b.wait) / (1 - b.wait))) : s; if (blocks[i].steel) blocks[i].steel.visible = states[i].value > 0 && states[i].value < 1; });
-      grounds.forEach((_, i) => { land.uniforms.grown.value[i] = Math.max(0, Math.min(1, (Math.max(progress[i], over) - 0.3) / 0.5)); });
-      shared.clock.value = time; flora.grow(dt); around.tick(time, Math.max(progress[2], over));
+      buildings.forEach((b, i) => { const s = b.stands ? 1 : progress[b.stop]; states[i].value = b.wait ? Math.max(0, Math.min(1, (s - b.wait) / (1 - b.wait))) : s; if (blocks[i].steel) blocks[i].steel.visible = states[i].value > 0 && states[i].value < 1; });
+      grounds.forEach((_, i) => { land.uniforms.grown.value[i] = Math.max(0, Math.min(1, (progress[i] - 0.3) / 0.5)); });
+      shared.clock.value = time; flora.grow(dt); around.tick(time, progress[2]); lab.tick(dt, Math.hypot(view.eye.x - 73, view.eye.y - 21) < 45 ? 1 : 0, light.night, view.hand);
     },
     things(sim) { const p = sim.data.xpos, q = sim.data.xquat; things.forEach((g, i) => { const b = sim.firstProp + i; g.position.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); g.quaternion.set(q[b * 4 + 1], q[b * 4 + 2], q[b * 4 + 3], q[b * 4]); const [w, d] = props[i].size, r = props[i].kind === 'box' ? d : w; dark(i, p[b * 3], p[b * 3 + 1], g.rotation.z, w * 1.5, r * 1.5, p[b * 3 + 2]); });
       const { x, y, heading } = sim.state; dark(props.length, x, y, heading, 0.74, 0.58, 0); under.instanceMatrix.needsUpdate = true;
     },
-    /** `x`, `y`: where the robot is; `s`: how much of the road it has driven. */
-    shoot(x, y, s) {
+    shoot() {
       const { eye } = view, turn = eye.turn + eye.dx, tilt = THREE.MathUtils.clamp(eye.tilt + eye.dy, 0.1, 1.55), f = Math.cos(tilt) * eye.far, pull = Math.max(1, eye.far / 22);
       camera.position.set(eye.x - Math.sin(turn) * f, eye.y - Math.cos(turn) * f, eye.z + Math.sin(tilt) * eye.far);
       camera.near = Math.max(0.4, eye.far * 0.04); camera.far = eye.far * 6 + 260;
@@ -289,13 +270,11 @@ export async function createView(canvas, look, drywall, props, base) {
       if (Math.abs(c.right - half) > half * 0.02) { Object.assign(c, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 60 + half * 4 }); c.updateProjectionMatrix(); sun.shadow.normalBias = 0.02 * half / 13; }
       const step = half * 2 / sun.shadow.mapSize.x * 8, sx = Math.round(eye.x / step) * step, sy = Math.round(eye.y / step) * step, k = 18 + half * 1.6; // whole steps, so shadows do not crawl
       sun.target.position.set(sx, sy, 0); sun.position.set(...SUN).multiplyScalar(k).add(sun.target.position);
-      trail.geometry.setDrawRange(0, Math.max(0, road.at.length * s / road.length | 0) * 6); trail.material.opacity = THREE.MathUtils.clamp((eye.far - 24) / 50, 0.06, 0.92);
-      names.material.opacity = THREE.MathUtils.clamp((eye.far - 45) / 45, 0, 1); names.visible = names.material.opacity > 0;
-      faint.visible = eye.far > 30;
-      const big = eye.far * 0.011; ring.scale.setScalar(big * (1 + 0.15 * Math.sin(performance.now() / 260))); ring.position.set(x, y, 0.3); ring.material.opacity = THREE.MathUtils.clamp((eye.far - 40) / 30, 0, 1); ring.visible = ring.material.opacity > 0;
     },
     /** Only the houses of one stop, before nothing: the small models on the map. */
-    alone(stop) { for (const o of scene.children) if (!o.isLight) o.visible = false; buildings.forEach((b, i) => { blocks[i].visible = b.stop === stop && !b.stands && !b.aside; }); scene.fog.near = 1e6; shared.mist.value.z = 0; },
+    alone(stop) { for (const o of scene.children) if (!o.isLight) o.visible = false; buildings.forEach((b, i) => { blocks[i].visible = b.stop === stop && !b.stands && !b.aside; }); if (stop === 0) { for (const m of lab.house) m.visible = true; lab.alone(); } if (stop < 0) scene.getObjectByName('robot').visible = true; scene.fog.near = 1e6; shared.mist.value.z = 0; },
+    /** The point in the lab, just behind its glass, that lies under the pointer. */
+    reach(px, py) { const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera); const o = ray.ray.origin, d = ray.ray.direction, t = (71.9 - o.x) / d.x, y = o.y + d.y * t, z = o.z + d.z * t; return t > 0 && y > 21.2 && y < 27.6 && z > -0.3 && z < 3.4 ? [71.9, y, z] : null; },
     /** What is under the pointer: a loose thing, or a place on the map. */
     pick(px, py) {
       const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera);
