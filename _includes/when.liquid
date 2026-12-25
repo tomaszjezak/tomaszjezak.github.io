@@ -1,0 +1,1 @@
+{% if include.item.until %}<time datetime="{{ include.item.date | date: '%Y-%m-%d' }}">{{ include.item.date | date: '%b %Y' }} – {{ include.item.until | date: '%b %Y' }}</time>{% else %}<time datetime="{{ include.item.date | date: '%Y-%m-%d' }}">{{ include.item.date | date: '%b %-d, %Y' }}</time>{% endif %}

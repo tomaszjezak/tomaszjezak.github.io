@@ -9,7 +9,7 @@
 - stop: boston
   title: Amazon Robotics
   picture: Model of a fulfilment hall, open to the front, with shelves and small drive units inside.
-  news: [amazon-start, amazon-end]
+  news: [amazon]
   text: I worked on robotics and machine learning at [Amazon Robotics](https://www.aboutamazon.com/news/tag/robotics) with [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
   projects: [amazon-ml-pipeline, amazon-swarm-robotics]
 - stop: la-jolla

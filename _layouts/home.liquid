@@ -15,7 +15,7 @@ kind: home
         {% assign items = site.news | sort: 'date' | reverse %}
         {% for item in items %}
           <li>
-            <time datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: '%b %-d, %Y' }}</time>
+            {% include when.liquid item=item %}
             <div>{{ item.content | markdownify }}</div>
           </li>
         {% endfor %}
