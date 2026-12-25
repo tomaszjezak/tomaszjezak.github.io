@@ -65,7 +65,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .stage canvas { opacity: 0; transition: opacity 0.9s; touch-action: pan-y; cursor: crosshair; outline-offset: -6px; }
 .live .stage canvas { opacity: 1; }
 .calm .stage canvas { display: none; }
-.home .top { position: fixed; z-index: 4; inset: 0 0 auto; width: 100%; padding-inline: max(24px, 50vw - 600px); background: linear-gradient(color-mix(in srgb, var(--paper) 88%, transparent) 40%, transparent); }
+.home .top { position: fixed; z-index: 4; inset: 0 0 auto; width: 100%; padding-inline: max(24px, 50vw - 600px); }
+/* Solid behind the menu itself, so nothing that passes under it shows through, then a soft edge. */
+.home .top::before { content: ""; position: absolute; z-index: -1; inset: 0 0 -24px; background: linear-gradient(var(--paper) 64px, color-mix(in srgb, var(--paper) 70%, transparent) 80px, transparent); pointer-events: none; }
 .chapter { position: relative; z-index: 1; min-height: 210vh; padding-bottom: 45vh; pointer-events: none; }
 .chapter.opening { min-height: max(100vh, 520px); min-height: max(100svh, 520px); margin-top: calc(-1 * max(100vh, 520px)); margin-top: calc(-1 * max(100svh, 520px)); padding: 104px 0 0; }
 .calm .chapter.opening { margin-top: 0; }
@@ -96,6 +98,7 @@ kbd { display: grid; place-items: center; width: 27px; height: 27px; border: 1px
 kbd:last-of-type { margin-right: 5px; }
 .run { min-height: 42px; padding: 0 19px; border-radius: 99px; background: var(--ink); color: var(--on-ink); font-weight: 600; pointer-events: auto; }
 .run:hover { background: var(--blue); }
+.controls.aside { visibility: hidden; } /* a card is where they are (_includes/journey.liquid) */
 .calm .controls p, .hint-touch.hint-touch { display: none; }
 .hint-touch button { width: 52px; height: 48px; border-radius: 99px; background: color-mix(in srgb, var(--panel) 85%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 22%, transparent); font-size: 20px; pointer-events: auto; touch-action: none; user-select: none; }
 @media (hover: none) and (pointer: coarse) {
@@ -186,7 +189,8 @@ article.detail { margin: 28px auto 0; }
   .wrap { width: calc(100% - 40px); }
   .top { height: 68px; }
   .top nav { font-size: 15px; gap: 16px; }
-  .home .top { padding-inline: 20px; background: linear-gradient(color-mix(in srgb, var(--paper) 96%, transparent) 78%, transparent); }
+  .home .top { padding-inline: 20px; }
+  .home .top::before { inset-block-end: -18px; background: linear-gradient(var(--paper) 56px, color-mix(in srgb, var(--paper) 70%, transparent) 68px, transparent); }
   .top nav { gap: 13px; }
   .long, .top nav a[href="/#about"] { display: none; }
   .chapter.opening { padding-top: 82px; }

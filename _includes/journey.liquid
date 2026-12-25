@@ -56,6 +56,15 @@
   const journey = document.querySelector('.journey'), button = journey.querySelector('.run');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   const able = 'DecompressionStream' in window && !!document.createElement('canvas').getContext('webgl2');
+  // The buttons step aside while a card passes where they are.
+  const controls = journey.querySelector('.controls'), notes = journey.querySelectorAll('.note');
+  const near = (a, b) => a.width && a.left < b.right && a.right > b.left && a.top < b.bottom + 12 && a.bottom > b.top - 12;
+  const makeWay = () => {
+    const cards = Array.from(notes, n => n.getBoundingClientRect());
+    controls.classList.toggle('aside', Array.from(controls.children).some(c => { const r = c.getBoundingClientRect(); return cards.some(card => near(r, card)); }));
+  };
+  addEventListener('scroll', makeWay, { passive: true });
+  new ResizeObserver(makeWay).observe(journey);
   let sim; // also journey.sim, for sim/tools/shots.mjs
   const load = async () => {
     try { sim = await (await import('{{ '/assets/sim/sim.js' | relative_url }}')).start(journey, new URL('{{ '/assets/sim/' | relative_url }}', location)); journey.sim = sim; }
