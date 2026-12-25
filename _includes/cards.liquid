@@ -4,7 +4,7 @@
     {% assign illustration = 'assets/img/lab-' | append: work.station | append: '.webp' %}
     {% assign picture = work.img | default: illustration %}
     <li>
-      <a class="card" href="{{ work.url | relative_url }}">
+      <a class="card" href="{% if work.link %}{{ work.link }}{% else %}{{ work.url | relative_url }}{% endif %}">
         <span class="picture"><img src="{{ picture | relative_url }}" alt="" loading="lazy"></span>
         <h3>{{ work.title | escape }}</h3>
         <p>{{ work.description | escape }}</p>

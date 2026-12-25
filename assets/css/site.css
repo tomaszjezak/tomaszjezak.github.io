@@ -80,6 +80,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 .note .text { margin-top: 16px; }
 .links { margin-top: 18px; border-top: 1px solid var(--line); }
 .links a { display: flex; justify-content: space-between; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 500; line-height: 1.35; }
+.links small { display: block; color: var(--dim); font-size: 14px; font-weight: 400; }
 .links a::after { content: "→"; color: var(--blue); }
 .links li:last-child a { border-bottom: 0; padding-bottom: 0; }
 .plate { display: none; }
