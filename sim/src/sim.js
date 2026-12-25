@@ -59,7 +59,8 @@ export function createSim(mujoco, props) {
     f[at] = fx; f[at + 1] = fy; f[at + 2] = 0;
     // Active springs lean against the arm's weight, as far as their strength goes: it still sways, but does not fall.
     const ux = 2 * (q[4] * q[6] + q[3] * q[5]), uy = 2 * (q[5] * q[6] - q[3] * q[4]), level = (tip, turn) => clamp(26000 * tip - 3400 * turn, -2600, 2600);
-    f[at + 3] = h * fy + level(uy, v[3]); f[at + 4] = -h * fx + level(-ux, v[4]);
+    const ch = Math.cos(state.heading), sh = Math.sin(state.heading); // the turning speeds are told in the robot's own frame
+    f[at + 3] = h * fy + level(uy, ch * v[3] - sh * v[4]); f[at + 4] = -h * fx + level(-ux, sh * v[3] + ch * v[4]);
     f[at + 5] = clamp(mass * 0.35 * 16 * turn, -900, 900);
   }
 
@@ -70,8 +71,10 @@ export function createSim(mujoco, props) {
     /** The arm's wish in the frame of the rising part: tool, tool point, direction, upright, and the lift's height. */
     aim: { tip: robot.tips.stud, p: [0.4, 0, 0.3], z: [1, 0, 0], x: [0, 0, 1], lift: 0, start: robot.drive, fold: 1 },
     before: () => {},
-    place(x, y, heading) {
-      mujoco.mj_resetData(model, data);
+    /** Puts the robot down somewhere else, at rest; loose things stay where they are. */
+    place(x, y, heading, keep = false) {
+      const first = data.qpos.length - 7 * props.length, loose = keep && Float64Array.from(data.qpos.subarray(first));
+      mujoco.mj_resetData(model, data); if (keep) data.qpos.set(loose, first);
       data.qpos.set([x, y, 0, Math.cos(heading / 2), 0, 0, Math.sin(heading / 2)]);
       Object.assign(lead, { x, y, heading, vx: 0, vy: 0 });
       for (let i = 0; i < n; i++) { data.qpos[armQ + i] = angles[i]; data.ctrl[1 + i] = angles[i]; }

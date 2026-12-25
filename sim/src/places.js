@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { Kit, TINT } from './kit.js';
 import { outline } from './world.js';
+import { works } from './boston.js';
 
 const T = TINT, row = (n, from, to, w, z0, z1, arch) => Array.from({ length: n }, (_, i) => ({ s: from + (to - from) * (i + 0.5) / n, w, z0, z1, arch }));
 const square = (cx, cy, h, cut = 0) => cut ? [[-h, -h + cut], [-h + cut, -h], [h - cut, -h], [h, -h + cut], [h, h - cut], [h - cut, h], [-h + cut, h], [-h, h - cut]].map(([x, y]) => [cx + x, cy + y]) : [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, y]) => [cx + x, cy + y]);
@@ -31,6 +32,10 @@ function royce(x, y) {
     const x0 = s < 0 ? x - w - tower - 3.7 : x + w + tower, x1 = x0 + 3.7, base = y + 0.05;
     k.wall([x1, base + 2.4], [x0, base + 2.4], 0, 2.44, { ...more, holes: row(5, 0.2, 3.5, 0.4, 0.7, 1.9, true) });
     k.wall(s < 0 ? [x0, base + 2.4] : [x1, base], s < 0 ? [x0, base] : [x1, base + 2.4], 0, 2.44, { ...more, holes: row(3, 0.2, 2.2, 0.4, 0.7, 1.9, true) });
+    if (s > 0) { // the right wing gets its arches once the robot has closed the wall behind them
+      k.late = true; const f = base - 0.12, q = [x0 + 0.02, x0 + 3.68]; k.wall([q[0], f], [q[1], f], 0, 2.44, { ...more, thick: 0.13, steel: false, line: false, holes: [...row(5, 0.1, 3.56, 0.52, 0, 1.15, true), ...row(5, 0.1, 3.56, 0.36, 1.48, 2.22, true)] });
+      k.put(new THREE.BoxGeometry(3.66, 0.1, 0.05), new THREE.Matrix4().makeTranslation((q[0] + q[1]) / 2, f - 0.06, 1.34), T.stone); for (let i = 0; i <= 5; i++) k.pillar(q[0] + 0.1 + 3.46 * i / 5, f - 0.08, 0, 1.0, 0.045, T.stone); k.teeth([q[0], f - 0.06], [q[1], f - 0.06], 2.38, 0.1, T.stone); k.late = false;
+    }
     if (s < 0) k.wall([x0, base], [x1, base], 0, 2.44, { ...more, holes: [...row(5, 0.15, 3.55, 0.52, 0, 1.15, true), ...row(5, 0.15, 3.55, 0.34, 1.5, 2.2, true)] });
     if (s < 0) { k.put(new THREE.BoxGeometry(3.7, 0.1, 0.05), new THREE.Matrix4().makeTranslation((x0 + x1) / 2, base - 0.07, 1.36), T.stone); for (let i = 0; i <= 5; i++) k.pillar(x0 + 0.15 + 3.4 * i / 5, base - 0.09, 0, 1.0, 0.045, T.stone); k.teeth([x0, base - 0.05], [x1, base - 0.05], 2.38, 0.1, T.stone); }
     k.gable(x0, base, x1, base + 2.4, 2.46, 0.6, T.roof, 'x', 0.12, T.sand);
@@ -190,46 +195,50 @@ function clock(x, y) {
 const HALF = 4.3;
 /** Everything that gets built, by stop. */
 export const buildings = [
-  { stop: 0, kit: () => royce(-60.5, -10.0) }, { stop: 0, kit: () => powell(-53.4, -18.2), wait: 0.16 },
-  { stop: 1, kit: () => hall(53.7, 14.5, 9.6, 6.2) },
-  { stop: 2, kit: () => geisel(-54.5 - HALF, -38.4, HALF) },
-  { stop: 3, kit: () => terrace(72.98, 19.4) }, { stop: 3, kit: () => clock(69.6, 28.6), wait: 0.1 },
+  { stop: 3, kit: () => royce(-60.5, -10.0) }, { stop: 3, kit: () => powell(-53.4, -18.2), wait: 0.16, aside: true },
+  { stop: 2, kit: () => hall(53.7, 14.5, 9.6, 6.2) },
+  { stop: 1, kit: () => geisel(-54.5 - HALF, -38.4, HALF) },
+  { stop: 0, kit: () => terrace(72.98, 19.4) }, { stop: 0, kit: () => clock(69.6, 28.6), wait: 0.1 },
+  ...works.map(kit => ({ stop: 2, kit, stands: true })), // round the hall, there before the robot comes
 ];
 
 const LOW = 2.44;
 /** The walls the robot builds with its own arm: from, to, thickness, height, and the finish. The front is the left side. */
 export const walls = [
-  { stop: 0, from: [-53.15, -9.95], to: [-56.85, -9.95], t: 0.09, h: LOW, tint: TINT.sand },
-  { stop: 1, from: [63.25, 14.5], to: [59.55, 14.5], t: 0.09, h: 3.66, tint: TINT.white },
-  { stop: 2, from: [-53.02, -40.3], to: [-53.02, -36.5], t: 0.09, h: 1.22, tint: TINT.concrete },
-  { stop: 3, from: [72.98, 19.3], to: [72.98, 21.2], t: 0.09, h: LOW, tint: TINT.brick },
+  { stop: 3, from: [-53.15, -9.95], to: [-56.85, -9.95], t: 0.09, h: LOW, tint: TINT.sand },
+  { stop: 2, from: [63.25, 14.5], to: [59.55, 14.5], t: 0.09, h: 3.66, tint: TINT.white },
+  { stop: 1, from: [-53.02, -40.3], to: [-53.02, -36.5], t: 0.09, h: 1.22, tint: TINT.concrete },
+  { stop: 0, from: [72.98, 19.3], to: [72.98, 21.2], t: 0.09, h: LOW, tint: TINT.brick },
 ];
-for (const w of walls) { w.sides = [w.stop < 2 ? 1 : -1]; w.doors = []; w.windows = []; }
+for (const w of walls) { w.sides = [w.stop > 1 ? 1 : -1]; w.doors = []; w.windows = []; }
 
 /** Where trees stand at the places, with their height. Those behind a building close its picture. */
 export const trees = {
   gum: [[-60.6, -31.4, 3.6], [-62.8, -32.4, 4.1], [-64.2, -34.2, 3.3], [-64.6, -42.8, 3.9], [-63.4, -45.2, 3.4], [-60.6, -45.8, 4.2], [-57.2, -46.4, 3.2], [-57.4, -30.8, 3.8], [-54.6, -31.4, 3.1], [-65.4, -30.6, 4], [-62, -47.6, 3.7], [-54.6, -45.6, 3.5], [-66.4, -38.6, 3.4], [-59, -29.4, 3.3], [-61.4, -28.8, 3.9], [-50.4, -47.4, 3.6]],
-  oak: [[-69.6, -15, 2.1], [-63.6, -20.6, 2.3], [-69.4, -20.4, 2.4], [-46.4, -18, 2.2], [-71, -14.6, 2.0], [66.6, 17, 1.7], [67.4, 20, 2.0], [70.8, 12.6, 1.8], [48.4, 17.6, 2.1], [76.4, 25.8, 1.8], [-62.6, -3.9, 2.3], [-58.4, -4.2, 2.6], [-55.4, -4.4, 2.2], [-66, -4.6, 2.1], [-59.8, -19.6, 1.9], [-46.2, -8.6, 2.0]],
-  fig: [[-66.4, -18.6, 1.8], [-70.4, -8.6, 2.2], [63.3, 10.2, 1.5], [68.6, 24.4, 1.9], [76.2, 13.6, 1.7], [-60.6, -3.2, 2.7], [-53.2, -3.6, 2.3], [-50.2, -6.2, 2.1], [-68.4, -5.8, 2.2], [-48.2, -21, 2.2], [-47.6, -14.4, 1.8], [-64.2, -3.6, 2.2]],
-  jacaranda: [[47.6, 11, 1.8], [50.2, 9.2, 1.7]],
+  oak: [[-69.6, -15, 2.1], [-63.6, -20.6, 2.3], [-69.4, -20.4, 2.4], [-46.4, -18, 2.2], [-71, -14.6, 2.0], [-62.6, -3.9, 2.3], [-58.4, -4.2, 2.6], [-55.4, -4.4, 2.2], [-66, -4.6, 2.1], [-59.8, -19.6, 1.9], [-46.2, -8.6, 2.0]],
+  fig: [[-66.4, -18.6, 1.8], [-70.4, -8.6, 2.2], [-60.6, -3.2, 2.7], [-53.2, -3.6, 2.3], [-50.2, -6.2, 2.1], [-68.4, -5.8, 2.2], [-48.2, -21, 2.2], [-47.6, -14.4, 1.8], [-64.2, -3.6, 2.2]],
+  jacaranda: [],
+  // Late autumn in Boston: some still burn, most are bare.
+  maple: [[76.4, 25.8, 1.8], [76.2, 13.6, 1.7], [70.8, 12.6, 1.9], [68.2, 11.4, 1.6], [48.6, 11.9, 1.7], [66.9, 13.2, 1.5]],
+  bare: [[63.4, 11.9, 1.9], [46.4, 11.8, 2.0], [44.2, 12.2, 1.8], [78.0, 17.6, 1.7], [77.6, 22.4, 1.9], [69.4, 14.0, 2.0], [41.6, 11.6, 2.1], [52.2, 24.0, 1.8], [66.2, 9.6, 1.7]],
   palm: [[-68.6, -13.4, 3.3], [-64.6, -13.4, 3.0], [-50.4, -13.2, 3.2], [-49.4, -8.4, 3.5], [-72.4, -11.8, 3.1], [-70.2, -8.2, 3.6], [-47.8, -7.2, 3.1]],
 };
 /** Hedges: from, to, height and how close. */
 export const beds = [[-67.9, -10.32, -64.3, -10.32, 0.3, 0.14], [-58.1, -18.3, -55.5, -18.3, 0.32, 0.15], [-51.3, -18.3, -48.7, -18.3, 0.32, 0.15], [-64.2, -7.1, -53.1, -7.1, 0.42, 0.22],
-  [53, 21.4, 63, 21.4, 0.45, 0.24], [-63.85, -43.3, -63.85, -33.4, 0.5, 0.24], [-62.9, -43.2, -60.5, -43.2, 0.4, 0.2], [-57.1, -43.2, -53.1, -43.2, 0.4, 0.2], [-62.9, -33.6, -53.1, -33.6, 0.4, 0.2]];
+  [-63.85, -43.3, -63.85, -33.4, 0.5, 0.24], [-62.9, -43.2, -60.5, -43.2, 0.4, 0.2], [-57.1, -43.2, -53.1, -43.2, 0.4, 0.2], [-62.9, -33.6, -53.1, -33.6, 0.4, 0.2]];
 
 /** What is laid on the ground at each place: the square it is drawn on, then lawns, paving and beds, later ones on top. */
 const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-const soft = 1.7, edge = []; // the walk along Boston's quay: pieces of the shore that belong together
+const soft = 2.6, edge = []; // the walk along Boston's quay: pieces of the shore that belong together
 outline.forEach((p, i) => { if (p[0] < 74 || p[1] < 9 || p[1] > 33) return; if (edge.length && edge.at(-1).last === i - 1) { edge.at(-1).push(p); edge.at(-1).last = i; } else edge.push(Object.assign([p], { last: i })); });
 export const quay = edge;
 export const grounds = [
-  { at: [-60, -13], half: 20, lay: [['lawn', box(-72.8, -25, -46.2, -4), 0, soft], ['paving', box(-68.6, -10.6, -48.6, -5.6)], ['lawn', box(-68.2, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['bed', box(-64.4, -7.3, -52.9, -6.9)], ['paving', box(-72, -13.0, -46, -12.5)], ['paving', box(-73.6, -12.4, -70.9, -10.1)],
+  { at: [73, 21], half: 15, lay: [['lawn', box(63, 11.2, 80, 31), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27, 71.2, 30.2)], ['paving', box(73.55, 23.7, 74.95, 28.6)], ...edge.map(l => ['walk', l, 2.1])] },
+  { at: [-57.5, -38.5], half: 15, lay: [['lawn', box(-65.6, -46.6, -51.8, -30.6), 0, soft], ['paving', box(-64.3, -43.6, -51, -33)], ['walk', [[-58.8, -47.6], [-58.8, -43]], 1.3], ['bed', box(-64.2, -43.5, -63.5, -33.2)], ['bed', box(-63, -43.5, -60.4, -42.95)], ['bed', box(-57.2, -43.5, -53, -42.95)], ['bed', box(-63, -33.9, -53, -33.3)], ['lawn', box(-50.6, -45.4, -48.4, -31.4), 0, soft]] },
+  { at: [58.5, 15.5], half: 15.5, lay: [['yard', box(49, 5.4, 63.2, 11.5)], ['yard', box(51.6, 11.3, 53.4, 12.9)], ['yard', box(43.2, 15.2, 53.4, 23)], ['paving', box(52.6, 13.8, 66.6, 21.9)], ['yard', box(63.5, 14.2, 66.5, 21.8)], ['paving', box(53.5, 12.02, 64.4, 12.4)], ['yard', box(52.6, 20.9, 66.4, 23)]] },
+  { at: [-60, -13], half: 20, lay: [['lawn', box(-72.4, -24.4, -46.8, -4.6), 0, soft], ['paving', box(-68.6, -10.6, -48.6, -5.6)], ['lawn', box(-68.2, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['bed', box(-64.4, -7.3, -52.9, -6.9)], ['paving', box(-72, -13.0, -46, -12.5)], ['paving', box(-73.6, -12.4, -70.9, -10.1)],
     ['walk', [[-72, -17.4], [-46, -17.4]], 0.62], ...[-68, -53.4].map(x => ['paving', [[x, -12.6], [x, -17.4]], 0.42]), ['walk', [[-60.5, -12.6], [-60.5, -17.4]], 0.7], ['paving', [[-68, -12.9], [-53.4, -17.4]], 0.34], ['paving', [[-68, -17.4], [-53.4, -12.9]], 0.34], ['walk', Array.from({ length: 24 }, (_, i) => [-60.7 + 0.75 * Math.cos(i * Math.PI / 12), -15.15 + 0.75 * Math.sin(i * Math.PI / 12)])],
     ['paving', box(-55.2, -18.3, -51.6, -17)], ['bed', box(-58.2, -18.6, -55.4, -18)], ['bed', box(-51.4, -18.6, -48.6, -18)]] },
-  { at: [58.5, 15.5], half: 15.5, lay: [['lawn', box(49, 6, 69, 26), 0, soft], ['yard', box(50.6, 7.3, 62.4, 11.4)], ['yard', box(51.6, 11.3, 53.4, 12.9)], ['paving', box(52.6, 13.8, 66.6, 21.9)], ['yard', box(63.5, 14.2, 66.5, 21.8)], ['paving', box(53.5, 12.02, 64.4, 12.4)], ['bed', box(52.9, 21.1, 63.2, 21.7)]] },
-  { at: [-57.5, -38.5], half: 15, lay: [['lawn', box(-66.5, -47.5, -51.8, -30), 0, soft], ['paving', box(-64.3, -43.6, -51, -33)], ['walk', [[-58.8, -47.6], [-58.8, -43]], 1.3], ['bed', box(-64.2, -43.5, -63.5, -33.2)], ['bed', box(-63, -43.5, -60.4, -42.95)], ['bed', box(-57.2, -43.5, -53, -42.95)], ['bed', box(-63, -33.9, -53, -33.3)], ['lawn', box(-50.6, -46, -47.5, -31), 0, soft]] },
-  { at: [73, 21], half: 15, lay: [['lawn', box(63, 11.2, 80, 31), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27, 71.2, 30.2)], ['paving', box(73.55, 23.7, 74.95, 28.6)], ...edge.map(l => ['walk', l, 2.1])] },
 ];
 
 /** Loose things to push, beside the stops: half sizes in metres, mass in kilograms. */

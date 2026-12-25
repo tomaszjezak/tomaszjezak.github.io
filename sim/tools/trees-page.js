@@ -39,6 +39,13 @@ function gum() {
   return join(parts);
 }
 
+function bare() { // a street tree in November
+  const parts = [], bark = p => { const k = 0.75 + 0.5 * Math.abs(Math.sin(p.z * 61 + p.x * 80)); return [0.20 * k, 0.165 * k, 0.135 * k]; };
+  const grow = (from, dir, l, r, level) => { const pts = [from], rs = [r]; let d = dir.clone(); for (let i = 1; i <= 5; i++) { d.add(V((rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, level ? 0.07 : 0.05)).normalize(); pts.push(pts[i - 1].clone().addScaledVector(d, l / 5)); rs.push(Math.max(0.0006, r * (1 - 0.45 * i / 5))); } parts.push(strip(pts, rs, bark, level > 2 ? 3 : level > 1 ? 4 : 8));
+    if (level >= 6) return; const n = level ? (level > 3 ? 3 : 4) : 6; for (let i = 0; i < n; i++) { const a = i / n * 6.28 + rnd() * 1.5, s = level ? 0.7 : 0.75; grow(pts[Math.min(5, (level ? 1 : 2) + Math.round((i + 1) / n * 4))], d.clone().add(V(Math.cos(a) * s, Math.sin(a) * s, 0.12)).normalize(), l * (level ? 0.68 : 0.74) * (0.75 + rnd() * 0.4), Math.max(0.0007, r * 0.56), level + 1); } };
+  grow(V(0, 0, 0), V(0.02, 0.01, 1), 0.34, 0.02, 0); return join(parts);
+}
+
 async function model(name) { // Poly Haven tree: meshes in metres, y up, outlines of the leaves in a picture of their own
   const g = await new GLTFLoader().loadAsync(`/src/${name}/${name}.gltf`), alpha = new THREE.TextureLoader(), masks = {}; g.scene.updateMatrixWorld(true); const out = [];
   const meshes = []; g.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
@@ -61,7 +68,7 @@ const LIGHT = `precision highp sampler2DArray; layout(location = 0) out vec4 a; 
     float g = max(n, 1.0); a = vec4(tint / g, n / float(fine * fine)); b = vec4(sun / g, sky / g, 0.0, 1.0); }`;
 const HEAD = `in vec2 uv; in vec3 position, normal, color; uniform mat4 viewMatrix, projectionMatrix; out vec2 vUv; out vec3 vP, vN, vC; void main() { vUv = uv; vP = position; vN = normal; vC = color; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
 window.shoot = async (name, keep) => {
-  let parts = name === 'palm' ? [{ geo: palm(), own: true }] : name === 'gum' ? [{ geo: gum(), own: true }] : await model(name);
+  let parts = name === 'palm' ? [{ geo: palm(), own: true }] : name === 'gum' ? [{ geo: gum(), own: true }] : name === 'bare' ? [{ geo: bare(), own: true }] : await model(name);
   if (keep) parts = parts.filter(p => new RegExp(keep).test(p.name));
   const box = new THREE.Box3(); for (const p of parts) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); if (!p.geo.attributes.normal) p.geo.computeVertexNormals(); }
   // Root in the middle of its foot, height one.
