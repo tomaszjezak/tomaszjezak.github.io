@@ -3,10 +3,13 @@
   nav: Amazon
   title: Amazon’s Industrial Robotics Group
   years: since Jul 2026
-  line: "Robotics Software Development Engineer co-op"
+  line: "Robotics Software Development Engineer Co-op"
   picture: Model of brick town houses by Boston harbour, with a clock tower behind them and the city’s towers in the haze.
   news: [industrial-robotics]
-  text: I'm a Robotics Software Development Engineer co-op at Amazon's Industrial Robotics Group.
+  text: |
+    The group builds robots for manufacturing and industrial operations: foundation models for robotics, dexterous manipulation, locomotion and a sense of touch learned in simulation.
+
+    [How Amazon teaches robots to feel](https://www.amazon.science/blog/amazon-and-university-of-michigan-give-robots-a-sense-of-touch)
   projects: []
 - stop: la-jolla
   nav: Grad
@@ -16,17 +19,15 @@
   picture: Model of Geisel Library on its bent piers, above the cliffs and the sea.
   news: [ucsd-start]
   text: |
-    I'm a master's student in Computer Science at UC San Diego, advised by [Henrik Christensen](https://hichristensen.com/).
-
-    For my master's, I'm building an AI agent harness for construction estimating at [Rialto](https://userialto.com/). My research spans agent design, synthetic data, and model training.
-  projects: [agentic-robots, coverage-planning, autonomous-vehicle]
+    My research spans agent design, synthetic data, and model training. I'm advised by [Henrik Christensen](https://hichristensen.com/).
+  projects: [rialto, agentic-robots, coverage-planning, autonomous-vehicle]
 - stop: boston
   title: Amazon Robotics
   years: Aug 2024 – May 2025
   line: "Machine Learning and Robotics Co-op, 9 months"
   picture: Model of a fulfilment hall among mills and stores at the edge of Boston, open to the front, with shelves and small drive units inside; the city’s towers behind it.
   news: [amazon]
-  text: I worked on robotics and machine learning at [Amazon Robotics](https://www.aboutamazon.com/news/tag/robotics) with [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
+  text: I worked with [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
   projects: [amazon-ml-pipeline, amazon-swarm-robotics]
 - stop: ucla
   nav: Undergrad
@@ -35,5 +36,5 @@
   line: "B.S. in Applied Mathematics, specializing in Computation"
   picture: Model of Royce Hall and Powell Library, with the robot at work on the right wing.
   news: [graduation]
-  text: I studied Applied Mathematics at UCLA, where I worked on [academic search](/projects/aqa/) and [computer vision](/projects/diffusion/).
+  text: I applied my theory-heavy undergrad to machine learning, computer vision, and robotics.
   projects: [aqa, diffusion]

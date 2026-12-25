@@ -1,5 +1,7 @@
 ---
 date: 2026-07-20
+since: true
+role: Robotics Software Development Engineer Co-op
 ---
 
-Joined Amazon's Industrial Robotics Group as a Robotics Software Development Engineer co-op.
+Robotics Software Development Engineer Co-op at Amazon's Industrial Robotics Group.

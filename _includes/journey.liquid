@@ -31,7 +31,7 @@
                 {% for slug in c.projects %}
                   {% assign url = '/projects/' | append: slug | append: '/' %}
                   {% assign work = site.projects | where: 'url', url | first %}
-                  <li><a href="{{ work.url | relative_url }}" aria-label="{{ work.title | escape }}"><i></i><span aria-hidden="true">{{ work.title | escape }}</span></a></li>
+                  <li><a href="{% if work.link %}{{ work.link }}{% else %}{{ work.url | relative_url }}{% endif %}" aria-label="{{ work.title | escape }}"><i></i><span aria-hidden="true">{{ work.title | escape }}</span></a></li>
                 {% endfor %}
               </ul>
             {% endif %}
@@ -61,15 +61,15 @@
           {% for name in c.news %}
             {% assign path = '_news/' | append: name | append: '.md' %}
             {% assign item = site.news | where: 'path', path | first %}
-            <p class="when">{% include when.liquid item=item %} {{ item.content | markdownify | strip_html | strip }}</p>
+            <p class="when">{% include when.liquid item=item %} {% if item.role %}{{ item.role }}{% else %}{{ item.content | markdownify | strip_html | strip }}{% endif %}</p>
           {% endfor %}
-          <div class="text">{{ c.text | markdownify }}</div>
+          {% if c.text %}<div class="text">{{ c.text | markdownify }}</div>{% endif %}
           {% if c.projects.size > 0 %}
             <ul class="links">
               {% for slug in c.projects %}
                 {% assign url = '/projects/' | append: slug | append: '/' %}
                 {% assign work = site.projects | where: 'url', url | first %}
-                <li><a href="{{ work.url | relative_url }}">{{ work.title | escape }}</a></li>
+                <li><a href="{% if work.link %}{{ work.link }}{% else %}{{ work.url | relative_url }}{% endif %}"><span>{{ work.title | escape }}{% if work.link %}<small>{{ work.description | escape }}</small>{% endif %}</span></a></li>
               {% endfor %}
             </ul>
           {% endif %}

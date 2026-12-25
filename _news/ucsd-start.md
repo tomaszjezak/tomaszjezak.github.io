@@ -1,6 +1,6 @@
 ---
 date: 2025-09-19
+since: true
 ---
 
-Began M.S. in Computer Science at UC San Diego, specializing in Robotics and Machine Learning.
-
+M.S. in Computer Science at UC San Diego, specializing in Robotics and Machine Learning.
