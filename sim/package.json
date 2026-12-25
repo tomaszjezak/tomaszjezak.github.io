@@ -1,0 +1,13 @@
+{
+  "name": "site-sim",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@mujoco/mujoco": "^4.2.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

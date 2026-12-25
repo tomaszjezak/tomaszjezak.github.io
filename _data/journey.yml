@@ -1,0 +1,31 @@
+# The chapters beside the road, in the order of the timeline. Text comes from _news, _pages/about.md and _projects.
+- stop: ucla
+  nav: Undergrad
+  title: UCLA
+  picture: Model of Royce Hall and Powell Library, with the robot at work on the right wing.
+  news: [graduation]
+  text: I studied Applied Mathematics at UCLA, where I worked on [academic search](/projects/aqa/) and [computer vision](/projects/diffusion/).
+  projects: [aqa, diffusion]
+- stop: boston
+  title: Amazon Robotics
+  picture: Model of a fulfilment hall, open to the front, with shelves and small drive units inside.
+  news: [amazon-start, amazon-end]
+  text: I worked on robotics and machine learning at [Amazon Robotics](https://www.aboutamazon.com/news/tag/robotics) with [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
+  projects: [amazon-ml-pipeline, amazon-swarm-robotics]
+- stop: la-jolla
+  nav: Grad
+  title: UC San Diego
+  picture: Model of Geisel Library on its bent piers, above the cliffs and the sea.
+  news: [ucsd-start]
+  text: |
+    I'm a master's student in Computer Science at UC San Diego, advised by [Henrik Christensen](https://hichristensen.com/).
+
+    For my master's, I'm building an AI agent harness for construction estimating at [Rialto](https://userialto.com/). My research spans agent design, synthetic data, and model training.
+  projects: [agentic-robots, coverage-planning, autonomous-vehicle]
+- stop: harbour
+  nav: Amazon
+  title: Amazon’s Industrial Robotics Group
+  picture: Model of brick town houses by Boston harbour, with a clock tower behind them.
+  news: [industrial-robotics]
+  text: I'm a Robotics Software Development Engineer co-op at Amazon's Industrial Robotics Group.
+  projects: []

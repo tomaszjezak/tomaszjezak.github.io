@@ -1,8 +1,7 @@
 ---
-layout: lab
 title: "Blocky: Data Marketplace"
 description: Custom data marketplace for reducing AI bias
-img: assets/img/blocky.png
+img: assets/img/blocky.webp
 importance: 1
 category: research
 github: https://github.com/tomaszjezak/Blocky
@@ -29,8 +28,8 @@ Built at [Sentium](https://sentium-d639f.web.app/) to address the growing need f
 <div class="row justify-content-sm-center">
     <div class="col-sm mt-3 mt-md-0">
         <p class="text-center">
-            <a href="https://www.youtube.com/watch?v=RTPljR0zBP0" class="btn btn-primary" target="_blank">🎥 Watch Demo</a>
-            <a href="https://github.com/tomaszjezak/Blocky" class="btn btn-outline-primary" target="_blank">💻 View Code</a>
+            <a href="https://www.youtube.com/watch?v=RTPljR0zBP0" class="btn btn-primary" target="_blank">Watch Demo</a>
+            <a href="https://github.com/tomaszjezak/Blocky" class="btn btn-outline-primary" target="_blank">View Code</a>
         </p>
     </div>
 </div>

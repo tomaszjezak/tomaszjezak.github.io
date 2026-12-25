@@ -1,0 +1,29 @@
+---
+layout: site
+---
+<main id="main" class="wrap">
+  <article class="detail">
+    <a class="back" href="{{ '/projects/' | relative_url }}">← Projects &amp; papers</a>
+    {% if page.course %}<p class="label">{{ page.course }}</p>{% endif %}
+    <h1>{{ page.title | escape }}</h1>
+    <p class="lead">{{ page.description | escape }}</p>
+    {% if page.demos %}
+      <ul class="demos">
+        {% for demo in page.demos %}
+          <li>
+            <a href="https://www.youtube.com/watch?v={{ demo.id }}">
+              <span class="picture"><img src="https://i.ytimg.com/vi/{{ demo.id }}/mqdefault.jpg" alt="" loading="lazy"></span>
+              <span><b>{{ demo.title }}</b> {{ demo.detail }} <small>Video by {{ demo.by }}.</small></span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% elsif page.station %}
+      {% include bench.liquid %}
+    {% elsif page.img %}
+      <img class="cover" src="{{ page.img | relative_url }}" alt="{{ page.title | escape }}">
+    {% endif %}
+    <div class="text">{{ content }}</div>
+    {% if page.demos %}{% include bench.liquid %}{% endif %}
+  </article>
+</main>
