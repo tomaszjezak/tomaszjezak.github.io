@@ -20,7 +20,7 @@ export async function start(journey, base) {
   await document.fonts.load('500 20px "IBM Plex Mono"').catch(() => {});
   const [mujoco, view] = await Promise.all([
     fetch(url('mujoco.wasm.gz')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(wasmBinary => loadMujoco({ wasmBinary })),
-    createView(canvas, look(), drywall, props),
+    createView(canvas, look(), drywall, props, base),
   ]);
   const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
 
@@ -132,7 +132,9 @@ export async function start(journey, base) {
   advance(1 / 60); await view.warm(); view.draw();
   journey.classList.add('live');
   run();
+  const ready = view.better().then(() => { if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
   return {
+    ready,
     sim, drywall, work, view, pilot, stops,
     pause() { paused = !paused; run(); return paused; },
     /** Runs ahead without the clock, for the still pictures. */

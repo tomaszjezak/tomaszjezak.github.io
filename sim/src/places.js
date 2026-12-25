@@ -7,24 +7,31 @@ const square = (cx, cy, h, cut = 0) => cut ? [[-h, -h + cut], [-h + cut, -h], [h
 
 /** Royce Hall: a gabled front between two unequal-looking towers, arcades, long tiled wings. Its front faces south, at y. */
 function royce(x, y) {
-  const k = new Kit(5.6), w = 2.15, d = 3.4, tower = 1.5;
+  const k = new Kit(5.6), w = 2.15, d = 3.4, tower = 1.5, more = { tint: T.sand, thick: 0.24, trim: T.stone };
   // Middle: three portals, a row of arches, a round window under the gable.
-  k.wall([x - w, y], [x + w, y], 0, 3.3, { tint: T.sand, holes: [...row(3, 0.35, 2 * w - 0.35, 0.72, 0, 1.25, true), ...row(7, 0.3, 2 * w - 0.3, 0.34, 1.65, 2.6, true)] });
-  k.wall([x + w, y + d], [x - w, y + d], 0, 3.3, { tint: T.sand, holes: row(6, 0.3, 2 * w - 0.3, 0.4, 0.8, 2.3, true) });
+  k.wall([x - w, y], [x + w, y], 0, 3.3, { ...more, holes: [...row(3, 0.35, 2 * w - 0.35, 0.78, 0, 1.25, true), ...row(3, 0.35, 2 * w - 0.35, 0.84, 1.62, 2.98, true)] });
+  for (const i of [0, 1, 2, 3]) { const px = x - w + 0.35 + (2 * w - 0.7) * i / 3; k.pillar(px, y - 0.1, 0, 1.38, 0.06, T.stone); k.pillar(px, y - 0.1, 1.5, 3.05, 0.05, T.stone); }
+  k.wall([x + w, y + d], [x - w, y + d], 0, 3.3, { ...more, holes: row(6, 0.3, 2 * w - 0.3, 0.4, 0.8, 2.3, true) });
   k.gable(x - w, y, x + w, y + d, 3.3, 0.95, T.roof, 'y', 0.06, T.sand);
-  k.put(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 28), new THREE.Matrix4().makeRotationX(0).setPosition(x, y - 0.075, 3.62), T.dark);
-  for (const z of [1.42, 2.82]) k.put(new THREE.BoxGeometry(2 * w, 0.1, 0.07), new THREE.Matrix4().makeTranslation(x, y - 0.08, z), T.white);
+  k.teeth([x - w, y - 0.05], [x + w, y - 0.05], 3.2, 0.1, T.stone); k.rake(x - w - 0.06, x + w + 0.06, y - 0.09, 3.3, 0.95, T.stone);
+  k.rose(x, y - 0.075, 3.66, 0.26, T.stone);
+  for (const [z, h] of [[1.42, 0.09], [3.12, 0.06]]) k.put(new THREE.BoxGeometry(2 * w, 0.12, h), new THREE.Matrix4().makeTranslation(x, y - 0.08, z), T.stone);
+  k.put(new THREE.BoxGeometry(2 * w, 0.5, 0.06), new THREE.Matrix4().makeTranslation(x, y - 0.25, 0.03), T.stone);
   for (const s of [-1, 1]) {
     const a = x + s * (w + tower / 2), h = tower / 2, H = 5.0;
     const side = [...row(1, 0, tower, 0.42, 0.5, 1.5, true), ...row(2, 0.25, tower - 0.25, 0.2, 2.1, 2.9, true), ...row(3, 0.2, tower - 0.2, 0.27, 3.75, 4.6, true)];
-    k.room(a - h, y - 0.18, a + h, y - 0.18 + tower, 0, H, { tint: T.sand, sides: [side, side, side, side] });
-    for (const z of [1.8, 3.4, 4.82]) k.put(new THREE.BoxGeometry(tower + 0.16, tower + 0.16, 0.08), new THREE.Matrix4().makeTranslation(a, y - 0.18 + h, z), T.white);
+    k.room(a - h, y - 0.18, a + h, y - 0.18 + tower, 0, H, { ...more, sides: [side, side, side, side] });
+    for (const [dx, dy] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) for (const [z0, z1] of [[0, 1.76], [1.84, 3.36], [3.44, 4.7]]) k.put(new THREE.BoxGeometry(0.2, 0.2, z1 - z0), new THREE.Matrix4().makeTranslation(a + dx * (h - 0.03), y - 0.18 + dy * tower + (dy ? -1 : 1) * 0.03, (z0 + z1) / 2), T.sand); // corner piers
+    for (const [p, q] of [[[a - h, y - 0.23], [a + h, y - 0.23]], [[a - h, y + tower - 0.13], [a + h, y + tower - 0.13]]]) k.teeth(p, q, 4.72, 0.1, T.stone);
+    for (const px of [a - h - 0.05, a + h + 0.05]) k.teeth([px, y - 0.18], [px, y - 0.18 + tower], 4.72, 0.1, T.stone);
+    for (const [z, o, t] of [[0.11, 0.17, 0.22], [1.8, 0.15, 0.06], [3.4, 0.15, 0.06], [4.84, 0.24, 0.1]]) k.put(new THREE.BoxGeometry(tower + o, tower + o, t), new THREE.Matrix4().makeTranslation(a, y - 0.18 + h, z), T.stone);
     k.hip(a, y - 0.18 + h, h * 1.52, H, 0.62, T.roof);
     // Wings.
     const x0 = s < 0 ? x - w - tower - 3.7 : x + w + tower, x1 = x0 + 3.7, base = y + 0.05;
-    k.wall([x1, base + 2.4], [x0, base + 2.4], 0, 2.44, { tint: T.sand, holes: row(5, 0.2, 3.5, 0.4, 0.7, 1.9, true) });
-    k.wall(s < 0 ? [x0, base + 2.4] : [x1, base], s < 0 ? [x0, base] : [x1, base + 2.4], 0, 2.44, { tint: T.sand, holes: row(3, 0.2, 2.2, 0.4, 0.7, 1.9, true) });
-    if (s < 0) k.wall([x0, base], [x1, base], 0, 2.44, { tint: T.sand, holes: [...row(5, 0.15, 3.55, 0.5, 0, 1.15, true), ...row(5, 0.15, 3.55, 0.3, 1.5, 2.15, true)] });
+    k.wall([x1, base + 2.4], [x0, base + 2.4], 0, 2.44, { ...more, holes: row(5, 0.2, 3.5, 0.4, 0.7, 1.9, true) });
+    k.wall(s < 0 ? [x0, base + 2.4] : [x1, base], s < 0 ? [x0, base] : [x1, base + 2.4], 0, 2.44, { ...more, holes: row(3, 0.2, 2.2, 0.4, 0.7, 1.9, true) });
+    if (s < 0) k.wall([x0, base], [x1, base], 0, 2.44, { ...more, holes: [...row(5, 0.15, 3.55, 0.52, 0, 1.15, true), ...row(5, 0.15, 3.55, 0.34, 1.5, 2.2, true)] });
+    if (s < 0) { k.put(new THREE.BoxGeometry(3.7, 0.1, 0.05), new THREE.Matrix4().makeTranslation((x0 + x1) / 2, base - 0.07, 1.36), T.stone); for (let i = 0; i <= 5; i++) k.pillar(x0 + 0.15 + 3.4 * i / 5, base - 0.09, 0, 1.0, 0.045, T.stone); k.teeth([x0, base - 0.05], [x1, base - 0.05], 2.38, 0.1, T.stone); }
     k.gable(x0, base, x1, base + 2.4, 2.46, 0.6, T.roof, 'x', 0.12, T.sand);
   }
   return k;
@@ -32,17 +39,19 @@ function royce(x, y) {
 
 /** Powell Library: an arched portal, low wings and the eight-sided tower with its dome. Its front faces north, at y. */
 function powell(x, y) {
-  const k = new Kit(4.6), w = 1.5, d = 3;
-  k.room(x - w, y - d, x + w, y, 0, 2.7, { tint: T.brick, sides: [row(4, 0.2, 2.8, 0.36, 0.7, 1.9, true), [], [{ s: w, w: 1.15, z0: 0, z1: 1.75, arch: true }, ...row(5, 0.2, 2.8, 0.26, 2.02, 2.45, true)], []] });
+  const k = new Kit(4.6), w = 1.5, d = 3, more = { tint: T.sand, thick: 0.2, trim: T.stone };
+  k.room(x - w, y - d, x + w, y, 0, 2.7, { ...more, sides: [row(4, 0.2, 2.8, 0.36, 0.7, 1.9, true), [], [{ s: w, w: 1.15, z0: 0, z1: 1.75, arch: true }, ...row(5, 0.2, 2.8, 0.26, 2.02, 2.45, true)], []] });
+  k.teeth([x - w, y + 0.05], [x + w, y + 0.05], 2.62, 0.1, T.stone); k.teeth([x - w, y - d - 0.05], [x + w, y - d - 0.05], 2.62, 0.1, T.stone); for (const px of [x - w - 0.05, x + w + 0.05]) k.teeth([px, y - d], [px, y], 2.62, 0.1, T.stone);
   k.slab([[x - w - 0.08, y - d - 0.08], [x + w + 0.08, y - d - 0.08], [x + w + 0.08, y + 0.08], [x - w - 0.08, y + 0.08]], 2.7, 0.08, T.stone);
   for (const s of [-1, 1]) {
     const x0 = s < 0 ? x - w - 3 : x + w, x1 = x0 + 3;
-    k.room(x0, y - d + 0.4, x1, y - 0.3, 0, 1.75, { tint: T.brick, skip: [s < 0 ? 1 : 3], sides: [row(5, 0.1, 2.9, 0.32, 0.4, 1.35, true), row(3, 0.2, 2.1, 0.32, 0.4, 1.35, true), row(5, 0.1, 2.9, 0.32, 0.4, 1.35, true), row(3, 0.2, 2.1, 0.32, 0.4, 1.35, true)] });
-    k.gable(x0, y - d + 0.4, x1, y - 0.3, 1.77, 0.5, T.roof, 'x', 0.12, T.brick);
+    k.room(x0, y - d + 0.4, x1, y - 0.3, 0, 1.75, { ...more, skip: [s < 0 ? 1 : 3], sides: [row(5, 0.1, 2.9, 0.32, 0.4, 1.35, true), row(3, 0.2, 2.1, 0.32, 0.4, 1.35, true), row(5, 0.1, 2.9, 0.32, 0.4, 1.35, true), row(3, 0.2, 2.1, 0.32, 0.4, 1.35, true)] });
+    k.gable(x0, y - d + 0.4, x1, y - 0.3, 1.77, 0.5, T.roof, 'x', 0.12, T.sand);
+    for (const py of [y - d + 0.35, y - 0.25]) k.teeth([x0, py], [x1, py], 1.68, 0.09, T.stone);
   }
   // Tower: eight sides, an arch in each, then the dome and its lantern.
   const c = [x, y - 1.5], r = 1.12, at = i => [c[0] + r * Math.cos((i + 0.5) * Math.PI / 4), c[1] + r * Math.sin((i + 0.5) * Math.PI / 4)], side = 2 * r * Math.sin(Math.PI / 8);
-  for (let i = 0; i < 8; i++) k.wall(at(i), at(i + 1), 2.78, 3.75, { tint: T.brick, thick: 0.07, line: false, holes: [{ s: side / 2, w: 0.4, z0: 2.98, z1: 3.55, arch: true }] });
+  for (let i = 0; i < 8; i++) k.wall(at(i), at(i + 1), 2.78, 3.75, { tint: T.sand, thick: 0.12, trim: T.stone, line: false, holes: [{ s: side / 2, w: 0.4, z0: 2.98, z1: 3.55, arch: true }] });
   k.put(new THREE.CylinderGeometry(r + 0.1, r + 0.1, 0.08, 8), new THREE.Matrix4().makeRotationX(Math.PI / 2).premultiply(new THREE.Matrix4().makeRotationZ(0)).setPosition(c[0], c[1], 3.79), T.stone);
   k.put(new THREE.SphereGeometry(r * 0.98, 32, 10, 0, 2 * Math.PI, 0, Math.PI / 2), new THREE.Matrix4().makeRotationX(Math.PI / 2).multiply(new THREE.Matrix4().makeScale(1, 0.62, 1)).setPosition(c[0], c[1], 3.83), T.roof);
   k.put(new THREE.CylinderGeometry(0.13, 0.16, 0.26, 12), new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(c[0], c[1], 4.6), T.stone);
@@ -163,12 +172,26 @@ export const walls = [
 ];
 for (const w of walls) { w.sides = [w.stop < 2 ? 1 : -1]; w.doors = []; w.windows = []; }
 
+/** Where trees stand at the places, with their height. Those behind a building close its picture. */
 export const trees = {
-  // Tall, bare trunks and loose grey-green crowns.
-  gum: [[-60.6, -31.4], [-62.8, -32.4], [-64.2, -34.2], [-64.6, -42.8], [-63.4, -45.2], [-60.6, -45.8], [-57.2, -46.4], [-57.4, -30.8], [-54.6, -31.4], [-65.4, -30.6], [-62, -47.6], [-54.6, -45.6]],
-  round: [[-69.6, -15], [-66.4, -18.6], [-63.6, -20.6], [-59.8, -19.6], [-69.4, -20.4], [-47.6, -14.4], [-46.4, -18], [-70.4, -8.6], [-71, -14.6], [66.6, 17], [67.4, 20], [70.8, 12.6], [52, 10.4], [48.4, 17.6], [47.6, 11], [68.6, 24.4], [76.4, 25.8], [76.2, 13.6]],
-  palm: [[-68.6, -13.4], [-64.6, -13.4], [-50.4, -13.2], [-49.4, -8.4], [-72.4, -11.8], [-70.2, -8.2]],
+  gum: [[-60.6, -31.4, 3.6], [-62.8, -32.4, 4.1], [-64.2, -34.2, 3.3], [-64.6, -42.8, 3.9], [-63.4, -45.2, 3.4], [-60.6, -45.8, 4.2], [-57.2, -46.4, 3.2], [-57.4, -30.8, 3.8], [-54.6, -31.4, 3.1], [-65.4, -30.6, 4], [-62, -47.6, 3.7], [-54.6, -45.6, 3.5], [-66.4, -38.6, 3.4], [-59, -29.4, 3.3], [-61.4, -28.8, 3.9], [-50.4, -47.4, 3.6]],
+  oak: [[-69.6, -15, 2.1], [-63.6, -20.6, 2.3], [-69.4, -20.4, 2.4], [-46.4, -18, 2.2], [-71, -14.6, 2.0], [66.6, 17, 1.7], [67.4, 20, 2.0], [70.8, 12.6, 1.8], [48.4, 17.6, 2.1], [76.4, 25.8, 1.8], [-62.6, -3.9, 2.3], [-58.4, -4.2, 2.6], [-55.4, -4.4, 2.2], [-66, -4.6, 2.1]],
+  fig: [[-66.4, -18.6, 1.8], [-70.4, -8.6, 2.2], [52, 10.4, 1.7], [68.6, 24.4, 1.9], [76.2, 13.6, 1.7], [-60.6, -3.2, 2.7], [-53.2, -3.6, 2.3], [-50.2, -6.2, 2.1], [-68.4, -5.8, 2.2], [-48.2, -21, 2.2]],
+  jacaranda: [[-59.8, -19.6, 1.9], [-47.6, -14.4, 1.8], [47.6, 11, 1.8], [-64.2, -3.6, 2.2], [-46.2, -8.6, 2.0]],
+  palm: [[-68.6, -13.4, 3.3], [-64.6, -13.4, 3.0], [-50.4, -13.2, 3.2], [-49.4, -8.4, 3.5], [-72.4, -11.8, 3.1], [-70.2, -8.2, 3.6], [-47.8, -7.2, 3.1]],
 };
+/** Hedges: from, to, height and how close. */
+export const beds = [[-67.9, -10.32, -64.3, -10.32, 0.3, 0.14], [-58.1, -18.3, -55.5, -18.3, 0.32, 0.15], [-51.3, -18.3, -48.7, -18.3, 0.32, 0.15]];
+
+/** What is laid on the ground at each place: the square it is drawn on, then lawns, paving and beds, later ones on top. */
+const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+export const grounds = [
+  { at: [-60, -13], half: 18, lay: [['lawn', box(-74, -25, -43, -5)], ['paving', box(-69, -12.0, -48, -5.4)], ['lawn', box(-68.6, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['paving', box(-72, -13.1, -46, -12.5)],
+    ['paving', [[-72, -17.4], [-46, -17.4]], 0.62], ...[-68, -60.5, -53.4].map(x => ['paving', [[x, -12.6], [x, -17.4]], 0.46]), ['paving', [[-68, -12.9], [-53.4, -17.4]], 0.4], ['paving', [[-68, -17.4], [-53.4, -12.9]], 0.4], ['paving', box(-55.2, -18.3, -51.6, -17)], ['bed', box(-58.2, -18.6, -55.4, -18)], ['bed', box(-51.4, -18.6, -48.6, -18)] ] },
+  { at: [58.5, 15.5], half: 14, lay: [['paving', box(52, 13.9, 64.6, 21.6)]] },
+  { at: [-57.5, -38.5], half: 15, lay: [['paving', box(-64.5, -44.6, -50.9, -32.2)]] },
+  { at: [73, 21], half: 15, lay: [['paving', box(72.8, 14.6, 76.2, 28.4)]] },
+];
 
 /** Loose things to push, beside the stops: half sizes in metres, mass in kilograms. */
 export const props = [

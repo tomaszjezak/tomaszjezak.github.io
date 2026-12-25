@@ -63,6 +63,14 @@ export const road = (() => {
   };
 })();
 
+/** Mountains: a line of longitudes and latitudes, how far they spread, how high they rise, and the size of a ridge, in metres. */
+export const ranges = [
+  { line: [[-114, 48], [-110.5, 44.5], [-107, 40.5], [-106, 37.5], [-106, 34]], wide: 9, tall: 4, grain: 7 },
+  { line: [[-121.6, 48], [-121.8, 43.5], [-120, 39], [-118.4, 36.6]], wide: 5, tall: 3.4, grain: 5 },
+  { line: [[-83.5, 35.5], [-80.5, 37.6], [-78, 40.3], [-74.5, 43.6]], wide: 6, tall: 1.7, grain: 3.6 },
+  { line: [[-119.4, 35.6], [-117.2, 35.2], [-114.5, 35.6], [-111, 36]], wide: 5, tall: 2.1, grain: 4 },
+];
+
 /** State lines, roughly, as longitude and latitude: only a whisper on the map. */
 export const borders = [
   [-124, 46.2, -119, 45.9, -117, 46], [-117, 49, -117, 46, -116.5, 45.5, -117, 44.2, -117, 42], [-124.2, 42, -111, 42], [-120, 42, -120, 39, -114.6, 35, -114.5, 34, -114.7, 32.7], [-114, 42, -114, 36.2, -114.6, 35], [-114, 37, -94.6, 37], [-109, 41, -109, 31.4],
