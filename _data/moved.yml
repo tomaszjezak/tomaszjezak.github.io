@@ -1,0 +1,104 @@
+# Old addresses, by the place they lead to now (_plugins/moved.rb). Those that lead home were sample pages of the former theme.
+"/#about":
+  title: About
+  from:
+    - /cv/
+    - /people/
+    - /teaching/
+"/projects/":
+  title: Projects & papers
+  from:
+    - /repositories/
+"/#timeline":
+  title: Timeline
+  from:
+    - /news/amazon-end/
+    - /news/amazon-start/
+    - /news/graduation/
+    - /news/industrial-robotics/
+    - /news/ucsd-start/
+"/":
+  title: Tomasz Jezak
+  from:
+    - /_pages/dropdown/
+    - /assets/html/relativity.html
+    - /assets/jupyter/blog.ipynb.html
+    - /assets/plotly/demo.html
+    - /blog/2015/code/
+    - /blog/2015/disqus-comments/
+    - /blog/2015/formatting-and-links/
+    - /blog/2015/images/
+    - /blog/2015/
+    - /blog/2015/math/
+    - /blog/2020/
+    - /blog/2020/twitter/
+    - /blog/2021/diagrams/
+    - /blog/2021/distill/
+    - /blog/2021/
+    - /blog/2022/displaying-external-posts-on-your-al-folio-blog/
+    - /blog/2022/giscus-comments/
+    - /blog/2022/
+    - /blog/2022/redirect/
+    - /blog/2023/audios/
+    - /blog/2023/custom-blockquotes/
+    - /blog/2023/
+    - /blog/2023/jupyter-notebook/
+    - /blog/2023/post-bibliography/
+    - /blog/2023/sidebar-table-of-contents/
+    - /blog/2023/table-of-contents/
+    - /blog/2023/tables/
+    - /blog/2023/tikzjax/
+    - /blog/2023/videos/
+    - /blog/2024/advanced-images/
+    - /blog/2024/chartjs/
+    - /blog/2024/code-diff/
+    - /blog/2024/echarts/
+    - /blog/2024/geojson-map/
+    - /blog/2024/google-gemini-updates-flash-15-gemma-2-and-project-astra/
+    - /blog/2024/
+    - /blog/2024/photo-gallery/
+    - /blog/2024/post-citation/
+    - /blog/2024/pseudocode/
+    - /blog/2024/tabs/
+    - /blog/2024/typograms/
+    - /blog/2024/vega-lite/
+    - /blog/2025/
+    - /blog/2025/plotly/
+    - /blog/category/external-services/
+    - /blog/category/sample-posts/
+    - /blog/
+    - /blog/page/2/
+    - /blog/page/3/
+    - /blog/page/4/
+    - /blog/page/5/
+    - /blog/page/6/
+    - /blog/page/7/
+    - /blog/tag/audios/
+    - /blog/tag/bib/
+    - /blog/tag/blockquotes/
+    - /blog/tag/charts/
+    - /blog/tag/citation/
+    - /blog/tag/code/
+    - /blog/tag/comments/
+    - /blog/tag/diagrams/
+    - /blog/tag/distill/
+    - /blog/tag/formatting/
+    - /blog/tag/images/
+    - /blog/tag/jupyter/
+    - /blog/tag/links/
+    - /blog/tag/maps/
+    - /blog/tag/math/
+    - /blog/tag/sidebar/
+    - /blog/tag/tables/
+    - /blog/tag/toc/
+    - /blog/tag/videos/
+    - /books/2026/
+    - /books/category/classics/
+    - /books/category/crime/
+    - /books/category/historical-fiction/
+    - /books/category/mystery/
+    - /books/category/novels/
+    - /books/category/thriller/
+    - /books/
+    - /books/tag/top-100/
+    - /books/the_godfather/
