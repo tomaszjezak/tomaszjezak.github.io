@@ -72,7 +72,7 @@ export function createDrywall() {
       for (const p of pieces) if (p.wait !== null && (p.wait -= dt) <= 0) { p.wait = null; p.time = 0; }
       // The rest of the building keeps step with the robot's wall: steel, boards, joints, smooth.
       for (const p of list) {
-        const n = p.steps.length, goal = p.done ? 1 : p.step === 0 ? (pieces.some(q => q.wall === p.wall && q.time >= 0) ? 0.2 : 0) : p.step >= n - 1 ? 0.97 : p.step >= n - 2 ? 0.76 : p.step >= n - 3 ? 0.66 : 0.24 + 0.4 * p.step / (n - 3);
+        const n = p.steps.length, goal = p.done ? 1 : p.step === 0 ? (pieces.some(q => q.wall === p.wall && q.time >= 0) ? 0.2 : 0) : p.step >= n - 1 ? 0.89 : p.step >= n - 2 ? 0.76 : p.step >= n - 3 ? 0.66 : 0.24 + 0.4 * p.step / (n - 3);
         if (p.state < goal) p.state = Math.min(goal, p.state + dt * Math.max(0.075, (goal - p.state) * 0.9));
       }
     },

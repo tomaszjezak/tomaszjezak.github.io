@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BOARD, SHEET, run } from './drywall.js';
-import { buildings, grounds, walls } from './places.js';
+import { buildings, grounds, quay, walls } from './places.js';
 import { borders, place, road, stops } from './world.js';
 import { assemble, lay as layOut } from './kit.js';
 import { DROP, createLand } from './land.js';
@@ -123,6 +123,12 @@ function scenery(scene) {
   const planks = [], hulls = [], sails = [];
   for (const y of [15.4, 19.6, 23.8]) { planks.push({ p: [81.4, y, -0.6], s: [4.8, 0.55, 0.07] }); for (let i = 0; i < 5; i++) for (const k of [-0.24, 0.24]) planks.push({ p: [79.6 + i, y + k, -1.4], s: [0.08, 0.08, 1.8] }); }
   for (const [x, y, t, s] of [[81.4, 16.9, 0.1, 1], [82.6, 21.3, 0.05, 1.15], [85.6, 18.6, 1.2, 1.3], [88.4, 23.4, 2.1, 1.1], [-73.6, -34.2, 0.8, 1.25], [-79.5, -40.6, 1.9, 1.5], [-84, -30.5, 2.6, 1.3], [-91, -36.4, 0.5, 1.4]]) { hulls.push({ p: [x, y, -DROP + 0.12], turn: t, s: [s, s, s] }); sails.push({ p: [x, y, -DROP + 0.2], turn: t, s: [s, s, s] }); }
+  // The quay ends in a course of granite, with bollards on it.
+  const caps = [], posts = []; for (const line of quay) for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]), [nx, ny] = [Math.sin(t) * 0.1, -Math.cos(t) * 0.1]; caps.push({ p: [(a[0] + b[0]) / 2 + nx, (a[1] + b[1]) / 2 + ny, -0.05], s: [l + 0.05, 0.56, 0.24], turn: t }); if (i % 2) posts.push({ p: [a[0] - nx * 0.4, a[1] - ny * 0.4, 0.15] }); }
+  many(new THREE.BoxGeometry(1, 1, 1), solid('concrete', [0.62, 0.62, 0.63]), caps); many(new THREE.LatheGeometry([[0, 0.12], [0.06, 0.12], [0.075, 0.09], [0.05, 0.05], [0.045, -0.08], [0.07, -0.1]].map(v => new THREE.Vector2(...v)), 14).applyMatrix4(FLAT), std(0x1c1f22, 0.5, { metalness: 0.4 }), posts);
+  // Two trailers in the yard of the hall.
+  const vans = [[57.87, 9.0], [55.97, 8.95]], bodies = [], blue = [], dark = [], tyres = []; for (const [x, y] of vans) { bodies.push({ p: [x, y, 0.72], s: [0.7, 2.5, 0.82] }); for (let i = 0; i < 13; i++) for (const s of [-1, 1]) bodies.push({ p: [x + s * 0.352, y - 1.2 + i * 0.2, 0.72], s: [0.012, 0.025, 0.8] }); for (let i = 0; i < 9; i++) bodies.push({ p: [x, y - 1.15 + i * 0.29, 1.133], s: [0.66, 0.03, 0.012] }); blue.push({ p: [x, y, 0.4], s: [0.712, 2.512, 0.14] }); dark.push({ p: [x, y - 0.75, 0.26], s: [0.5, 0.8, 0.09] }, { p: [x, y + 1.251, 0.72], s: [0.012, 0.012, 0.76] }, { p: [x, y - 1.24, 0.24], s: [0.62, 0.04, 0.05] }); for (const s of [-1, 1]) { dark.push({ p: [x + s * 0.2, y + 0.75, 0.16], s: [0.04, 0.04, 0.32] }); for (const v of [-0.95, -0.62]) tyres.push({ p: [x + s * 0.27, y + v, 0.13] }); } }
+  many(new THREE.BoxGeometry(1, 1, 1), std(0x8f9696, 0.42, { metalness: 0.1 }), bodies); many(new THREE.BoxGeometry(1, 1, 1), std(0x14284a, 0.5), blue); many(new THREE.BoxGeometry(1, 1, 1), std(0x23262a, 0.6), dark); many(new THREE.CylinderGeometry(0.13, 0.13, 0.12, 20).rotateZ(Math.PI / 2), std(0x141516, 0.85), tyres);
   many(new THREE.BoxGeometry(1, 1, 1), solid('planks', [1.5, 1.45, 1.4]), planks);
   const hull = new THREE.SphereGeometry(0.62, 18, 8, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2).applyMatrix4(FLAT).scale(1, 0.34, 0.42).translate(0, 0, 0.1);
   many(hull, std(0xfaf8f3, 0.6, { side: THREE.DoubleSide }), hulls);
@@ -153,12 +159,12 @@ function scenery(scene) {
 
 export async function createView(canvas, look, drywall, props, base) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; const small = Math.min(innerWidth, innerHeight) < 600, url = name => new URL(name, base).href;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.5, 700);
   camera.up.copy(Z);
   scene.fog = new THREE.Fog(0xffffff, 1, 100); scene.environmentRotation.x = Math.PI / 2; // the photographed sky has its height along y
-  const [better, skies] = await Promise.all([loadMatter(renderer, url, small), loadSky(renderer, url)]);
+  const [better, skies] = await Promise.all([loadMatter(renderer, url), loadSky(renderer, url)]);
 
   const sun = new THREE.DirectionalLight();
   sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 2048 : 4096); sun.shadow.radius = small ? 1.5 : 2.4; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
@@ -170,6 +176,9 @@ export async function createView(canvas, look, drywall, props, base) {
   for (const w of walls) { const r = run(w); for (const d of [-w.t / 2, w.t / 2]) { const [a, b] = [r.at(0), r.at(r.length)]; pen.line(a[0] - r.uy * d, a[1] + r.ux * d, b[0] - r.uy * d, b[1] + r.ux * d, 0.028); } }
   for (const s of stops) { pen.arc(s.at[0], s.at[1], 0.34, 0, 2 * Math.PI, 0.03); pen.line(s.at[0] - 0.5, s.at[1], s.at[0] + 0.5, s.at[1], 0.014); pen.line(s.at[0], s.at[1] - 0.5, s.at[0], s.at[1] + 0.5, 0.014); }
   const river = [[-93.3, 46], [-92.6, 44.4], [-91.2, 43], [-90.4, 41.5], [-91.2, 40], [-90.2, 38.7], [-89.2, 37], [-90, 35], [-91.1, 33.2], [-91.5, 31.3], [-90, 29.7]].map(p => place(...p)), missouri = [[-111.5, 46.5], [-104, 47.9], [-100.6, 46], [-98, 42.8], [-95.8, 41], [-94.6, 39.1], [-90.3, 38.8]].map(p => place(...p));
+  // Paint on the yard: bays, a hatched strip to keep free, a line to stop at.
+  const paint = new Pen(), gold = new Pen(); for (let i = 0; i < 9; i++) paint.line(53.6 + i * 0.95, 7.7, 53.6 + i * 0.95, 10.3, 0.05); paint.line(53.6, 7.7, 61.2, 7.7, 0.05); paint.line(51.75, 11.85, 53.25, 11.85, 0.12); for (let i = 0; i < 16; i++) gold.line(53.7 + i * 0.5, 10.65, 54.0 + i * 0.5, 11.05, 0.05); gold.path([[53.6, 10.65], [61.7, 10.65], [61.7, 11.05], [53.6, 11.05]], 0.045, true);
+  for (const [p, c] of [[paint, 0xd8d5cb], [gold, 0xc58f1c]]) { const g = p.geometry(), n = new Float32Array(g.attributes.position.count * 3); for (let i = 2; i < n.length; i += 3) n[i] = 1; g.setAttribute('normal', new THREE.BufferAttribute(n, 3)); const m = new THREE.Mesh(g, dressed(new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'paint', s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOn = position.xy;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vOn; ${NOISE}`).replace('#include <color_fragment>', 'diffuseColor.a *= 0.35 + 0.6 * smoothstep(0.2, 0.55, noise(vOn * 9.0) * 0.6 + noise(vOn * 31.0) * 0.4);'); })); m.position.z = 0.011; m.receiveShadow = true; scene.add(m); }
   const curve = points => new THREE.CatmullRomCurve3(points.map(([x, y]) => new THREE.Vector3(x, y, 0))).getPoints(points.length * 8).map(v => [v.x, v.y]);
   for (const r of [river, missouri]) rivers.path(curve(r), 0.34);
   for (const b of borders) { // dashed, on land only by nature of the list
@@ -293,9 +302,10 @@ export async function createView(canvas, look, drywall, props, base) {
       const hit = ray.intersectObjects(things, true)[0]; if (hit) return { prop: hit.object.userData.prop };
       const o = ray.ray.origin, d = ray.ray.direction, t = -o.z / d.z; return t > 0 ? { place: [o.x + d.x * t, o.y + d.y * t] } : {};
     },
-    draw() { if (shading) { shading = shade.look(small ? 3 : 6); if (!shading) { corners.value = shade.corners.value; sky4.value = shade.ground.value; } } renderer.render(scene, camera); },
+    draw(now = true) { renderer.shadowMap.needsUpdate = now || (odd = !odd); if (shading) { shading = shade.look(small ? 3 : 6); if (!shading) { corners.value = shade.corners.value; sky4.value = shade.ground.value; } } renderer.render(scene, camera); },
     /** The full pictures, once the page runs, and all the shade at once: for stills. */
-    async better() { await Promise.all([better(), flora.ready]); while (shade.look(24)); shading = false; corners.value = shade.corners.value; sky4.value = shade.ground.value; },
+    async better() { await Promise.all([better(), flora.first()]); while (shade.look(24)); shading = false; corners.value = shade.corners.value; sky4.value = shade.ground.value; },
+    rest: () => flora.rest(),
     /** Prepares everything once, also what is still hidden, so that nothing stutters when it first appears. */
     async warm() {
       const hidden = []; scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
@@ -303,7 +313,7 @@ export async function createView(canvas, look, drywall, props, base) {
       for (const o of hidden) o.visible = false;
     },
   };
-  let shading = true, light = LOOKS[look];
+  let shading = true, odd = false, light = LOOKS[look];
   view.dress(look); view.size();
   return view;
 }

@@ -62,7 +62,7 @@ function powell(x, y) {
 /** Geisel Library: glass floors that widen to the middle and narrow again, held up by bent concrete piers. The rest of the
  *  library lies half underground: a low terrace with light wells, planting, stairs, and an entrance the robot builds. */
 function geisel(x, y, half) {
-  const k = new Kit(5.6), P = 0.42, T1 = T.concrete, rectangle = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const k = new Kit(5.6, 1), P = 0.42, T1 = T.concrete, rectangle = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; k.glow = 0.5; // the pale terrace in the sun lights the floors above it
   // Terrace, with wells cut into it, glass round their edges and green inside.
   const wells = [[-3.75, -3.7, -1.6, -2.75], [1.3, -3.7, 3.6, -2.75], [-3.75, 2.75, -1.2, 3.7], [1.7, 2.75, 3.6, 3.7], [-3.8, -1.5, -2.95, 1.5]].map(w => [x + w[0], y + w[1], x + w[2], y + w[3]]);
   k.room(x - half, y - half, x + half, y + half, 0, P, { tint: T1, sides: [[1.4, 3.1, 5.6, 7.3].map(s => ({ s, w: 1.3, z0: 0.1, z1: 0.34 })), [], [1.4, 3.1, 5.6, 7.3].map(s => ({ s, w: 1.3, z0: 0.1, z1: 0.34 })), []] });
@@ -106,9 +106,19 @@ function geisel(x, y, half) {
   return k;
 }
 
+const LATE = 2.1, LAST = 1.15; // comes when the robot has finished the wall behind it
+/** Fits things on a wall the robot has built: `at` turns a place along it, out from it and up into the world. */
+function fittings(k, at, turned) {
+  const box = (s, o, z, w, d, h, tint) => k.put(new THREE.BoxGeometry(turned ? d : w, turned ? w : d, h), new THREE.Matrix4().makeTranslation(...at(s, o, z)), tint, { order: LATE });
+  const pane = (s, z0, w, h) => k.put(new THREE.PlaneGeometry(w, h), new THREE.Matrix4().makeBasis(new THREE.Vector3(turned ? 0 : 1, turned ? 1 : 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(turned ? 1 : 0, turned ? 0 : -1, 0)).setPosition(...at(s, 0.012, z0 + h / 2)), null, { into: k.glass, order: LAST, map: (x, y) => turned ? y : x, pane: [at(s, 0, 0)[turned ? 1 : 0] - w / 2, z0, w, h] });
+  /** A frame that stands out from the wall, so that the pane lies in its shadow. */
+  const frame = (s, z0, w, h, t, d, tint, sill = true) => { for (const e of [-1, 1]) box(s + e * (w + t) / 2, d / 2, z0 + h / 2, t, d, h, tint); box(s, d / 2, z0 + h + t / 2, w + 2 * t, d, t, tint); if (sill) box(s, d * 0.7, z0 - t / 2, w + 2.6 * t, d * 1.4, t, tint); };
+  return { box, pane, frame };
+}
+
 /** A fulfilment hall, cut open to the south: a tall front wall for the robot, steel frames, shelves inside. */
 function hall(x, y, w, d, front) {
-  const k = new Kit(4.2), H = 3.66;
+  const k = new Kit(4.2, 1), H = 3.66;
   k.wall([x + w, y], [x + w, y + d], 0, H, { trim: T.steel, sill: false, holes: row(3, 0.4, d - 0.4, 1.0, 2.35, 3.05) });
   k.wall([x + w, y + d], [x, y + d], 0, H, { holes: row(4, 0.5, w - 0.5, 1.6, 2.35, 3.05) });
   k.wall([x, y + d], [x, y], 0, H, { holes: [{ s: d - 1.6, w: 1.5, z0: 0, z1: 1.8 }] });
@@ -124,6 +134,10 @@ function hall(x, y, w, d, front) {
     k.put(new THREE.BoxGeometry(0.07, d - 0.1, 0.035), new THREE.Matrix4().makeTranslation(fx, y + d / 2, H + 0.02), T.steel); k.put(new THREE.BoxGeometry(0.05, d - 0.1, 0.03), new THREE.Matrix4().makeTranslation(fx, y + d / 2, H - 0.26), T.steel);
     for (let j = 0; j < 16; j++) k.put(new THREE.BoxGeometry(0.025, 0.46, 0.025), new THREE.Matrix4().makeRotationX(j % 2 ? 0.62 : -0.62).setPosition(fx, y + 0.3 + (d - 0.6) * (j + 0.5) / 16, H - 0.12), T.steel); }
   k.put(new THREE.BoxGeometry(0.03, 1.5, 1.8), new THREE.Matrix4().makeTranslation(x - 0.02, y + 1.6, 0.9), T.steel); for (const s of [-1, 1]) k.put(new THREE.BoxGeometry(0.1, 0.1, 1.9), new THREE.Matrix4().makeTranslation(x - 0.08, y + 1.6 + s * 0.8, 0.95), T.metal);
+  // On the wall the robot built: panel joints, the band and the cap of the others, a dock with its rubber seal and bumpers, a door.
+  { const { box, pane, frame } = fittings(k, (s, o, z) => [s, y - 0.058 - o, z]); for (const s of [60.78, 62.02]) box(s, 0.001, 1.65, 0.022, 0.004, 3.3, T.metal); box(61.4, 0.001, 2.62, 3.7, 0.004, 0.022, T.metal); box(61.4, 0.012, H - 0.3, 3.7, 0.024, 0.22, T.navy); box(61.4, 0.03, H + 0.03, 3.74, 0.2, 0.06, T.steel);
+    frame(60.2, 0.34, 0.86, 1.2, 0.13, 0.09, T.rubber, false); for (let i = 0; i < 6; i++) box(60.2, 0.008, 0.44 + i * 0.2, 0.86, 0.016 + 0.004 * (i % 2), 0.19, T.steel); box(60.2, 0.09, 0.29, 0.9, 0.18, 0.1, T.steel); for (const e of [-1, 1]) box(60.2 + e * 0.36, 0.13, 0.27, 0.12, 0.09, 0.2, T.rubber); box(60.2, 0.17, 1.78, 1.24, 0.34, 0.04, T.navy);
+    frame(62.62, 0.02, 0.4, 0.92, 0.045, 0.03, T.metal, false); box(62.62, 0.008, 0.48, 0.4, 0.014, 0.92, T.navy); box(62.77, 0.03, 0.46, 0.02, 0.03, 0.09, T.steel); pane(62.62, 0.6, 0.2, 0.24); box(62.62, 0.12, 1.06, 0.6, 0.24, 0.03, T.steel); box(62.62, 0.05, 1.2, 0.12, 0.08, 0.05, T.metal); for (const s of [59.72, 60.68]) box(s, 0.32, 0.17, 0.05, 0.05, 0.34, T.yellow); }
   k.front = front;
   return k;
 }
@@ -152,11 +166,15 @@ function terrace(x, y) {
   // The house in the middle: its front is the robot's work.
   const d = 3; k.wall([x, y + 1.85], [x - d, y + 1.85], 0, 2.44, { tint: T.brick }); k.wall([x - d, y + 1.85], [x - d, y - 0.15], 0, 2.44, { tint: T.brick }); k.wall([x - d, y - 0.15], [x, y - 0.15], 0, 2.44, { tint: T.brick });
   k.slab([[x + 0.12, y - 0.2], [x + 0.12, y + 1.9], [x - d, y + 1.9], [x - d, y - 0.2]], 2.44, 0.1, T.stone);
+  k.teeth([x + 0.1, y - 0.2], [x + 0.1, y + 1.9], 2.36, 0.1, T.stone); k.put(new THREE.BoxGeometry(0.12, 2.04, 0.24), new THREE.Matrix4().makeTranslation(x + 0.04, y + 0.85, 2.64), T.brick); k.put(new THREE.BoxGeometry(0.18, 2.1, 0.05), new THREE.Matrix4().makeTranslation(x + 0.04, y + 0.85, 2.78), T.stone);
+  // Door and windows in the front the robot built.
+  { const { box, pane, frame } = fittings(k, (s, o, z) => [x + 0.0585 + o, y + s, z], true); for (const [s, z, w, h] of [[1.32, 0.62, 0.44, 0.66], [0.38, 1.56, 0.4, 0.6], [1.32, 1.56, 0.4, 0.6]]) { pane(s, z, w, h); frame(s, z, w, h, 0.06, 0.05, T.stone); }
+    frame(0.38, 0.12, 0.42, 0.9, 0.07, 0.07, T.stone, false); box(0.38, 0.012, 0.5, 0.42, 0.024, 0.76, T.door); pane(0.38, 0.88, 0.42, 0.14); for (const [e, z] of [[-1, 0.33], [1, 0.33], [-1, 0.66], [1, 0.66]]) box(0.38 + e * 0.095, 0.028, z, 0.13, 0.012, 0.24, T.door); box(0.38, 0.1, 0.05, 0.62, 0.2, 0.1, T.stone); box(0.38, 0.05, 0.09, 0.5, 0.1, 0.06, T.stone); box(0.85, 0.012, 0.13, 2.02, 0.024, 0.26, T.stone); }
   return k;
 }
 /** A clock tower by the harbour, stepped, with a steep pointed top. */
 function clock(x, y) {
-  const k = new Kit(7.6), W = row(3, 0.2, 1.8, 0.26, 0.5, 1.3), up = [[0.5, 1.2], [1.6, 2.3], [2.7, 3.4], [3.8, 4.4]].flatMap(([a, b]) => row(3, 0.15, 1.35, 0.22, a + 1.5, b + 1.5));
+  const k = new Kit(7.6, 1), W = row(3, 0.2, 1.8, 0.26, 0.5, 1.3), up = [[0.5, 1.2], [1.6, 2.3], [2.7, 3.4], [3.8, 4.4]].flatMap(([a, b]) => row(3, 0.15, 1.35, 0.22, a + 1.5, b + 1.5));
   k.room(x - 1, y - 1, x + 1, y + 1, 0, 1.7, { tint: T.stone, thick: 0.18, trim: T.stone, sides: [W, W, W, W] }); k.slab(square(x, y, 1.08), 1.7, 0.08, T.white);
   k.room(x - 0.75, y - 0.75, x + 0.75, y + 0.75, 1.78, 6.0, { tint: T.stone, thick: 0.16, trim: T.stone, line: false, sides: [up, up, up, up] });
   for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) k.put(new THREE.BoxGeometry(0.2, 0.2, 4.2), new THREE.Matrix4().makeTranslation(x + a * 0.74, y + b * 0.74, 3.88), T.stone);
@@ -191,9 +209,9 @@ for (const w of walls) { w.sides = [w.stop < 2 ? 1 : -1]; w.doors = []; w.window
 /** Where trees stand at the places, with their height. Those behind a building close its picture. */
 export const trees = {
   gum: [[-60.6, -31.4, 3.6], [-62.8, -32.4, 4.1], [-64.2, -34.2, 3.3], [-64.6, -42.8, 3.9], [-63.4, -45.2, 3.4], [-60.6, -45.8, 4.2], [-57.2, -46.4, 3.2], [-57.4, -30.8, 3.8], [-54.6, -31.4, 3.1], [-65.4, -30.6, 4], [-62, -47.6, 3.7], [-54.6, -45.6, 3.5], [-66.4, -38.6, 3.4], [-59, -29.4, 3.3], [-61.4, -28.8, 3.9], [-50.4, -47.4, 3.6]],
-  oak: [[-69.6, -15, 2.1], [-63.6, -20.6, 2.3], [-69.4, -20.4, 2.4], [-46.4, -18, 2.2], [-71, -14.6, 2.0], [66.6, 17, 1.7], [67.4, 20, 2.0], [70.8, 12.6, 1.8], [48.4, 17.6, 2.1], [76.4, 25.8, 1.8], [-62.6, -3.9, 2.3], [-58.4, -4.2, 2.6], [-55.4, -4.4, 2.2], [-66, -4.6, 2.1]],
-  fig: [[-66.4, -18.6, 1.8], [-70.4, -8.6, 2.2], [52, 10.4, 1.7], [68.6, 24.4, 1.9], [76.2, 13.6, 1.7], [-60.6, -3.2, 2.7], [-53.2, -3.6, 2.3], [-50.2, -6.2, 2.1], [-68.4, -5.8, 2.2], [-48.2, -21, 2.2]],
-  jacaranda: [[-59.8, -19.6, 1.9], [-47.6, -14.4, 1.8], [47.6, 11, 1.8], [-64.2, -3.6, 2.2], [-46.2, -8.6, 2.0]],
+  oak: [[-69.6, -15, 2.1], [-63.6, -20.6, 2.3], [-69.4, -20.4, 2.4], [-46.4, -18, 2.2], [-71, -14.6, 2.0], [66.6, 17, 1.7], [67.4, 20, 2.0], [70.8, 12.6, 1.8], [48.4, 17.6, 2.1], [76.4, 25.8, 1.8], [-62.6, -3.9, 2.3], [-58.4, -4.2, 2.6], [-55.4, -4.4, 2.2], [-66, -4.6, 2.1], [-59.8, -19.6, 1.9], [-46.2, -8.6, 2.0]],
+  fig: [[-66.4, -18.6, 1.8], [-70.4, -8.6, 2.2], [63.3, 10.2, 1.5], [68.6, 24.4, 1.9], [76.2, 13.6, 1.7], [-60.6, -3.2, 2.7], [-53.2, -3.6, 2.3], [-50.2, -6.2, 2.1], [-68.4, -5.8, 2.2], [-48.2, -21, 2.2], [-47.6, -14.4, 1.8], [-64.2, -3.6, 2.2]],
+  jacaranda: [[47.6, 11, 1.8], [50.2, 9.2, 1.7]],
   palm: [[-68.6, -13.4, 3.3], [-64.6, -13.4, 3.0], [-50.4, -13.2, 3.2], [-49.4, -8.4, 3.5], [-72.4, -11.8, 3.1], [-70.2, -8.2, 3.6], [-47.8, -7.2, 3.1]],
 };
 /** Hedges: from, to, height and how close. */
@@ -204,13 +222,14 @@ export const beds = [[-67.9, -10.32, -64.3, -10.32, 0.3, 0.14], [-58.1, -18.3, -
 const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const soft = 1.7, edge = []; // the walk along Boston's quay: pieces of the shore that belong together
 outline.forEach((p, i) => { if (p[0] < 74 || p[1] < 9 || p[1] > 33) return; if (edge.length && edge.at(-1).last === i - 1) { edge.at(-1).push(p); edge.at(-1).last = i; } else edge.push(Object.assign([p], { last: i })); });
+export const quay = edge;
 export const grounds = [
-  { at: [-60, -13], half: 18, lay: [['lawn', box(-73, -25, -43.5, -4), 0, soft], ['paving', box(-68.6, -10.6, -48.6, -5.6)], ['lawn', box(-68.2, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['bed', box(-64.4, -7.3, -52.9, -6.9)], ['paving', box(-72, -13.0, -46, -12.5)], ['paving', box(-73.6, -12.4, -70.9, -10.1)],
+  { at: [-60, -13], half: 20, lay: [['lawn', box(-72.8, -25, -46.2, -4), 0, soft], ['paving', box(-68.6, -10.6, -48.6, -5.6)], ['lawn', box(-68.2, -5.9, -52, -4)], ['bed', box(-68, -10.55, -64.2, -10.1)], ['bed', box(-64.4, -7.3, -52.9, -6.9)], ['paving', box(-72, -13.0, -46, -12.5)], ['paving', box(-73.6, -12.4, -70.9, -10.1)],
     ['walk', [[-72, -17.4], [-46, -17.4]], 0.62], ...[-68, -53.4].map(x => ['paving', [[x, -12.6], [x, -17.4]], 0.42]), ['walk', [[-60.5, -12.6], [-60.5, -17.4]], 0.7], ['paving', [[-68, -12.9], [-53.4, -17.4]], 0.34], ['paving', [[-68, -17.4], [-53.4, -12.9]], 0.34], ['walk', Array.from({ length: 24 }, (_, i) => [-60.7 + 0.75 * Math.cos(i * Math.PI / 12), -15.15 + 0.75 * Math.sin(i * Math.PI / 12)])],
     ['paving', box(-55.2, -18.3, -51.6, -17)], ['bed', box(-58.2, -18.6, -55.4, -18)], ['bed', box(-51.4, -18.6, -48.6, -18)]] },
-  { at: [58.5, 15.5], half: 14, lay: [['lawn', box(49, 6, 69, 26), 0, soft], ['paving', box(52.6, 13.8, 66.6, 21.9)], ['paving', box(52.4, 12.02, 64.4, 12.4)], ['bed', box(52.9, 21.1, 63.2, 21.7)]] },
+  { at: [58.5, 15.5], half: 15.5, lay: [['lawn', box(49, 6, 69, 26), 0, soft], ['yard', box(50.6, 7.3, 62.4, 11.4)], ['yard', box(51.6, 11.3, 53.4, 12.9)], ['paving', box(52.6, 13.8, 66.6, 21.9)], ['yard', box(63.5, 14.2, 66.5, 21.8)], ['paving', box(53.5, 12.02, 64.4, 12.4)], ['bed', box(52.9, 21.1, 63.2, 21.7)]] },
   { at: [-57.5, -38.5], half: 15, lay: [['lawn', box(-66.5, -47.5, -51.8, -30), 0, soft], ['paving', box(-64.3, -43.6, -51, -33)], ['walk', [[-58.8, -47.6], [-58.8, -43]], 1.3], ['bed', box(-64.2, -43.5, -63.5, -33.2)], ['bed', box(-63, -43.5, -60.4, -42.95)], ['bed', box(-57.2, -43.5, -53, -42.95)], ['bed', box(-63, -33.9, -53, -33.3)], ['lawn', box(-50.6, -46, -47.5, -31), 0, soft]] },
-  { at: [73, 21], half: 15, lay: [['lawn', box(63, 9.5, 80, 32), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27, 71.2, 30.2)], ['paving', box(73.55, 23.7, 74.95, 28.6)], ...edge.map(l => ['walk', l, 2.1])] },
+  { at: [73, 21], half: 15, lay: [['lawn', box(63, 11.2, 80, 31), 0, soft], ['paving', box(72.9, 14.4, 73.62, 28.6)], ['walk', box(74.95, 14.4, 75.75, 28.6)], ['paving', box(68, 27, 71.2, 30.2)], ['paving', box(73.55, 23.7, 74.95, 28.6)], ...edge.map(l => ['walk', l, 2.1])] },
 ];
 
 /** Loose things to push, beside the stops: half sizes in metres, mass in kilograms. */

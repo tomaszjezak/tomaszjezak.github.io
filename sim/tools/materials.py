@@ -28,11 +28,9 @@ for name, src, mean, vivid, contrast in LAYERS:
     g = c.mean(-1, keepdims=True); c = g + (c - g) * vivid; m = c.mean((0, 1)); c = np.clip(c, 0, None) / m
     c = np.clip(c, 1e-4, 8) ** contrast; c = c / c.mean((0, 1)) * np.array(mean)
     im = Image.fromarray((np.clip(srgb(np.clip(c, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8))
-    n, r = load(src, 'nor', 512), load(src, 'rough', 512, 'L'); panel = Image.fromarray((np.concatenate([n[..., 0], n[..., 1], r], 1) * 255 + .5).astype(np.uint8))
-    for size, q in ((1024, 62), (512, 62)):
-        for kind, picture, quality in ((name, im if size == 1024 else im.resize((512, 512), Image.LANCZOS), q), (name + '-relief', panel if size == 1024 else panel.resize((768, 256), Image.LANCZOS), 60)):
-            os.makedirs(f'{OUT}/{size}', exist_ok=True); f = f'{OUT}/{size}/{kind}.webp'; picture.save(f, quality=quality, method=6); total[size] = total.get(size, 0) + os.path.getsize(f)
-            if size == 1024: print(kind, os.path.getsize(f) // 1024, 'KB', end='; ')
+    n, r = load(src, 'nor', 256), load(src, 'rough', 256, 'L'); panel = Image.fromarray((np.concatenate([n[..., 0], n[..., 1], r], 1) * 255 + .5).astype(np.uint8))
+    for kind, picture, quality in ((name, im.resize((512, 512), Image.LANCZOS), 62), (name + '-relief', panel, 60)): # nearer than this no camera comes
+        f = f'{OUT}/{kind}.webp'; picture.save(f, quality=quality, method=6); total[kind] = os.path.getsize(f)
     small.append(np.asarray(im.resize((64, 64), Image.LANCZOS))); 
 strip = Image.fromarray(np.concatenate(small, 0)); strip.save(f'{OUT}/small.webp', quality=70, method=6)
-print({k: v // 1024 for k, v in total.items()}, 'KB, small', os.path.getsize(f'{OUT}/small.webp') // 1024)
+print(sum(total.values()) // 1024, 'KB, small', os.path.getsize(f'{OUT}/small.webp') // 1024)

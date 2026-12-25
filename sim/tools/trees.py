@@ -14,5 +14,5 @@ for a in sys.argv[2:]:
         return out + (1 - have) * (num.sum((0, 1)) / den.sum())
     c = spread(t[..., :3]); g = spread(l[..., :2]); srgb = np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, 1) ** (1 / 2.4) - .055)
     Image.fromarray((srgb * 255).clip(0, 255).astype(np.uint8)).resize((w // 2, h // 2), Image.LANCZOS).save(f'{OUT}/tree-{short}.webp', quality=58, method=6)
-    light = Image.fromarray((np.concatenate([a, np.clip(g[..., 0], 0, 1) ** .5, np.clip(g[..., 1], 0, 1) ** .5]) * 255).clip(0, 255).astype(np.uint8)); light.resize((w // half, h * 3 // half), Image.LANCZOS).save(f'{OUT}/tree-{short}-light.webp', quality=36, method=6)
+    light = Image.fromarray((np.concatenate([a, np.clip(g[..., 0], 0, 1) ** .5, np.clip(g[..., 1], 0, 1) ** .5]) * 255).clip(0, 255).astype(np.uint8)); light.resize((w // half, h * 3 // half), Image.LANCZOS).save(f'{OUT}/tree-{short}-light.webp', quality={'fig': 27, 'jacaranda': 27}.get(short, 36), method=6)
     print(short, reach[short], [os.path.getsize(f'{OUT}/tree-{short}{s}.webp') // 1024 for s in ('', '-light')], 'KB; mean colour', (c * full[..., None]).sum((0, 1)) / full.sum())

@@ -76,7 +76,7 @@ export async function start(journey, base) {
   function tick(now) {
     frame = requestAnimationFrame(tick);
     const dt = clamp((now - before) / 1000, 0, 0.1), t0 = performance.now();
-    before = now; advance(dt); view.draw();
+    before = now; advance(dt); view.draw(false); // shadows at every second picture are quick enough
     // Too slow for this screen: fewer pixels, in steps, and never back up.
     spent += performance.now() - t0; count++; slow += dt;
     if (count === 90) {
@@ -132,9 +132,9 @@ export async function start(journey, base) {
   advance(1 / 60); await view.warm(); view.draw();
   journey.classList.add('live');
   run();
-  const ready = view.better().then(() => { settled = true; count = slow = spent = 0; if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
+  const first = view.better(), ready = first.then(() => new Promise(r => (window.requestIdleCallback ?? setTimeout)(r, { timeout: 1500 }))).then(() => view.rest()).then(() => { settled = true; count = slow = spent = 0; if (!frame) view.draw(); }, error => console.error(error)); // the full surfaces follow while it runs
   return {
-    ready,
+    first, ready, // the first stop as it should look; everything
     sim, drywall, work, view, pilot, stops,
     pause() { paused = !paused; run(); return paused; },
     /** Runs ahead without the clock, for the still pictures. */

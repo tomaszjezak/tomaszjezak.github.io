@@ -8,14 +8,15 @@ const of = (name, c = [1, 1, 1], base = [0.5, 0.45, 0.4]) => ({ k: layer(name), 
 /** Finishes: the photographed surface, a tint on it. */
 export const TINT = {
   white: of('plaster', [1.02, 1.0, 0.97]), stone: of('stone', [1.05, 1.05, 1.06]), sand: of('brick'), brick: of('redbrick'), roof: of('tile'), concrete: of('concrete', [1.12, 1.1, 1.06]),
-  dark: of('slate'), copper: of('plaster', [0.42, 0.66, 0.56]), wood: of('planks'), leaf: of('scrub', [0.55, 0.8, 0.5]), metal: of('plaster', [0.16, 0.165, 0.17]), steel: of('plaster', [0.62, 0.65, 0.68]), yellow: of('plaster', [1.0, 0.62, 0.05]), navy: of('plaster', [0.05, 0.10, 0.22]), door: of('planks', [0.35, 0.16, 0.12]),
+  dark: of('slate'), copper: of('plaster', [0.42, 0.66, 0.56]), wood: of('planks'), leaf: of('scrub', [0.55, 0.8, 0.5]), metal: of('plaster', [0.16, 0.165, 0.17]), steel: of('plaster', [0.62, 0.65, 0.68]), yellow: of('plaster', [1.0, 0.62, 0.05]), rubber: of('plaster', [0.025, 0.026, 0.028]), navy: of('plaster', [0.05, 0.10, 0.22]), door: of('planks', [0.35, 0.16, 0.12]),
 };
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 /** Directions along a face: sideways and up its slope. The shaders do the same. */
 const along = n => { const u = Math.abs(n.z) > 0.985 ? X.clone() : Z.clone().cross(n).normalize(); return [u, n.clone().cross(u)]; };
 
 export class Kit {
-  constructor(height) { this.height = height; this.skin = { p: [], n: [], a: [], s: [], t: [] }; this.steel = { p: [], n: [], a: [] }; this.glass = { p: [], n: [], a: [], pane: [] }; this.ink = []; this.charts = []; }
+  constructor(height, raw = 0) { this.height = height; this.raw = raw; this.glow = 0; // raw: bare boards (0) or bare concrete (1) before the finish; glow: light thrown up from the ground below
+    this.skin = { p: [], n: [], a: [], s: [], t: [] }; this.steel = { p: [], n: [], a: [] }; this.glass = { p: [], n: [], a: [], pane: [] }; this.ink = []; this.charts = []; }
   order(z) { return Math.min(1, Math.max(0, z / this.height)); }
   /** Any geometry. `map` gives each corner its place on the boards; without it the height and the way round are used. */
   put(geometry, matrix, tint, { into = this.skin, map, order, pane } = {}) {
@@ -163,7 +164,7 @@ export function lay(kits, size) {
 }
 
 const GONE = { skin: 'if (missing(vBuilt, done)) discard;', glass: 'if (done < 0.7 + 0.25 * vBuilt.z) discard;', steel: 'if (done <= 0.0 || done >= 1.0) discard;' };
-const HEAD = { skin: ['attribute vec3 tint, surf; attribute vec2 spot; varying vec3 vTint, vSurf, vFace, vPlace; varying vec2 vSpot;', 'vPlace = position; vTint = tint; vSurf = surf; vSpot = spot; vFace = normal;', 'varying vec3 vTint, vSurf, vFace, vPlace; varying vec2 vSpot; uniform sampler2D corners;'], glass: ['attribute vec4 pane; varying vec4 vPane; varying vec3 vFace, vPlace;', 'vPane = pane; vFace = normal; vPlace = position;', 'varying vec4 vPane; varying vec3 vFace, vPlace;'], steel: ['', GROW, ''] };
+const HEAD = { skin: ['attribute vec3 tint, surf; attribute vec2 spot; varying vec3 vTint, vSurf, vFace, vPlace; varying vec2 vSpot;', 'vPlace = position; vTint = tint; vSurf = surf; vSpot = spot; vFace = normal;', 'varying vec3 vTint, vSurf, vFace, vPlace; varying vec2 vSpot; uniform sampler2D corners; uniform float raw, glow;'], glass: ['attribute vec4 pane; varying vec4 vPane; varying vec3 vFace, vPlace;', 'vPane = pane; vFace = normal; vPlace = position;', 'varying vec4 vPane; varying vec3 vFace, vPlace;'], steel: ['', GROW, ''] };
 /** The shadow of a building that is half done has the same gaps. */
 function veil(material, done, kind) {
   material.customProgramCacheKey = () => `veil${kind}`;
@@ -174,20 +175,25 @@ function veil(material, done, kind) {
   };
   return material;
 }
-/** Paper, tape and compound of gypsum board, then the finish from the top down. */
+/** Bare board or bare concrete, then the finish from the top down. */
 const SKIN = `
   vec3 face = normalize(vFace) * faceDirection, U = abs(face.z) > 0.985 ? vec3(1, 0, 0) : normalize(cross(vec3(0, 0, 1), face)), V = cross(face, U);
   int k = int(vSurf.z + 0.5); vec3 bump = relief(k, vSurf.xy); float rough = bump.z, open = mix(1.0, 0.2 + 0.8 * texture2D(corners, vSpot).r, smoothstep(0.55, 1.0, done));
   { vec2 size = vec2(${CELL.join(', ')}), c = fract(vBuilt.xy / size), m = min(c, 1.0 - c) * size;
     float joint = min(m.x, m.y), wide = max(fwidth(vBuilt.x), fwidth(vBuilt.y)), n = noise(vBuilt.xy * 14.0), late = 0.74 + 0.22 * (1.0 - vBuilt.z);
-    vec3 paper = vec3(0.56, 0.53, 0.475) * (0.95 + 0.1 * noise(vBuilt.xy * vec2(9.0, 40.0)));
-    paper *= 1.0 - 0.45 * (1.0 - smoothstep(0.004, 0.006 + wide, joint));
-    float mud = smoothstep(0.6, 0.64, done - 0.1 * vBuilt.z) * (1.0 - smoothstep(0.045, 0.06, joint + 0.02 * n)); paper = mix(paper, vec3(0.80, 0.79, 0.75), mud);
+    vec2 cell = floor(vBuilt.xy / size), q = vBuilt.xy + hash(cell) * 7.0; vec3 paper; float tape = smoothstep(0.6, 0.64, done - 0.1 * vBuilt.z);
+    if (raw > 0.5) { // concrete as it comes out of the forms: panel seams, tie holes, runs of water
+      paper = tone(5, vSurf.xy) * vec3(0.60, 0.61, 0.62) * (0.78 + 0.3 * hash(cell)) * (0.85 + 0.3 * noise(q * vec2(5.0, 0.8))); vec2 h = abs(fract(vBuilt.xy / vec2(0.36, 0.3)) - 0.5) * vec2(0.36, 0.3);
+      paper *= (1.0 - 0.4 * (1.0 - smoothstep(0.003, 0.006 + wide, joint))) * (1.0 - 0.6 * (1.0 - smoothstep(0.009, 0.011 + wide, length(h)))); }
+    else { // strand board on the studs, its seams taped before the finish
+      float flakes = noise(vec2(q.x * 48.0 + q.y * 18.0, q.y * 124.0 - q.x * 26.0)) * 0.5 + noise(vec2(q.x * 122.0 - q.y * 44.0, q.y * 50.0 + q.x * 22.0)) * 0.5; flakes = mix(flakes, 0.5, smoothstep(0.003, 0.014, wide) * 0.8); // too fine to see from afar
+      paper = mix(vec3(0.25, 0.16, 0.085), vec3(0.46, 0.325, 0.185), smoothstep(0.2, 0.8, flakes)) * (0.8 + 0.35 * hash(cell)); paper *= 1.0 - 0.6 * (1.0 - smoothstep(0.004, 0.006 + wide, joint));
+      paper = mix(paper, vec3(0.075, 0.09, 0.085), tape * (1.0 - smoothstep(0.026, 0.028 + wide, joint))); }
     float finish = smoothstep(0.0, 0.03, done - late - 0.02 * noise(vBuilt.xy * 5.0));
     // The finish: broad patches of age, dirt in the corners and a darker foot where rain splashes up.
     vec3 c1 = tone(k, vSurf.xy) * vTint; float age = noise(vSurf.xy * 0.7 + 3.0) * 0.5 + noise(vSurf.xy * vec2(3.1, 0.6) + 9.0) * 0.5;
     c1 *= (0.86 + 0.28 * age) * mix(0.74, 1.0, smoothstep(0.25, 0.8, open)) * mix(vec3(0.80, 0.78, 0.74), vec3(1.0), smoothstep(0.0, 0.35, vBuilt.y + 0.12 * n));
-    diffuseColor.rgb = mix(paper, c1, finish); rough = mix(0.9, rough, finish); bump.xy = mix(vec2(0.5), bump.xy, finish); }`;
+    diffuseColor.rgb = mix(paper, c1, finish); rough = mix(0.86, rough, finish); bump.xy = mix(vec2(0.5), bump.xy, finish); }`;
 /** Rooms behind the panes, glazing bars in front of them, and the sky on the glass. */
 const PANE = `
   vec3 face = normalize(vFace) * faceDirection, U = abs(face.z) > 0.985 ? vec3(1, 0, 0) : normalize(cross(vec3(0, 0, 1), face)), V = cross(face, U), look = normalize(vPlace - cameraPosition), inside; float bar = 0.0, open = 1.0;
@@ -200,19 +206,19 @@ const PANE = `
       vec2 l = 1.0 - smoothstep(w, w + px, e); vec2 b = min(vPane.xy, vPane.zw - vPane.xy); bar = max(max(l.x, l.y), 1.0 - smoothstep(0.02, 0.02 + px.x, min(b.x, b.y))); } }
   diffuseColor.rgb = mix(vec3(0.01), vec3(0.055, 0.05, 0.045), bar);`;
 
-function patch(material, done, kind, corners) {
+function patch(material, done, kind, corners, kit) {
   const [head, main, frag] = HEAD[kind];
   return dressed(material, `kit${kind}`, s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 built; varying vec3 vBuilt; uniform float done; ${head}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvBuilt = built; ${main}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBuilt; uniform float done; ${frag} ${STAGES} ${NOISE} ${MATTER} ${LEAN}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${GONE[kind]}`);
     if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity ); float faceDirection = gl_FrontFacing ? 1.0 : -1.0;').replace('#include <color_fragment>', SKIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rough, 0.25, 1.0);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(lean(face, U, V, bump.xy, k < 2 ? 0.55 : 0.85), 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '').replace('#include <aomap_fragment>', CORNERS)
-      .replace('#include <emissivemap_fragment>', '{ vec3 lamps = step(vec3(53.68, 14.4, -0.1), vPlace) * step(vPlace, vec3(63.24, 20.68, 3.5)); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.40, 0.30, 0.19) * night * lamps.x * lamps.y * lamps.z * open * (0.4 + 0.6 * smoothstep(3.6, 0.0, vPlace.z)); }'); // the open hall is lit at night
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.95, 0.84, 0.68), vec3(0.55, 0.36, 0.18), night) * glow * smoothstep(0.55, 1.0, done) * step(0.5, vPlace.z) * smoothstep(4.6, 0.6, vPlace.z) * (1.0 - 0.75 * open) * (0.42 + 0.58 * clamp(-face.z, 0.0, 1.0)); { vec3 lamps = step(vec3(53.68, 14.4, -0.1), vPlace) * step(vPlace, vec3(63.24, 20.68, 3.5)); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.40, 0.30, 0.19) * night * lamps.x * lamps.y * lamps.z * open * (0.4 + 0.6 * smoothstep(3.6, 0.0, vPlace.z)); }'); // the open hall is lit at night
     if (kind === 'glass') s.fragmentShader = s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity ); float faceDirection = gl_FrontFacing ? 1.0 : -1.0;').replace('#include <color_fragment>', PANE).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.6, bar);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(face, 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '')
       .replace('#include <aomap_fragment>', `{ vec3 w = normalize(face + U * (hash(floor(vPlace.xy * 1.7) + floor(vPlace.z * 1.8)) - 0.5) * 0.09 + V * 0.03), r = reflect(look, w); r.z = abs(r.z) * 0.8 + 0.06; float f = mix(0.34, 0.16, night) + 0.66 * pow(1.0 - max(0.0, dot(-look, w)), 5.0);
         reflectedLight.indirectSpecular = mix(textureLod(envMap, envMapRotation * normalize(r), 0.6).rgb * envMapIntensity * f, reflectedLight.indirectSpecular, bar); totalEmissiveRadiance += inside * (1.0 - bar) * (1.0 - f); }`);
-  }, { done, corners });
+  }, { done, corners, raw: { value: kit.raw }, glow: { value: kit.glow } });
 }
 
 /** Meshes for one building. `done.value` is its state, `corners` the picture of its shaded corners. */
@@ -220,7 +226,7 @@ export function assemble(kit, done, corners) {
   const group = new THREE.Group();
   const add = (part, material, kind) => {
     if (!part.p.length) return;
-    const mesh = new THREE.Mesh(kit.geometry(part), patch(material, done, kind, corners));
+    const mesh = new THREE.Mesh(kit.geometry(part), patch(material, done, kind, corners, kit));
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.customDepthMaterial = veil(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }), done, kind);
     group.add(mesh);

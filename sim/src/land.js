@@ -13,7 +13,9 @@ const texture = (source, more) => Object.assign(new THREE.Texture(source), { fli
 /** The four places share one picture, a quarter each: what is laid there, and how much sky each spot sees. */
 export const quarter = `
   uniform vec3 plots[4]; uniform float grown[4]; float risen = 0.0; int which = -1;
-  vec3 plot(vec2 at) { for (int i = 0; i < 4; i++) { vec2 d = (at - plots[i].xy) / plots[i].z; if (max(abs(d.x), abs(d.y)) < 0.985) { risen = grown[i]; which = i; return vec3((d * 0.5 + 0.5 + vec2(i & 1, i >> 1)) * 0.5, 1.0 - smoothstep(0.8, 0.97, max(abs(d.x), abs(d.y)))); } } return vec3(0.0); }`;
+  vec3 plot(vec2 at) { // the place whose middle is nearest, where two squares overlap
+    float near = 0.985; vec2 in4 = vec2(0.0); for (int i = 0; i < 4; i++) { vec2 d = (at - plots[i].xy) / plots[i].z; float m = max(abs(d.x), abs(d.y)); if (m < near) { near = m; which = i; in4 = (d * 0.5 + 0.5 + vec2(i & 1, i >> 1)) * 0.5; } }
+    if (which < 0) return vec3(0.0); risen = grown[which]; return vec3(in4, 1.0 - smoothstep(0.8, 0.97, near)); }`;
 export const plots = { value: grounds.map(g => new THREE.Vector3(...g.at, g.half)) };
 
 /** Draws the plans of the places: green for lawn, red for paving, blue for planted beds. */
@@ -23,7 +25,7 @@ function plan(size) {
   grounds.forEach(({ at, half, lay }, i) => {
     const k = q / half / 2; g.save(); g.beginPath(); g.rect((i & 1) * q, (i >> 1) * q, q, q); g.clip(); g.setTransform(k, 0, 0, k, (i & 1) * q + q / 2 - at[0] * k, (i >> 1) * q + q / 2 - at[1] * k);
     for (const [kind, points, wide, soft] of lay) {
-      g.fillStyle = g.strokeStyle = { lawn: '#0f0', paving: '#f00', bed: '#00f', walk: '#f0f', bare: '#000' }[kind]; g.beginPath(); points.forEach(p => g.lineTo(...p)); g.lineCap = 'round'; if (soft) { g.closePath(); g.globalAlpha = 0.16; for (let k = 1; k <= 12; k++) { g.lineWidth = soft * k / 6; g.stroke(); } g.globalAlpha = 1; g.fill(); continue; } if (wide) { g.lineWidth = wide; g.stroke(); } else { g.closePath(); g.fill(); }
+      g.fillStyle = g.strokeStyle = { lawn: '#0f0', paving: '#f00', bed: '#00f', walk: '#f0f', yard: '#0ff', bare: '#000' }[kind]; g.beginPath(); points.forEach(p => g.lineTo(...p)); g.lineCap = 'round'; if (soft) { g.closePath(); g.globalAlpha = 0.16; for (let k = 1; k <= 12; k++) { g.lineWidth = soft * k / 6; g.stroke(); } g.globalAlpha = 1; g.fill(); continue; } if (wide) { g.lineWidth = wide; g.stroke(); } else { g.closePath(); g.fill(); }
     }
     g.restore();
   });
@@ -31,7 +33,7 @@ function plan(size) {
 }
 
 const GROUND = `
-  uniform sampler2D slope, earth, laid, sky4; varying vec3 vPlace; ${FIELD} ${quarter}
+  uniform sampler2D slope, earth, laid, sky4; uniform float wide; varying vec3 vPlace; ${FIELD} ${quarter}
   void weigh(int k, float w, inout int one, inout int two, inout float w1, inout float w2) { if (w > w1) { two = one; w2 = w1; one = k; w1 = w; } else if (w > w2) { two = k; w2 = w; } }
   const vec3 MEAN[15] = vec3[](vec3(0.35, 0.215, 0.138), vec3(0.235, 0.095, 0.062), vec3(0.56, 0.47, 0.355), vec3(0.33, 0.135, 0.075), vec3(0.105, 0.115, 0.13), vec3(0.41, 0.375, 0.325), vec3(0.112), vec3(0.075, 0.115, 0.03), vec3(0.33, 0.255, 0.155), vec3(0.49, 0.40, 0.28), vec3(0.32, 0.255, 0.185), vec3(0.37, 0.315, 0.25), vec3(0.25, 0.195, 0.14), vec3(0.145, 0.14, 0.065), vec3(0.66, 0.64, 0.60));`;
 const SOIL = `
@@ -39,26 +41,32 @@ const SOIL = `
   face.xy = face.yx; face.z = sqrt(max(0.02, 1.0 - dot(face.xy, face.xy))); face = normalize(face);
   vec3 tint = texture2D(earth, field * vec2(1.0, 0.5) + vec2(0.0, 0.5)).rgb; float open = texture2D(earth, field * vec2(1.0, 0.5)).r;
   float patchy = noise(vPlace.xy * 1.3) * 0.5 + noise(vPlace.xy * 4.7) * 0.3 + noise(vPlace.xy * 13.0) * 0.2, green = smoothstep(-0.02, 0.05, tint.g - tint.r);
-  vec3 q = plot(vPlace.xy); vec4 floorPlan = q.z > 0.0 ? textureLod(laid, q.xy, 0.0) * q.z * smoothstep(-0.16, -0.04, vPlace.z) : vec4(0.0); float walk = min(floorPlan.r, floorPlan.b), kerb = 0.0, brink = 0.0; floorPlan.b -= walk; bool quay = which == 3;
-  floorPlan.g = smoothstep(0.3, 0.62, floorPlan.g + ((noise(vPlace.xy * 0.42 + 3.0) - 0.5) * 1.3 + (patchy - 0.5) * 0.5) * (1.0 - smoothstep(0.8, 1.0, floorPlan.g)) * step(0.02, floorPlan.g));
-  if (q.z > 0.0) { float s = 0.045 / plots[which].z * 0.25, near = 0.0, away = 0.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? 1.0 : -1.0, i % 2 == 0 ? 1.0 : -1.0) * s; vec2 t = textureLod(laid, q.xy + o, 0.0).rg; near = max(near, t.g); away = max(away, t.r); } kerb = smoothstep(0.35, 0.65, near) * smoothstep(0.4, 0.6, floorPlan.r); brink = smoothstep(0.35, 0.65, away) * smoothstep(0.4, 0.6, floorPlan.g); }
-  float low = smoothstep(-0.12, -0.5, vPlace.z), steep = smoothstep(0.86, 0.66, face.z + 0.1 * (patchy - 0.5)), laidOut = clamp(floorPlan.r + floorPlan.g + floorPlan.b, 0.0, 1.0), wild = (1.0 - low) * (1.0 - steep) * (1.0 - laidOut);
+  vec3 q = plot(vPlace.xy); vec4 floorPlan = vec4(0.0); float kerb = 0.0, brink = 0.0, walk = 0.0, yard = 0.0, tufts = noise(vPlace.xy * 9.0) * 0.6 + noise(vPlace.xy * 23.0) * 0.4; bool quay = which == 3 && vPlace.x > 66.0, soft = false;
+  if (q.z > 0.0) { // five looks close together, so that an edge is a straight slope and can be cut cleanly
+    float s = 0.034 / plots[which].z * 0.25; vec4 p = textureLod(laid, q.xy, 0.0); if (wide < 1.9) for (int i = 0; i < 4; i++) p += textureLod(laid, q.xy + vec2(i < 2 ? s : -s, i % 2 == 0 ? s : -s), 0.0); if (wide < 1.9) p *= 0.2;
+    float ashore = smoothstep(-0.16, -0.04, vPlace.z); walk = smoothstep(0.55, 0.8, min(p.r, p.b)); yard = smoothstep(0.55, 0.8, min(p.g, p.b)); float grass = p.g * (1.0 - yard), stone = p.r, px = clamp(length(fwidth(vPlace.xy)) * 6.0, 0.03, 0.25); soft = stone < 0.02 && yard < 0.02 && grass < 0.97;
+    kerb = smoothstep(0.42 - px, 0.42 + px, stone) * (1.0 - smoothstep(0.93 - px, 0.93 + px * 0.5, stone)) * step(0.02, grass); brink = smoothstep(0.02, 0.4, stone) * step(stone, 0.42);
+    float far = noise(vPlace.xy * 0.42 + 3.0), lush = smoothstep(0.08, 0.92, grass + ((far - 0.5) * 0.9 + (tufts - 0.5) * 0.75) * (1.0 - smoothstep(0.85, 1.0, grass)) * smoothstep(0.0, 0.12, grass));
+    floorPlan = vec4(smoothstep(0.42 - px, 0.42 + px, stone), soft ? lush : smoothstep(0.3, 0.55, grass), smoothstep(0.5, 0.75, p.b - p.r - p.g), 0.0) * q.z * ashore; yard *= q.z * ashore; kerb *= ashore * (1.0 - walk); brink *= ashore; }
+  float low = smoothstep(-0.12, -0.5, vPlace.z), steep = smoothstep(0.86, 0.66, face.z + 0.1 * (patchy - 0.5)), laidOut = clamp(floorPlan.r + floorPlan.g + floorPlan.b + yard, 0.0, 1.0), wild = (1.0 - low) * (1.0 - steep) * (1.0 - laidOut);
   // The two that weigh most.
   int one = 7, two = 8; float w1 = 0.0, w2 = 0.0;
   weigh(7, floorPlan.g * 1.6 + wild * green * (0.55 + 0.5 * patchy), one, two, w1, w2); weigh(8, wild * (1.0 - green) * (0.75 + 0.35 * (1.0 - patchy)), one, two, w1, w2); weigh(13, wild * (0.25 + smoothstep(0.42, 0.75, patchy) * 0.9) + floorPlan.b * 1.6, one, two, w1, w2);
-  weigh(11, floorPlan.r * 1.6, one, two, w1, w2); weigh(9, low * (1.0 - steep) * (quay ? 0.0 : 1.4), one, two, w1, w2); weigh(10, quay ? low * 1.6 : steep * 1.5, one, two, w1, w2);
+  weigh(11, floorPlan.r * 1.6, one, two, w1, w2); weigh(6, yard * 1.7, one, two, w1, w2); weigh(9, low * (1.0 - steep) * (quay ? 0.0 : 1.4), one, two, w1, w2); weigh(10, quay ? low * 1.6 : steep * 1.5, one, two, w1, w2);
   vec2 upright = vec2(abs(face.x) > abs(face.y) ? vPlace.y : vPlace.x, vPlace.z); if (quay) { if (one == 10) one = 2; if (two == 10) two = 2; } if (walk > 0.5) { if (one == 11) one = 1; if (two == 11) two = 1; }
   vec2 side = one == 10 || one == 2 ? upright : vPlace.xy, other = two == 10 || two == 2 ? upright : vPlace.xy;
-  vec2 px = dFdx(side), py = dFdy(side); vec3 c1 = tone(one, side, px, py), c2 = c1, far1 = tone(one, side.yx * 0.23 + 0.37, px.yx * 0.23, py.yx * 0.23), b1 = relief(one, side, px, py), b2 = b1; bool both = w2 > 0.02; if (both) { c2 = tone(two, other, px, py); b2 = relief(two, other, px, py); } else two = one;
+  vec2 px = dFdx(side), py = dFdy(side); vec3 c1 = tone(one, side, px, py), c2 = c1, far1 = c1, b1 = vec3(0.5, 0.5, 0.9), b2 = b1; bool both = w2 > 0.02, close = wide < 1.9; // from high up no grain is seen
+  if (close) { far1 = tone(one, side.yx * 0.23 + 0.37, px.yx * 0.23, py.yx * 0.23); b1 = relief(one, side, px, py); } if (both) { c2 = tone(two, other, px, py); if (close) b2 = relief(two, other, px, py); } else two = one;
   c1 = mix(c1, far1, 0.35);
   // Each keeps its grain, the wild ones take their colour from the map.
   if (one == 7 && floorPlan.g < 0.5 || one == 8 || one == 13 && floorPlan.b < 0.5) c1 = c1 / MEAN[one] * tint; if (two == 7 && floorPlan.g < 0.5 || two == 8 || two == 13 && floorPlan.b < 0.5) c2 = c2 / MEAN[two] * tint;
   if (one == 2) { vec2 cell = vec2(0.0, side.y / 0.27); cell.x = side.x / 0.66 + 0.5 * mod(floor(cell.y), 2.0); vec2 e = (0.5 - abs(fract(cell) - 0.5)) * vec2(0.66, 0.27); float joint = smoothstep(0.004, 0.02, min(e.x, e.y) - 0.006 * noise(side * 30.0));
     c1 = vec3(0.235, 0.225, 0.205) * (0.72 + 0.5 * hash(floor(cell))) * (0.8 + 0.4 * noise(side * 24.0)) * (0.75 + 0.45 * noise(side * vec2(2.3, 0.5))) * mix(0.32, 1.0, joint) * mix(vec3(0.42, 0.47, 0.36), vec3(1.0), smoothstep(-1.95, -1.3, vPlace.z)); b1 = vec3(0.5, 0.5, 0.85); } if (two == 2) { c2 *= vec3(0.44, 0.49, 0.56); } if (one == 1) c1 = mix(c1, vec3(0.30, 0.2, 0.15), 0.35) * 1.15; // granite of the quay; weed at the tide line; walks of old brick
   if (one == 7) c1 *= mix(vec3(1.0), vec3(1.55, 1.18, 0.95), smoothstep(0.52, 0.8, noise(vPlace.xy * 0.55 + 20.0) * 0.65 + 0.35 * patchy)); // dry patches
-  float grain = dot(c1 / MEAN[one], vec3(0.33)) - dot(c2 / MEAN[two], vec3(0.33)), blend = smoothstep(-0.14, 0.14, w1 - w2 + 0.22 * grain); blend = both ? 0.5 + 0.5 * blend : 1.0;
+  float grain = dot(c1 / MEAN[one], vec3(0.33)) - dot(c2 / MEAN[two], vec3(0.33)), reach = soft ? 0.62 : 0.2, blend = both ? smoothstep(-reach, reach, w1 - w2 + 0.22 * grain + (soft ? (0.9 * (tufts - 0.5) + 1.5 * (noise(vPlace.xy * 2.6 + 11.0) - 0.5)) * (one == 7 ? 1.0 : two == 7 ? -1.0 : 0.0) : 0.0)) : 1.0;
   vec3 c = mix(c2, c1, blend), bump = mix(b2, b1, blend); c *= 0.84 + 0.32 * noise(vPlace.xy * 0.33 + 7.0) * 0.6 + 0.13 * patchy;
   c = mix(c, vec3(0.47, 0.45, 0.41) * (0.8 + 0.35 * patchy), kerb * 0.85); c *= 1.0 - 0.45 * brink * (0.6 + 0.6 * noise(vPlace.xy * 21.0)); bump.xy = mix(bump.xy, vec2(0.5), kerb);
+  if (one == 6) c *= 0.75 + 0.3 * noise(vPlace.xy * 0.9) + 0.18 * noise(vPlace.xy * 6.0); // oil and tyres
   if (one == 11 || one == 1) c *= 1.0 - 0.3 * smoothstep(0.55, 0.8, noise(vPlace.xy * 0.8 + 40.0) * 0.6 + noise(vPlace.xy * 3.0) * 0.4); // stains
   c = mix(c, c * vec3(0.42, 0.40, 0.38), smoothstep(-1.75, -2.2, vPlace.z)); // wet at the waterline
   float seen = q.z > 0.0 ? mix(1.0, textureLod(sky4, q.xy, 0.0).r, q.z * risen) : 1.0; open *= seen; c *= mix(0.8, 1.0, seen);

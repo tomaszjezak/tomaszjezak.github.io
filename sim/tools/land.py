@@ -1,6 +1,6 @@
 """The lie of the land and the sky, for the simulation (see CREDITS.txt for the photograph of the sky).
 usage: node -e "import('./src/world.js').then(w=>console.log(JSON.stringify({outline:w.outline,road:w.road.at,stops:w.stops.map(s=>s.at),ranges:w.ranges.map(r=>({...r,line:r.line.map(p=>w.place(...p))}))})))" > world.json
-       python3 tools/land.py world.json SKY.hdr.npy
+       python3 tools/land.py world.json [SKY.npy]
 Writes assets/sim/textures/height.webp (metres = value * 7.4 / 255 - 3.2), textures/slope.webp (two panels, sideways and up) and textures/earth.webp (tint, open sky)."""
 import json, os, subprocess, sys
 import numpy as np
@@ -43,7 +43,6 @@ cliff = -2.25 * step(0, 1, d / run) ** (.9 - .35 * rocky) + rocky * (1 - quay) *
 floor = -2.05 - .35 * quay - (.95 - .35 * quay) * step(run * .8, run + 7 - 5.5 * quay, sea) - .15 * np.clip(sea - run, 0, None) ** .5
 h = np.where(land, h, np.where(d < run * .85, np.maximum(cliff - .9 * quay * step(.5, 1, d / run), floor), floor + (np.maximum(cliff, floor) - floor) * (1 - step(run * .85, run * 1.1, d))))
 h = np.where(land, h, np.clip(h, -3.2, 0)); h = np.where(land, h, nd.gaussian_filter(h, 1.0))
-np.save(sys.argv[1] + '.h.npy', h.astype(np.float32))
 # Slope and how much of the sky each spot sees, from sixteen sides.
 gy, gx = np.gradient(nd.gaussian_filter(h, .5), 1 / R); n = np.stack([-gx, gy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1, keepdims=True)
 Image.fromarray((np.concatenate([n[..., 0], n[..., 1]], 0) * 127.5 + 127.5).round().clip(0, 255).astype(np.uint8)).save(f'{OUT}/slope.webp', quality=52, method=6)
@@ -59,8 +58,11 @@ mix = lambda a, b, t: a + (b - a) * t[..., None]; col = lambda *c: np.array(c, n
 c = mix(col(.30, .26, .145), col(.13, .165, .065), wet); c = mix(c, col(.36, .275, .165), hot * (1 - wet)); c = c * (1 + .16 * noise(3, 22) + .10 * noise(1, 23) + .12 * noise(9, 24))[..., None]
 c = mix(c, col(.115, .115, .056), where * step(.02, .25, h)); c = mix(c, col(.055, .072, .03), where * np.clip(.95 + .8 * noise(2.2, 25) + 1.6 * (1 - see.repeat(2, 0).repeat(2, 1)[:M, :N]), 0, 1) * step(3.1, 2.0, h) * .88)
 c = mix(c, col(.86, .88, .92), step(2.75, 3.1, h + noise(1.2, 26) * .25 + (Y - 20) * .012) * step(.55, .8, n[..., 2]) * step(24, 31, Y))
+basin = np.exp(-((X + 58) / 27) ** 4 - ((Y - 10) / 19) ** 4) * step(2.4, .2, h) # round Los Angeles brush covers the ground
+c = mix(c, mix(col(.150, .150, .072), col(.075, .092, .038), np.clip(.45 + .8 * noise(2.6, 31) + .5 * noise(.9, 32), 0, 1)), basin * .9)
 c = nd.zoom(np.clip(c, .004, 1), (.5, .5, 1), order=1); g = np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 top = Image.fromarray((g * 255).round().clip(0, 255).astype(np.uint8)); under = Image.fromarray((np.repeat(see[..., None], 3, 2) * 255).round().astype(np.uint8)); e = Image.new('RGB', (top.width, top.height * 2)); e.paste(top, (0, 0)); e.paste(under, (0, top.height)); e.save(f'{OUT}/earth.webp', quality=66, method=6)
 z = nd.zoom(nd.gaussian_filter(h, 1), 640 / N, order=1); Image.fromarray(((z + 3.2) * 255 / 7.4).round().clip(0, 255).astype(np.uint8)).save(f'{OUT}/height.webp', lossless=True, method=6)
-sky = np.load(sys.argv[2]); sky = np.roll(sky, round((.609 - .5947) * sky.shape[1]), 1); sky = sky.reshape(256, 2, 512, 2, 3).mean((1, 3)); Image.fromarray(((np.clip(sky / 4, 0, 1) ** (1 / 2.2)) * 255).round().astype(np.uint8)).save(f'{OUT}/sky.webp', quality=80, method=6)
+if len(sys.argv) > 2: # an equirectangular picture of linear light, 1024 by 512
+    sky = np.load(sys.argv[2]); sky = np.roll(sky, round((.609 - .5947) * sky.shape[1]), 1); sky = sky.reshape(256, 2, 512, 2, 3).mean((1, 3)); Image.fromarray(((np.clip(sky / 4, 0, 1) ** (1 / 2.2)) * 255).round().astype(np.uint8)).save(f'{OUT}/sky.webp', quality=80, method=6)
 print('highest', h.max(), {f: os.path.getsize(f'{OUT}/{f}.webp') // 1024 for f in ('height', 'slope', 'earth', 'sky')})

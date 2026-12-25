@@ -24,16 +24,16 @@ const pixels = bitmap => { const c = new OffscreenCanvas(bitmap.width, bitmap.he
 const pause = () => new Promise(r => setTimeout(r, 0));
 
 /** First every surface as a thumbnail, a few kilobytes together, then the real ones. */
-export async function loadMatter(renderer, url, small) {
+export async function loadMatter(renderer, url) {
   const n = LAYERS.length, most = renderer.capabilities.getMaxAnisotropy(), rough = strip(4, n, 1), first = strip(64, n, 1);
   first.colorSpace = THREE.SRGBColorSpace; first.image.data.set(pixels(await picture(url('textures/small.webp'))));
   for (let i = 0; i < rough.image.data.length; i += 4) rough.image.data.set([128, 128, 220, 255], i);
   shared.tones.value = first; shared.reliefs.value = rough;
   return async () => {
-    const size = small ? 512 : 1024, half = size / 2, tones = strip(size, n, Math.min(8, most)), reliefs = strip(half, n, Math.min(4, most));
+    const size = 512, half = size / 2, tones = strip(size, n, Math.min(4, most)), reliefs = strip(half, n, Math.min(2, most));
     tones.colorSpace = THREE.SRGBColorSpace;
     await Promise.all(LAYERS.map(async (name, i) => {
-      const [tone, relief] = await Promise.all([picture(url(`textures/${size}/${name}.webp`)), picture(url(`textures/${size}/${name}-relief.webp`))]);
+      const [tone, relief] = await Promise.all([picture(url(`textures/${name}.webp`)), picture(url(`textures/${name}-relief.webp`))]);
       tones.image.data.set(pixels(tone), i * size * size * 4); await pause();
       const p = pixels(relief), d = reliefs.image.data, o = i * half * half * 4;
       for (let y = 0; y < half; y++) for (let x = 0; x < half; x++) { const a = o + (y * half + x) * 4, b = (y * half * 3 + x) * 4; d[a] = p[b]; d[a + 1] = p[b + half * 4]; d[a + 2] = p[b + half * 8]; d[a + 3] = 255; }
