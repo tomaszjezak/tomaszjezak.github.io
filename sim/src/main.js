@@ -6,7 +6,7 @@ import { createWork } from './work.js';
 import { createPilot } from './pilot.js';
 import { createView } from './view.js';
 import { createBody } from './body.js';
-import { shared } from './matter.js';
+import { shared, load } from './matter.js';
 import { props } from './places.js';
 import { road, stops } from './world.js';
 
@@ -20,7 +20,7 @@ export async function start(journey, base) {
   const drywall = createDrywall();
   await document.fonts.load('500 20px "IBM Plex Mono"').catch(() => {});
   const [mujoco, view] = await Promise.all([
-    fetch(url('mujoco.wasm.gz')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(wasmBinary => loadMujoco({ wasmBinary })),
+    load(url('mujoco.wasm.gz')).then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()).then(wasmBinary => loadMujoco({ wasmBinary })),
     createView(canvas, look(), drywall, props, base),
   ]);
   const body = createBody(view.scene), sim = createSim(mujoco, props), work = createWork(sim, drywall), pilot = createPilot(sim, drywall, work), { eye } = view;
@@ -59,7 +59,7 @@ export async function start(journey, base) {
   function sink(dt) {
     down = clamp(down + (over ? -dt / 1.1 : dt / 1.6), 0, 1); const t = gentle(down), d = dots[at], x = d.offsetLeft + d.offsetWidth / 2, y = d.offsetTop + d.offsetHeight / 2, [cx, cy] = centre();
     show(ground, 1 - smooth((t - 0.4) / 0.4)); if (t >= 0.85) return;
-    ground.style.setProperty('--line', 1 - smooth(t * 4)); ground.style.transformOrigin = `${x - ground.offsetLeft}px ${y - ground.offsetTop}px`; ground.style.transform = t ? `translate(${(cx - x) * t}px, ${(cy - y) * t}px) scale(${18 ** t})` : '';
+    ground.style.setProperty('--seen', 1 - smooth(t * 4)); ground.style.transformOrigin = `${x - ground.offsetLeft}px ${y - ground.offsetTop}px`; ground.style.transform = t ? `translate(${(cx - x) * t}px, ${(cy - y) * t}px) scale(${18 ** t})` : '';
   }
   // Between two places: the same map from nearer, and the robot crossing it along the line. No made-up country under its wheels.
   const trip = earth.querySelector('.trip'), me = earth.querySelector('.me'), line = trip.querySelector('.way').getAttribute('d').match(/M[^M]+/g), gone = trip.querySelector('.gone'), pieces = line.map(d => { const p = gone.cloneNode(); p.setAttribute('d', d); return p; }), [mapW, mapH] = trip.querySelector('svg').getAttribute('viewBox').split(' ').slice(2).map(Number), CLEAR = 8;
@@ -67,7 +67,7 @@ export async function start(journey, base) {
     const { marks } = pilot, s = pilot.s, want = !over && down === 1 && pilot.away > CLEAR, was = up; up = clamp(up + (want ? dt / 0.9 : -dt / 1.1), 0, 1); pilot.wait = want && up < 0.7; if (!up && !was) return;
     const i = clamp(marks.findLastIndex(m => m.s <= s), 0, marks.length - 2), from = marks[i].s + CLEAR + 4, to = marks[i + 1].s - CLEAR - 4, f = clamp((s - from) / (to - from), 0, 1), p = pieces[i], l = p.getTotalLength(), q = p.getPointAtLength(l * f), q2 = p.getPointAtLength(Math.min(l, l * f + 4)), q0 = p.getPointAtLength(Math.max(0, l * f - 4));
     const w = earth.clientWidth, h = earth.clientHeight, W = Math.max(w, h * mapW / mapH) * (view.beside ? 1.55 : 2.1), H = W * mapH / mapW, S = 16 ** (1 - gentle(up)), seen = smooth((up - 0.3) / 0.35), [cx, cy] = centre(), px = q.x / mapW * W * S, py = q.y / mapH * H * S, tx = clamp(cx - px, w - W * S, 0), ty = clamp(cy - py, h - H * S, 0);
-    show(trip, seen); show(me, seen); trip.style.width = `${W}px`; trip.style.height = `${H}px`; trip.style.transform = `translate(${tx}px, ${ty}px) scale(${S})`; trip.style.setProperty('--line', smooth(up * 3 - 2));
+    show(trip, seen); show(me, seen); trip.style.width = `${W}px`; trip.style.height = `${H}px`; trip.style.transform = `translate(${tx}px, ${ty}px) scale(${S})`; trip.style.setProperty('--seen', smooth(up * 3 - 2));
     gone.setAttribute('d', p.getAttribute('d')); gone.style.strokeDasharray = `${l * f} ${l}`; const v = Math.sign(pilot.speed || 1), west = (q2.x - q0.x) * v < 0; me.style.transform = `translate(${tx + px}px, ${ty + py + Math.sin(time * 19) * Math.min(1, Math.abs(pilot.speed) / 30)}px) scaleX(${west ? 1 : -1}) rotate(${clamp((q2.y - q0.y) * (q2.x > q0.x ? 1 : -1) * 2, -9, 9)}deg)`;
   }
   addEventListener('scroll', lift, { passive: true });
