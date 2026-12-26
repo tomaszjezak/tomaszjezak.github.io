@@ -125,7 +125,7 @@ kbd:last-of-type { margin-right: 5px; }
 .me { position: absolute; left: -40px; top: -62px; width: 80px; height: 80px; max-width: none; visibility: hidden; filter: drop-shadow(0 7px 5px rgb(0 0 0 / 0.4)); }
 .ground { left: calc(50% - var(--w) / 2); top: calc(var(--mid) - var(--h) / 2); width: var(--w); height: var(--h); will-change: transform; }
 h2[tabindex]:focus { outline: none; }
-.ground svg { opacity: var(--line, 1); }
+.ground svg { opacity: var(--seen, 1); }
 .ground path, .trip path { fill: none; stroke: var(--blue); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .ground .edge, .trip .edge { stroke: color-mix(in srgb, var(--panel) 80%, transparent); stroke-width: 7; }
 .trip .way { stroke: color-mix(in srgb, var(--blue) 45%, var(--panel)); }

@@ -113,7 +113,7 @@
   };
   addEventListener('scroll', makeWay, { passive: true });
   new ResizeObserver(makeWay).observe(journey);
-  let sim; // also journey.sim, for sim/tools/shots.mjs
+  let sim; // also journey.sim, for sim/tools/stills.mjs
   const load = async () => {
     try { sim = await (await import('{{ '/assets/sim/sim.js' | relative_url }}')).start(journey, new URL('{{ '/assets/sim/' | relative_url }}', location)); journey.sim = sim; }
     catch (error) { console.error(error); journey.classList.add('calm'); button.hidden = true; }

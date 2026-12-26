@@ -2,7 +2,7 @@
 // that side (tools/trees-page.js). The pictures keep colour, sunlight and skylight apart, so the same tree stands by day and at dusk.
 import * as THREE from 'three';
 import { GRID, SUN, TILTS, TURNS } from './flora-frames.js';
-import { MIST, shared } from './matter.js';
+import { MIST, shared, load } from './matter.js';
 import { beds, grounds, trees } from './places.js';
 import { outline, road, stops } from './world.js';
 
@@ -32,7 +32,7 @@ const FRAGMENT = `uniform sampler2D colours, lights; uniform vec3 tint, sunlight
     #include <colorspace_fragment>
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - (1.0 - hazed(vFogDepth)) * (1.0 - beyond())); }`;
 
-const picture = async url => createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', imageOrientation: 'flipY' });
+const picture = async url => createImageBitmap(await (await load(url)).blob(), { colorSpaceConversion: 'none', imageOrientation: 'flipY' });
 const finish = (t, more) => Object.assign(t, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, needsUpdate: true, flipY: false }, more);
 async function photographs(url, name, small) {
   const [colour, light] = await Promise.all([picture(url(`textures/tree-${name}.webp`)), picture(url(`textures/tree-${name}-light.webp`))]), w = light.width / (small ? 2 : 1), h = light.height / (small ? 2 : 1), c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(light, 0, 0, w, h);

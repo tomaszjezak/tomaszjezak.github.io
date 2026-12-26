@@ -20,7 +20,9 @@ const strip = (size, depth, filter) => {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = filter; t.needsUpdate = true;
   return t;
 };
-const picture = async url => createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+/** A file of ours. The host answers 503 now and then when many are asked for at once: ask again. */
+export const load = async (url, times = 4) => { const r = await fetch(url); if (r.ok) return r; if (r.status < 500 || times < 2) throw new Error(`${r.status} ${url}`); await new Promise(done => setTimeout(done, 1600 / times)); return load(url, times - 1); };
+const picture = async url => createImageBitmap(await (await load(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 const pixels = bitmap => { const c = new OffscreenCanvas(bitmap.width, bitmap.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bitmap, 0, 0); return g.getImageData(0, 0, bitmap.width, bitmap.height).data; };
 const pause = () => new Promise(r => setTimeout(r, 0));
 

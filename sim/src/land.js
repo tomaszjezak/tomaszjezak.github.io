@@ -1,13 +1,13 @@
 // The ground: the lie of the land with its mountains and cliffs, what grows or is laid on it, the road, and the sea round it.
 import * as THREE from 'three';
-import { CORNERS, LEAN, MATTER, NOISE, dressed } from './matter.js';
+import { CORNERS, LEAN, MATTER, NOISE, dressed, load } from './matter.js';
 import { grounds } from './places.js';
 import { road } from './world.js';
 
 export const DROP = 2.3; // from the map down to the sea
 const LEFT = -100, LOW = -62.5, WIDE = 200, HIGH = 125; // what the pictures from tools/land.py cover
 const FIELD = 'const vec4 FIELD = vec4(-100.0, -62.5, 200.0, 125.0);';
-const image = async url => createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', imageOrientation: 'flipY' });
+const image = async url => createImageBitmap(await (await load(url)).blob(), { colorSpaceConversion: 'none', imageOrientation: 'flipY' });
 const texture = (source, more) => Object.assign(new THREE.Texture(source), { flipY: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, needsUpdate: true }, more);
 
 /** The four places share one picture, a quarter each: what is laid there, and how much sky each spot sees. */
