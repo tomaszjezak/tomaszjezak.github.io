@@ -2,7 +2,7 @@
 title: Rialto
 description: AI agent harness for drywall and framing estimators
 category: machine learning
-img: assets/img/lab-learning.webp
+img: assets/img/rialto.webp
 importance: -1
 link: https://userialto.com/
 ---

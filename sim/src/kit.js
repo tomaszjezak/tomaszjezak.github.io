@@ -1,6 +1,7 @@
 // A building kit: walls, slabs, roofs and domes that know how they were built. One number per building, 0 to 1, brings it
 // from the plan line through steel and grey board to its finished surface; the graphics card does the work.
 import * as THREE from 'three';
+import { LAMPS, rooms, tops } from './machines.js';
 import { CORNERS, LEAN, MATTER, NOISE, dressed, layer } from './matter.js';
 
 export const CELL = [0.72, 0.6]; // one board of the model
@@ -210,15 +211,15 @@ function patch(material, done, kind, corners, kit) {
   const [head, main, frag] = HEAD[kind];
   return dressed(material, `kit${kind}`, s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 built; varying vec3 vBuilt; uniform float done; ${head}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvBuilt = built; ${main}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBuilt; uniform float done; ${frag} ${STAGES} ${NOISE} ${MATTER} ${LEAN}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${GONE[kind]}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBuilt; uniform float done; ${frag} ${STAGES} ${NOISE} ${MATTER} ${LEAN} ${LAMPS}`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n${GONE[kind]}`);
     if (kind === 'skin') s.fragmentShader = s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity ); float faceDirection = gl_FrontFacing ? 1.0 : -1.0;').replace('#include <color_fragment>', SKIN).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(rough, 0.25, 1.0);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(lean(face, U, V, bump.xy, k < 2 ? 0.55 : 0.85), 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '').replace('#include <aomap_fragment>', CORNERS)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.95, 0.84, 0.68), vec3(0.55, 0.36, 0.18), night) * glow * smoothstep(0.55, 1.0, done) * step(0.5, vPlace.z) * smoothstep(4.6, 0.6, vPlace.z) * (1.0 - 0.75 * open) * (0.42 + 0.58 * clamp(-face.z, 0.0, 1.0)); { vec3 lamps = step(vec3(53.68, 14.4, -0.1), vPlace) * step(vPlace, vec3(63.24, 20.68, 3.5)); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.40, 0.30, 0.19) * night * lamps.x * lamps.y * lamps.z * open * (0.4 + 0.6 * smoothstep(3.6, 0.0, vPlace.z)); }'); // the open hall is lit at night
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.95, 0.84, 0.68), vec3(0.55, 0.36, 0.18), night) * glow * smoothstep(0.55, 1.0, done) * step(0.5, vPlace.z) * smoothstep(4.6, 0.6, vPlace.z) * (1.0 - 0.75 * open) * (0.42 + 0.58 * clamp(-face.z, 0.0, 1.0)); { float lamp = lamps(vPlace); totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.95, 0.88) * lamp * open * (0.35 + 0.5 * smoothstep(0.0, 3.4, vPlace.z)) * mix(0.42, 0.8, night); }'); // inside the open hall lamps burn
     if (kind === 'glass') s.fragmentShader = s.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( diffuse, opacity ); float faceDirection = gl_FrontFacing ? 1.0 : -1.0;').replace('#include <color_fragment>', PANE).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.06, 0.6, bar);')
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(face, 0.0)).xyz), nonPerturbedNormal = normal;').replace('#include <normal_fragment_maps>', '')
       .replace('#include <aomap_fragment>', `{ vec3 w = normalize(face + U * (hash(floor(vPlace.xy * 1.7) + floor(vPlace.z * 1.8)) - 0.5) * 0.09 + V * 0.03), r = reflect(look, w); r.z = abs(r.z) * 0.8 + 0.06; float f = mix(0.34, 0.16, night) + 0.66 * pow(1.0 - max(0.0, dot(-look, w)), 5.0);
         reflectedLight.indirectSpecular = mix(textureLod(envMap, envMapRotation * normalize(r), 0.6).rgb * envMapIntensity * f, reflectedLight.indirectSpecular, bar); totalEmissiveRadiance += inside * (1.0 - bar) * (1.0 - f); }`);
-  }, { done, corners, raw: { value: kit.raw }, glow: { value: kit.glow } });
+  }, { done, corners, raw: { value: kit.raw }, glow: { value: kit.glow }, rooms, tops });
 }
 
 /** Meshes for one building. `done.value` is its state, `corners` the picture of its shaded corners. */

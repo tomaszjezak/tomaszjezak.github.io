@@ -61,7 +61,7 @@ function course() {
   for (let i = 0; i < 4; i++) g.box(77.35, 20.2 + i * 0.13, 0.05 + 0.035 * (i + 1), 0.86, 0.13, 0.07 * (i + 1), i % 2 ? C.panel : C.grey); g.box(77.35, 20.86, 0.19, 0.86, 0.4, 0.28, C.panel); g.box(77.35, 21.32, 0.178, 0.86, 0.6, 0.025, C.grey, [-0.5, 0, 0]); for (let i = 0; i < 3; i++) g.box(77.35, 21.14 + i * 0.16, 0.285 - i * 0.087, 0.86, 0.03, 0.012, C.yellow, [-0.5, 0, 0]);
   for (const [x, y] of [[76.7, 17.2], [78.0, 17.2], [76.7, 22.2], [78.0, 22.2]]) { g.drum(x, y, 0.16, 0.055, 0.3, 'z', C.amber, 0.012, 14); g.drum(x, y, 0.17, 0.042, 0.05, 'z', WHITE, 0.034, 14); g.box(x, y, 0.012, 0.15, 0.15, 0.024, C.amber); g.drum(x, y, 0.325, 0.014, 0.03, 'z', C.warm, 0.014, 8); }
   for (const y of [16.8, 22.4]) { g.drum(78.2, y, 0.55, 0.018, 1.1, 'z', C.graphite, 0.018, 8); g.box(78.13, y, 1.08, 0.18, 0.05, 0.03, C.graphite); g.box(78.09, y, 1.063, 0.12, 0.04, 0.01, C.light); }
-  return g.mesh();
+  const m = g.mesh(); m.translate(-0.75, 0, 0); return m;
 }
 
 /** Polished floor: the lamps under the roof lie on it as soft streaks. */
@@ -94,14 +94,14 @@ export function createLab(scene) {
   const pool = kinds.map(([name, make]) => Array.from({ length: 9 }, () => rig.joint(null, name, make))), carriers = Array.from({ length: 6 }, () => carrier(rig, 0.04));
   const bridge = rig.joint(null, 'bridge', g => { g.box(1.775, 0, 0.09, 3.7, 0.16, 0.14, C.shell); g.box(1.775, 0.082, 0.09, 3.3, 0.006, 0.02, C.ring); for (const x of [0, 3.55]) g.box(x, 0, 0.03, 0.16, 0.34, 0.1, C.graphite); }, 69.2, 17.8, 2.47), trolley = rig.joint(bridge, 'trolley', g => { g.soft(0, 0, 0.05, 0.3, 0.3, 0.26, 0.04, C.amber); g.drum(0, 0, -0.12, 0.05, 0.12, 'z', C.graphite); }), mast = rig.joint(trolley, 'mast', g => { g.box(0, 0, 0.62, 0.07, 0.07, 1.3, C.alu); g.soft(0, 0, -0.04, 0.2, 0.2, 0.08, 0.02, C.graphite); g.hoop(0, 0, -0.02, 0.09, 0.008, 'z', C.ring); }), load = rig.joint(mast, 'torso', g => { g.soft(0, 0, -0.18, 0.3, 0.22, 0.2, 0.05, C.shell); g.box(0, 0.112, -0.18, 0.18, 0.005, 0.05, C.ring); });
   const runner = walker(rig, 0.72), dogs = [hound(rig, 0.8), hound(rig, 0.68)], truck = rover(rig), scout = walker(rig, 0.68);
-  const people = [person(rig, 69.4, 23.3, 1.56, 0), person(rig, 69.35, 25.7, 1.56, 0.6, C.panel), person(rig, 72.6, 26.7, 0.04, 2.6, C.panel), person(rig, 71.3, 18.5, 0.04, -0.7), person(rig, 76.2, 22.9, 0, -1.0, C.red), person(rig, 76.0, 23.2, 0, -0.6), person(rig, 73.45, 26.6, 0.0, 1.9)];
+  const people = [person(rig, 69.4, 23.3, 1.56, 0), person(rig, 69.35, 25.7, 1.56, 0.6, C.panel), person(rig, 72.6, 26.7, 0.04, 2.6, C.panel), person(rig, 71.3, 18.5, 0.04, -0.7), person(rig, 74.35, 24.5, 0, -1.0, C.red), person(rig, 74.5, 24.95, 0, -1.6), person(rig, 73.45, 26.6, 0.0, 1.9)];
   rig.finish();
   rooms.value[0].set(X0 - 0.08, YA - 0.05, -0.1, 0); tops.value[0].set(X1 + 0.02, Y1 + 0.02, H + 0.02, 0);
 
   const missed = new Set(), hold = [0, 0, 0], v = new THREE.Vector3(); let clock = 0, power = 0, taken = -1;
   const path = (t, pts) => { const n = pts.length, i = Math.floor(t * n) % n, f = t * n - Math.floor(t * n), p = k => pts[(i + k + n) % n], q = c => { const [a, b, d, e] = [p(-1)[c], p(0)[c], p(1)[c], p(2)[c]]; return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))); }; return [q(0), q(1)]; };
-  const LOOP = [[77.35, 17.0], [77.35, 18.2], [77.35, 19.4], [77.35, 20.6], [77.35, 21.8], [77.0, 22.7], [76.4, 22.2], [76.35, 20.6], [76.4, 19.0], [76.4, 17.4], [76.8, 16.6]], ROUND = [[78.4, 18.0], [78.5, 19.6], [78.45, 21.2], [77.9, 23.0], [76.6, 23.6], [76.1, 21.8], [76.1, 19.4], [76.1, 17.0], [77.2, 16.0], [78.2, 16.5]];
-  const height = (x, y) => Math.abs(x - 77.35) > 0.5 ? 0 : y < 20.13 ? 0.05 : y < 20.66 ? 0.05 + 0.07 * Math.ceil((y - 20.13) / 0.13) : y < 21.06 ? 0.33 : y < 21.6 ? 0.33 - (y - 21.06) * 0.52 : y < 22.1 ? 0.05 : 0, rise = dogs.map(() => 0);
+  const LOOP = [[77.35, 17.0], [77.35, 18.2], [77.35, 19.4], [77.35, 20.6], [77.35, 21.8], [77.0, 22.7], [76.4, 22.2], [76.35, 20.6], [76.4, 19.0], [76.4, 17.4], [76.8, 16.6]].map(([x, y]) => [x - 0.75, y]), ROUND = [[78.4, 18.0], [78.5, 19.6], [78.45, 21.2], [77.9, 23.0], [76.6, 23.6], [76.1, 21.8], [76.1, 19.4], [76.1, 17.0], [77.2, 16.0], [78.2, 16.5]].map(([x, y]) => [x - 0.6, y]);
+  const height = (x, y) => Math.abs(x - 76.6) > 0.5 ? 0 : y < 20.13 ? 0.05 : y < 20.66 ? 0.05 + 0.07 * Math.ceil((y - 20.13) / 0.13) : y < 21.06 ? 0.33 : y < 21.6 ? 0.33 - (y - 21.06) * 0.52 : y < 22.1 ? 0.05 : 0, rise = dogs.map(() => 0);
   /** Where the hand of arm `i` is in its round: `u` seconds since it took its piece. */
   const round = (i, u) => {
     const y = LINE[i], cart = [LANE, y, 0.04 + 0.19 + i * 0.185 + 0.2], over = [71.95, y - 0.12, BELT + 0.62], keys = [[-1.0, ...over], [-0.35, 71.95, y - 0.35 * SPEED, BELT + 0.34], [0, 71.95, y, BELT + 0.19], [0.12, 71.95, y + 0.1, BELT + 0.21], [0.6, 71.6, y + 0.1, BELT + 0.8], [1.25, LANE, y, cart[2] + 0.3], [1.6, ...cart], [1.75, ...cart], [2.2, LANE + 0.1, y, cart[2] + 0.42], [3.2, 71.5, y - 0.2, BELT + 0.9], [PERIOD - 1.0, ...over]];
@@ -109,10 +109,10 @@ export function createLab(scene) {
   };
 
   return {
-    grown, arms, dogs, walkers: [runner, scout], house: [body, floor, ...panes, rig.batch], /** The house by itself, for its small model. */ alone() { for (const o of [...dogs.map(d => d.body), scout.body, truck, ...people.filter(p => p.position.x > X1)]) o.scale.setScalar(0); rig.update(); },
+    grown, arms, dogs, walkers: [runner, scout], house: [body, floor, ...panes, rig.batch], /** The house by itself, for its small model. */ alone() { for (const o of [...dogs.map(d => d.body), scout.body, truck, ...people.filter(p => p.position.x > X1)]) o.scale.setScalar(0); rig.update(); }, PERIOD,
     /** `near`: 0 to 1, how much one is there; `want`: how far the house may be; `hand`: a point in the room an arm should follow. */
     tick(dt, want, night, hand) {
-      grown.value += Math.max(-1, Math.min(dt / 4.2, want - grown.value)); if (want === 0) grown.value = 0; const g = grown.value; body.visible = g > 0.001; floor.visible = g > 0.02; glass.value = smooth(0.55, 0.8, g); for (const p of panes) p.visible = glass.value > 0;
+      grown.value += Math.max(-1, Math.min(dt / 4.2, want - grown.value)); if (want === 0) grown.value = 0; rig.batch.visible = field.visible = spill.visible = want > 0; if (!want) { for (const m of [body, floor, ...panes]) m.visible = false; power = rooms.value[0].w = 0; return; } const g = grown.value; body.visible = g > 0.001; floor.visible = g > 0.02; glass.value = smooth(0.55, 0.8, g); for (const p of panes) p.visible = glass.value > 0;
       power = g < 0.6 ? 0 : Math.min(1, power + dt / 1.6); rooms.value[0].w = power; spill.material.uniforms.night.value = night; spill.material.uniforms.power.value = power; const on = g > 0.62; clock += dt * (on ? 1 : 0);
       const T = clock + 2.4, n = Math.floor(T / PERIOD), counts = [0, 0, 0], used = (kind, x, y, z, turn) => { const o = pool[kind][counts[kind]++]; if (!o) return; o.visible = true; o.position.set(x, y, z); o.rotation.z = turn; o.scale.setScalar(1); };
       // Which arm follows the hand.
@@ -139,7 +139,7 @@ export function createLab(scene) {
       runner.go(72.15, runner.at.y - dt * 0.3 * (on ? 1 : 0), -Math.PI / 2, 0.21, dt); runner.body.position.y = 17.75;
       for (const [i, d] of dogs.entries()) { const s = clock * (i ? 0.045 : 0.052) + i * 0.45, t = i ? 1 - s % 1 : s % 1, way = i ? ROUND : LOOP, [x, y] = path((t + 1) % 1, way), [x2, y2] = path((t + (i ? -0.004 : 0.004) + 1) % 1, way), z = height(x, y); rise[i] += (z - rise[i]) * Math.min(1, dt * 9); d.go(x, y, Math.atan2(y2 - y, x2 - x), rise[i], dt); }
       { const s = clock * 0.03, [x, y] = path((s + 0.2) % 1, ROUND), [x2, y2] = path((s + 0.205) % 1, ROUND); truck.position.set(x, y, 0.005); truck.rotation.z = Math.atan2(y2 - y, x2 - x); for (const w of truck.wheels) w.rotation.y += dt * 4.4; }
-      { const s = (clock * 0.035) % 2, k = s < 1 ? s : 2 - s; scout.go(75.3, mix(15.8, 25.6, k), (s < 1 ? 1 : -1) * Math.PI / 2, 0.02, dt); }
+      { const s = (clock * 0.035) % 2, k = s < 1 ? s : 2 - s; scout.go(75.3, mix(19.8, 25.8, k), (s < 1 ? 1 : -1) * Math.PI / 2, 0.02, dt); }
       rig.update();
     },
   };

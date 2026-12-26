@@ -76,6 +76,36 @@ export async function start(journey, base) {
   stops.forEach((s, i) => { for (const a of [dots[i], earth.querySelector(`.place[data-stop="${s.id}"] .to`), ...document.querySelectorAll(`.top .stop[href$="#${s.id}"]`)]) a?.addEventListener('click', e => { if (!over || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); dive(i); }); });
   journey.querySelector('.out').addEventListener('click', climb);
 
+  // Things to play with. Each has a ring on it that a finger, a mouse or the keyboard can press.
+  const PADS = [[], [1.9, -1.9, -4.5, -6.2], [1.9, 3.7], [-1.9, 1.9]], spots = [...journey.querySelectorAll('.spot')].map(node => ({ node, act: node.dataset.do, i: stops.findIndex(s => s.id === node.dataset.stop), n: Number(node.dataset.n ?? 0) })), peeks = [...journey.querySelectorAll('.peek')];
+  for (const p of spots) if (p.act === 'drive') { p.s = pilot.marks[p.i].s + PADS[p.i][p.n]; const q = road.point(p.s); p.at = [q.x, q.y, 0.05]; p.peek = peeks.find(a => a.dataset.stop === p.node.dataset.stop && Number(a.dataset.n) === p.n); }
+  view.mark(spots.filter(p => p.at).map(p => p.at));
+  const notes = [...journey.querySelectorAll('.note')]; let held = null, letGo = 0, lifted = 0, calls = 0; const grab = (at, time) => { view.hand = at; letGo = time; };
+  const places = { arm: () => held ? [...view.hand ?? [71.9, 24.6, 1.6]] : [71.9, 24.55, 1.75], hop: () => [76.6, 20.86, 0.8], call: () => [58.0, 15.2, 1.75], spell: () => [60.2, 17.6, 2.3] };
+  const acts = {
+    arm() { const [, y, z] = view.hand ?? [0, 24.6, 1.6]; grab([71.9, y > 24.6 ? 23.2 : 26, z > 1.5 ? 0.9 : 2.2], 2.6); }, hop() { for (const d of view.lab.dogs) d.hop(); view.lab.walkers[1].wave(); },
+    call() { const c = [[56.6, 15.4], [59.2, 17.4], [57.6, 18.6], [60.2, 15.4]][calls++ % 4]; view.swarm.call(...c); }, spell() { view.swarm.spell(); }, drive(p) { steering = false; pilot.go(p.s); },
+  };
+  for (const p of spots) {
+    p.node.addEventListener('click', () => { if (!p.dragged) acts[p.act](p); p.dragged = false; });
+    if (p.act !== 'arm') continue; let from = null;
+    p.node.addEventListener('pointerdown', e => { p.node.setPointerCapture(e.pointerId); from = [e.clientX, e.clientY]; held = p; });
+    p.node.addEventListener('pointermove', e => { if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 5 && !p.dragged) return; p.dragged = true; grab(view.reach(e.clientX, e.clientY, true), 1e9); });
+    for (const t of ['pointerup', 'pointercancel']) p.node.addEventListener(t, () => { from = held = null; if (p.dragged) letGo = 1.6; });
+    p.node.addEventListener('keydown', e => { const d = { ArrowLeft: [-0.3, 0], ArrowRight: [0.3, 0], ArrowUp: [0, 0.25], ArrowDown: [0, -0.25] }[e.code]; if (!d) return; e.preventDefault(); e.stopPropagation(); const [, y, z] = view.hand ?? [0, view.lab.arms[1].at.y, view.lab.arms[1].at.z]; grab([71.9, clamp(y + d[0], 21.6, 27.2), clamp(z + d[1], 0.4, 2.6)], 4); });
+  }
+  /** Keeps the rings on their things, and opens a project where the robot stands on its pad. */
+  function play(dt) {
+    if (letGo < 1e8 && letGo > 0 && (letGo -= dt) <= 0) view.hand = null;
+    const here = pilot.stop, there = down === 1 && up === 0 && !over && lifted < 0.1, w = canvas.clientWidth, cards = notes.map(n => n.getBoundingClientRect()), hides = (x, y, m) => cards.some(c => x > c.left - m && x < c.right + m && y > c.top - m && y < c.bottom + m);
+    for (const p of spots) {
+      let seen = there && p.i === here && time > 1; if (seen) { const [x, y] = view.project(...(p.at ?? places[p.act]())); seen = x > 24 && x < w - 24 && y > 120 && !hides(x, y, 22) && !(p.act === 'drive' && Math.abs(pilot.s - p.s) < 0.7); if (seen) p.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; } p.node.classList.toggle('on', seen);
+      if (!p.peek) continue; const open = there && p.i === here && Math.abs(pilot.s - p.s) < 0.3 && Math.abs(pilot.speed) < 0.4; if (open === p.peek.hidden) p.peek.hidden = !open;
+      if (open) { const [x, y] = view.project(sim.state.x, sim.state.y, 1.9), pw = p.peek.offsetWidth, ph = p.peek.offsetHeight; p.peek.style.transform = `translate(${clamp(x - pw / 2, 20, w - pw - 20).toFixed(0)}px, ${clamp(y - ph - 8, w > 900 ? 100 : 148, 1e4).toFixed(0)}px)`; }
+    }
+    lifted += ((view.swarm.mode === 'letters' && here === 2 ? 1 : 0) - lifted) * Math.min(1, dt * 1.8);
+  }
+
   function direction() {
     let along = thumb, side = 0;
     for (const k of keys) { if (FORWARD.has(k)) along++; else if (BACK.has(k)) along--; else side += RIGHT.has(k) ? 1 : -1; }
@@ -86,7 +116,7 @@ export async function start(journey, base) {
   // The picture: close and framed at a stop; on the way to and from the map from higher up. What lies outside the place is haze.
   function camera(dt, snap) {
     const i = down < 1 ? at : pilot.stop, here = stops[i], stop = here.eye, p = road.point(pilot.s), m = road.point(pilot.marks[i].s), follow = Math.min(1, 5 / Math.max(1, pilot.away)) * 0.5, high = down < 1 ? 1 - smooth(down) : smooth(up), most = down < 1 ? 9 : 5;
-    const aim = { far: stop.far * view.wide * most ** high, tilt: stop.tilt + (1.4 - stop.tilt) * smooth(high * 1.15), turn: stop.turn, x: stop.look[0] + (p.x - m.x) * follow, y: stop.look[1] + (p.y - m.y) * follow, z: stop.look[2] * (1 - high) };
+    const aim = { far: stop.far * view.wide * most ** high, tilt: stop.tilt + (1.4 - stop.tilt) * smooth(high * 1.15) + 1.12 * lifted, turn: stop.turn * (1 - 0.9 * lifted), x: stop.look[0] + (p.x - m.x) * follow, y: stop.look[1] + (p.y - m.y) * follow, z: stop.look[2] * (1 - high) };
     shared.stage.value.set(...here.stage); shared.inland.value = here.inland ?? 0; view.air = here.air ?? 40; const k = snap || high > 0.001 ? 1 : 1 - Math.exp(-dt * Math.min(3, 0.7 + time * 0.35));
     eye.far *= Math.exp(Math.log(aim.far / eye.far) * k); eye.tilt += (aim.tilt - eye.tilt) * k; eye.turn += turnBack(aim.turn - eye.turn) * k; for (const c of ['x', 'y', 'z']) eye[c] += (aim[c] - eye[c]) * k;
     if (high > 0) { eye.dx *= 1 - high; eye.dy *= 1 - high; }
@@ -100,8 +130,8 @@ export async function start(journey, base) {
     pilot.tick(dt, way);
     if (steering) { scrollBy({ top: toPage(), behavior: 'instant' }); if (!way && Math.abs(pilot.speed) < 0.05) steering = false; }
     // The house goes up while one arrives; the last wall is the robot's.
-    stops.forEach((_, i) => { there[i] = i === (down < 1 ? at : pilot.stop) && up < 0.9 && !(over && down === 0) ? Math.min(0.94, there[i] + dt / 6 * (up > 0.3 || down < 0.6 ? 0.3 : 1)) : 0; });
-    view.grow(dt, time, stops.map((_, i) => Math.max(there[i], drywall.panels.find(p => p.stop === i)?.state ?? 1))); view.things(sim); body.pose(sim, work, dt); if (down < 1 || over) sink(dt); rise(dt); camera(dt);
+    stops.forEach((_, i) => { there[i] = i === (down < 1 ? at : pilot.stop) && up < 0.9 && !(over && down === 0) ? Math.min(0.88, there[i] + dt / 6 * (up > 0.3 || down < 0.6 ? 0.3 : 1)) : 0; });
+    view.grow(dt, time, stops.map((_, i) => Math.max(there[i], drywall.panels.find(p => p.stop === i)?.state ?? 1))); view.things(sim); body.pose(sim, work, dt); if (down < 1 || over) sink(dt); rise(dt); camera(dt); play(dt);
     journey.dataset.stop = pilot.away < 12 ? stops[pilot.stop].id : 'road';
   }
   function tick(now) {
@@ -141,7 +171,7 @@ export async function start(journey, base) {
   canvas.addEventListener('pointerdown', e => { press = { x: e.clientX, y: e.clientY, dx: eye.dx, dy: eye.dy, moved: false }; });
   addEventListener('pointermove', e => {
     if (e.pointerType === 'touch') return;
-    view.hand = e.target === canvas && !over ? view.reach(e.clientX, e.clientY) : null;
+    if (!held && !(letGo > 0)) view.hand = e.target === canvas && !over ? view.reach(e.clientX, e.clientY) : null;
     if (!press) { work.look = e.target === canvas ? view.pick(e.clientX, e.clientY).place ?? work.look : null; return; }
     const dx = e.clientX - press.x, dy = e.clientY - press.y;
     if (Math.hypot(dx, dy) > 6) press.moved = true;
@@ -151,7 +181,11 @@ export async function start(journey, base) {
   addEventListener('pointerup', e => {
     const p = press; press = null;
     if (!p || p.moved || paused || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
-    const hit = view.pick(e.clientX, e.clientY);
+    const hit = view.pick(e.clientX, e.clientY), box = canvas.getBoundingClientRect(), close = (x, y, z) => { const [a, b] = view.project(x, y, z); return Math.hypot(a - e.clientX + box.left, b - e.clientY + box.top) < 38; };
+    if (pilot.stop === 0) { // who finds them: the walkers answer, and the arm comes to where one taps
+      for (const d of view.lab.dogs) if (close(d.at.x, d.at.y, 0.3)) return d.hop(); for (const m of view.lab.walkers) if (close(m.body.position.x, m.body.position.y, 0.4)) return m.wave(); const at = view.reach(e.clientX, e.clientY); if (at) return grab(at, 2.6);
+    }
+    if (pilot.stop === 2 && hit.place && view.swarm.inside(...hit.place)) return view.swarm.call(...hit.place);
     if (hit.prop !== undefined && pilot.away < 12) pilot.push(hit.prop); else if (hit.place) { steering = true; pilot.go(road.near(...hit.place)); }
   });
   for (const b of journey.querySelectorAll('[data-drive]')) {
