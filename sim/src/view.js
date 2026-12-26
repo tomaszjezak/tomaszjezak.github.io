@@ -12,6 +12,7 @@ import { createFlora } from './flora.js';
 import { SUN } from './flora-frames.js';
 import { createShade } from './shade.js';
 import { createLab } from './lab.js';
+import { createSwarm } from './swarm.js';
 import { createCity, yard } from './boston.js';
 
 const LOOKS = {
@@ -112,11 +113,9 @@ function gypsum() {
   });
 }
 
-/** Stands under the lamps of the hall. */
-const lit = m => dressed(m, 'lit', s => { s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float night;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.34, 0.26, 0.17) * night;'); });
 const color = new THREE.Color(), mat = new THREE.Matrix4(), spin = new THREE.Quaternion(), at = new THREE.Vector3(), size = new THREE.Vector3();
 
-/** What stands around: jetties, boats, shelves with their drive units. */
+/** What stands around: jetties, boats, lorries. */
 function scenery(scene) {
   const many = (geometry, material, list) => { const m = new THREE.InstancedMesh(geometry, material, list.length); list.forEach((l, i) => { m.setMatrixAt(i, mat.compose(at.set(...l.p), spin.setFromAxisAngle(l.axis ?? Z, l.turn ?? 0), size.set(...(l.s ?? [1, 1, 1])))); if (l.c) m.setColorAt(i, color.set(l.c)); }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); scene.add(m); return m; };
   const std = (c, r = 0.9, more) => new THREE.MeshStandardMaterial({ color: c, roughness: r, ...more }), rnd = random(7);
@@ -135,26 +134,6 @@ function scenery(scene) {
   const sail = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0.04, 0, 0.12, -0.52, 0, 0.16, 0.04, 0, 1.5, 0.1, 0, 0.12, 0.1, 0, 1.25, 0.56, 0, 0.14], 3)); sail.computeVertexNormals();
   many(sail, std(0xffffff, 0.9, { side: THREE.DoubleSide }), sails);
 
-  // Inside the hall, where lamps burn at night: shelves on legs, some of them carried about by low drive units.
-  const bins = ['#d2a21c', '#2f58b8', '#c9c5ba', '#c4692f', '#8f9aa6'], shelf = [], bin = [], bays = [];
-  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) if (j !== 1 && i !== 4) bays.push([55 + i * 1.02, 15.5 + j * 1.25]);
-  const pods = bays.map(([x, y], n) => { const first = [shelf.length, bin.length]; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) shelf.push({ p: [x + a * 0.36, y + b * 0.36, 0.95], s: [0.03, 0.03, 1.7] }); for (let k = 0; k < 5; k++) shelf.push({ p: [x, y, 0.36 + k * 0.34], s: [0.76, 0.76, 0.02] }); for (let k = 0; k < 4; k++) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) if (rnd() > 0.2) bin.push({ p: [x + a * 0.18, y + b * 0.18, 0.36 + k * 0.34 + 0.12], s: [0.3, 0.3, 0.16 + rnd() * 0.06], c: bins[Math.floor(rnd() * 5)] }); return { x, y, shelf: [first[0], shelf.length], bin: [first[1], bin.length] }; });
-  const racks = many(new THREE.BoxGeometry(1, 1, 1), lit(std(0xaab2ba, 0.42, { metalness: 0.6 })), shelf), goods = many(new THREE.BoxGeometry(1, 1, 1), lit(std(0xffffff, 0.6)), bin);
-  const puck = many(new RoundedBoxGeometry(0.52, 0.44, 0.17, 4, 0.06), std(0x254bfa, 0.45), Array.from({ length: 6 }, () => ({ p: [0, 0, 0.12] })));
-  puck.frustumCulled = racks.frustumCulled = goods.frustumCulled = false;
-  const store = [racks, goods, puck], full = [...shelf.map(s => s.p), ...bin.map(b => b.p)];
-  const loop = t => { const [x0, x1, y0, y1] = [55, 62.14, 16.75, 19.9], a = x1 - x0, b = y1 - y0, l = ((t % (2 * (a + b))) + 2 * (a + b)) % (2 * (a + b)); return l < a ? [x0 + l, y0, 0] : l < a + b ? [x1, y0 + l - a, Math.PI / 2] : l < 2 * a + b ? [x1 - (l - a - b), y1, 0] : [x0, y1 - (l - 2 * a - b), Math.PI / 2]; };
-  return {
-    /** The hall comes to life with its building; units drive their round. */
-    tick(time, state) {
-      const on = state > 0.55 ? Math.min(1, (state - 0.55) * 4) : 0;
-      for (const m of store) m.visible = on > 0;
-      if (!on || !store[2].visible) return;
-      for (let i = 0; i < 6; i++) { const [x, y, t] = loop(time * 0.55 + i * 3.4); puck.setMatrixAt(i, mat.compose(at.set(x, i % 2 ? 16.75 : y, 0.12), spin.setFromAxisAngle(Z, t), size.set(on, on, on))); }
-      puck.instanceMatrix.needsUpdate = true;
-    },
-    full,
-  };
 }
 
 export async function createView(canvas, look, drywall, props, base) {
@@ -188,7 +167,10 @@ export async function createView(canvas, look, drywall, props, base) {
   // Buildings.
   layOut(kits, small ? 1024 : 2048);
   const corners = { value: null }, sky4 = { value: null }, states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i], corners); scene.add(g); return g; });
-  const city = createCity(scene), around = scenery(scene), lab = createLab(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = createFlora(scene, camera, renderer, url, small, land);
+  scenery(scene); const city = createCity(scene), lab = createLab(scene), swarm = createSwarm(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = createFlora(scene, camera, renderer, url, small, land);
+  // Pads on the road, one for each of his projects.
+  const pads = new THREE.InstancedMesh(new THREE.RingGeometry(0.4, 0.5, 40), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }), 16); pads.count = 0; pads.renderOrder = 1; scene.add(pads);
+
   // What gives shade to the sky: the buildings, the robot's walls, the crowns of the trees.
   const own = walls.map(w => { const r = run(w), [x, y] = r.at(r.length / 2); return new THREE.BoxGeometry(r.length, w.t, w.h).applyMatrix4(new THREE.Matrix4().makeRotationZ(r.angle).setPosition(x, y, w.h / 2)); });
   const shade = createShade(renderer, grounds.map((g, stop) => ({ ...g, blocks: blocks.filter((_, i) => buildings[i].stop === stop), others: [...walls.flatMap((w, i) => w.stop === stop ? [own[i]] : []), ...(stop === 0 ? [new THREE.BoxGeometry(4.6, 12.3, 3.4).translate(70.7, 21.15, 1.7)] : []), ...flora.crowns(g)] })), { size: small ? 1024 : 2048, sides: small ? 56 : 96 });
@@ -228,11 +210,11 @@ export async function createView(canvas, look, drywall, props, base) {
   const dark = (i, x, y, turn, w, d, z) => { const k = Math.max(0.001, 1 - Math.max(0, z - 0.3) * 2); under.setMatrixAt(i, mat.compose(at.set(x, y, 0.017), spin.setFromAxisAngle(Z, turn), size.set(w * k, d * k, 1))); };
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const view = {
-    scene, renderer, lab, hand: null, wide: 1, air: 40, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
+    scene, renderer, lab, swarm, hand: null, /** Lays the pads at these places. */ mark(places) { pads.count = places.length; places.forEach(([x, y], i) => pads.setMatrixAt(i, mat.makeTranslation(x, y, 0.024))); pads.instanceMatrix.needsUpdate = true; }, wide: 1, air: 40, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
     dress(name) {
       const l = light = LOOKS[name];
       scene.background = new THREE.Color(l.haze); scene.fog.color.set(l.haze); scene.environment = skies[l.night]; scene.environmentIntensity = l.env; shared.night.value = l.night;
-      letters.material.color.set(l.ink); lines.material.color.set(l.chalk); inkColor.set(l.chalk); pail.color.set(l.blue);
+      letters.material.color.set(l.ink); lines.material.color.set(l.chalk); pads.material.color.set(l.blue); inkColor.set(l.chalk); pail.color.set(l.blue);
       sun.color.set(l.sun); sun.intensity = l.sunPower; flora.dress({ sun: sun.color.toArray(), sunPower: l.sunPower, sky: l.sky });
       pieces.forEach(lay); parts.forEach(hang);
     },
@@ -255,7 +237,7 @@ export async function createView(canvas, look, drywall, props, base) {
       if (painted) fronts.needsUpdate = true;
       buildings.forEach((b, i) => { const s = b.stands ? 1 : progress[b.stop]; states[i].value = b.wait ? Math.max(0, Math.min(1, (s - b.wait) / (1 - b.wait))) : s; if (blocks[i].steel) blocks[i].steel.visible = states[i].value > 0 && states[i].value < 1; });
       grounds.forEach((_, i) => { land.uniforms.grown.value[i] = Math.max(0, Math.min(1, (progress[i] - 0.3) / 0.5)); });
-      shared.clock.value = time; flora.grow(dt); around.tick(time, progress[2]); lab.tick(dt, Math.hypot(view.eye.x - 73, view.eye.y - 21) < 45 ? 1 : 0, light.night, view.hand);
+      shared.clock.value = time; flora.grow(dt); const close = (x, y) => Math.hypot(view.eye.x - x, view.eye.y - y) < 10; swarm.tick(dt, close(58, 16.5) ? progress[2] : 0, light.night); lab.tick(dt, close(72.6, 22.5) ? 1 : 0, light.night, view.hand);
     },
     things(sim) { const p = sim.data.xpos, q = sim.data.xquat; things.forEach((g, i) => { const b = sim.firstProp + i; g.position.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]); g.quaternion.set(q[b * 4 + 1], q[b * 4 + 2], q[b * 4 + 3], q[b * 4]); const [w, d] = props[i].size, r = props[i].kind === 'box' ? d : w; dark(i, p[b * 3], p[b * 3 + 1], g.rotation.z, w * 1.5, r * 1.5, p[b * 3 + 2]); });
       const { x, y, heading } = sim.state; dark(props.length, x, y, heading, 0.74, 0.58, 0); under.instanceMatrix.needsUpdate = true;
@@ -272,9 +254,11 @@ export async function createView(canvas, look, drywall, props, base) {
       sun.target.position.set(sx, sy, 0); sun.position.set(...SUN).multiplyScalar(k).add(sun.target.position);
     },
     /** Only the houses of one stop, before nothing: the small models on the map. */
-    alone(stop) { for (const o of scene.children) if (!o.isLight) o.visible = false; buildings.forEach((b, i) => { blocks[i].visible = b.stop === stop && !b.stands && !b.aside; }); if (stop === 0) { for (const m of lab.house) m.visible = true; lab.alone(); } if (stop < 0) scene.getObjectByName('robot').visible = true; scene.fog.near = 1e6; shared.mist.value.z = 0; },
-    /** The point in the lab, just behind its glass, that lies under the pointer. */
-    reach(px, py) { const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera); const o = ray.ray.origin, d = ray.ray.direction, t = (71.9 - o.x) / d.x, y = o.y + d.y * t, z = o.z + d.z * t; return t > 0 && y > 21.2 && y < 27.6 && z > -0.3 && z < 3.4 ? [71.9, y, z] : null; },
+    alone(stop) { for (const o of scene.children) if (!o.isLight) o.visible = false; buildings.forEach((b, i) => { blocks[i].visible = b.stop === stop && !b.stands && !b.aside; }); if (stop === 2) for (const m of swarm.meshes) m.visible = true; if (stop === 0) { for (const m of lab.house) m.visible = true; lab.alone(); } if (stop !== 2) scene.getObjectByName('robot').visible = true; scene.fog.near = 1e6; shared.mist.value.z = 0; },
+    /** Where on the screen a place of the world is. */
+    project(x, y, z = 0) { at.set(x, y, z).project(camera); return [(at.x + 1) / 2 * canvas.clientWidth, (1 - at.y) / 2 * canvas.clientHeight]; },
+    /** The point in the lab, just behind its glass, that lies under the pointer; `near`: the nearest one it can be. */
+    reach(px, py, near = false) { const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera); const o = ray.ray.origin, d = ray.ray.direction, t = (71.9 - o.x) / d.x, y = o.y + d.y * t, z = o.z + d.z * t; return near ? [71.9, THREE.MathUtils.clamp(y, 21.6, 27.2), THREE.MathUtils.clamp(z, 0.4, 2.6)] : t > 0 && y > 21.2 && y < 27.6 && z > -0.3 && z < 3.4 ? [71.9, y, z] : null; },
     /** What is under the pointer: a loose thing, or a place on the map. */
     pick(px, py) {
       const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera);

@@ -15,19 +15,19 @@ const KINDS = { // reach: half the width of the picture for a tree of height one
 const list = (name, a) => `const float ${name}[${a.length}] = float[](${a.map(v => v.toFixed(3)).join(', ')});`, sun = SUN.map(v => (v / Math.hypot(...SUN)).toFixed(4)).join(', ');
 const HEAD = `attribute vec3 root; attribute vec4 shape; attribute vec3 tone; uniform float reach, sprout; varying vec2 at;
   void stand(vec3 d, vec2 q, out vec3 p) { vec3 r = normalize(cross(vec3(0, 0, 1), d)), u = cross(d, r); p = root + vec3(0, 0, 0.5 * shape.x * sprout) + (r * q.x * shape.y + u * q.y) * reach * shape.x * sprout; at = q * 0.5 + 0.5; }`;
-const VERTEX = `${HEAD} varying vec4 share; flat varying ivec4 frame; varying vec3 vTone, vFogAt; varying float vFogDepth; ${list('TURNS', TURNS)}
+const VERTEX = `${HEAD} varying vec4 share; flat varying ivec4 frame; varying vec3 vTone, vFogAt; varying float vFogDepth; uniform vec4 stage; ${list('TURNS', TURNS)}
   void main() { vec3 d = normalize(cameraPosition - root - vec3(0, 0, 0.5 * shape.x)), p; stand(d, position.xy, p); vTone = tone;
     float t = atan(-d.x, -d.y) + shape.z, first = TURNS[0]; t = first + mod(t - first, 6.2832); int i = 10; for (int k = 1; k < 11; k++) if (t < TURNS[k]) { i = k - 1; break; } int j = (i + 1) % 11; float b = i == 10 ? first + 6.2832 : TURNS[j], x = smoothstep(0.15, 0.85, (t - TURNS[i]) / (b - TURNS[i]));
     float tilt = asin(clamp(d.z, -1.0, 1.0)), y = smoothstep(0.1, 0.9, (tilt - ${TILTS[0]}) / ${(TILTS[1] - TILTS[0]).toFixed(3)}), top = smoothstep(1.0, 1.3, tilt); frame = ivec4(i, j, i + 11, j + 11); share = vec4((1.0 - x) * (1.0 - y), x * (1.0 - y), (1.0 - x) * y, x * y); if (top > 0.5) { frame = ivec4(22); share = vec4(1, 0, 0, 0); }
     if (shape.x < 0.055 * distance(cameraPosition, root)) { int m = share.x > share.y ? (share.x > share.z ? 0 : 2) : (share.y > share.w ? 1 : 3); frame = ivec4(frame[m]); share = vec4(1, 0, 0, 0); } // small in the picture: one photograph will do
-    vec4 v = viewMatrix * vec4(p, 1.0); vFogDepth = -v.z; vFogAt = p; gl_Position = projectionMatrix * v; }`;
+    vec4 v = viewMatrix * vec4(p, 1.0); vFogDepth = -v.z; vFogAt = p; gl_Position = projectionMatrix * v; if (distance(root.xy, stage.xy) > stage.w) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`; // those of another place are not seen;
 const SPOT = `const vec2 GRID = vec2(${GRID.map(v => v.toFixed(1)).join(', ')}); vec2 spot(int f, vec2 q) { return (vec2(f % ${GRID[0]}, f / ${GRID[0]}) + clamp(q, 0.004, 0.996)) / GRID; }`;
 const FRAGMENT = `uniform sampler2D colours, lights; uniform vec3 tint, sunlight, skylight; varying vec2 at; varying vec4 share; flat varying ivec4 frame; varying vec3 vTone; ${SPOT}
   #include <common>
   uniform vec3 fogColor; uniform float fogNear, fogFar; varying float vFogDepth; ${MIST}
   void main() { vec3 c = vec3(0.0), l = vec3(0.0); vec2 dx = dFdx(at) / GRID, dy = dFdy(at) / GRID; for (int i = 0; i < 4; i++) if (share[i] > 0.02) { vec2 q = spot(frame[i], at); vec3 s = textureGrad(lights, q, dx, dy).rgb; c += textureGrad(colours, q, dx, dy).rgb * share[i]; l += s * share[i]; }
     float a = clamp((l.b - 0.34) / max(fwidth(l.b), 0.05) + 0.5, 0.0, 1.0); if (a < 0.06) discard;
-    vec3 col = c * tint * mix(vec3(0.7 * min(vTone.b, 1.0)), vTone, smoothstep(0.78, 0.92, c.g / max(c.r, 0.001))) * (l.r * l.r * sunlight * 2.0 + (0.25 + l.g * l.g) * skylight * 1.5); gl_FragColor = vec4(col, a);
+    vec3 col = c * tint * mix(vec3(0.7 * min(vTone.b, 1.0)), vTone, smoothstep(0.9, 1.02, c.g / max(c.r, 0.001))) * (l.r * l.r * sunlight * 2.0 + (0.25 + l.g * l.g) * skylight * 1.5); gl_FragColor = vec4(col, a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 1.0 - (1.0 - hazed(vFogDepth)) * (1.0 - beyond())); }`;

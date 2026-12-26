@@ -75,6 +75,6 @@ export const ranges = [
 export const stops = [
   { id: 'harbour', at: [71.7, 20.25], air: 62, stage: [66, 19, 17, 27], eye: { turn: -1.16, tilt: 0.19, far: 14.2, look: [72.6, 23.3, 1.85] } },
   { id: 'la-jolla', stage: [-53.5, -39, 10.5, 15.5], inland: 0.5, at: [-51.77, -38.4], eye: { turn: -1.16, tilt: 0.22, far: 22, look: [-57.4, -38, 2.5] } },
-  { id: 'boston', stage: [58, 15, 17, 27], at: [61.4, 13.25], air: 62, eye: { turn: -0.52, tilt: 0.19, far: 19, look: [58.5, 15.4, 2.55] } },
+  { id: 'boston', stage: [58, 15, 17, 27], at: [61.4, 13.25], air: 62, eye: { turn: -0.5, tilt: 0.21, far: 15.6, look: [57.7, 16.2, 1.95] } },
   { id: 'ucla', stage: [-57.5, -13, 13, 20], inland: 1, at: [-55, -11.25], eye: { turn: 0.36, tilt: 0.4, far: 24, look: [-60.4, -11.4, 2.9] } },
 ].map(s => ({ ...s, s: road.near(...s.at) }));
