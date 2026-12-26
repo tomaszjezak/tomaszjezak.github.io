@@ -19,7 +19,7 @@
     <meta name="theme-color" content="#f4f3ef">
     <link rel="icon" href="/assets/img/mark.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/css/site.css?1798244335">
+    <link rel="stylesheet" href="/assets/css/site.css?1798244618">
     <script>
       // Before the first paint: the chosen colours, else the light sheet.
       try { document.documentElement.dataset.theme = localStorage.theme || 'light'; } catch { document.documentElement.dataset.theme = 'light'; }
@@ -353,7 +353,7 @@
   };
   addEventListener('scroll', makeWay, { passive: true });
   new ResizeObserver(makeWay).observe(journey);
-  let sim; // also journey.sim, for sim/tools/shots.mjs
+  let sim; // also journey.sim, for sim/tools/stills.mjs
   const load = async () => {
     try { sim = await (await import('/assets/sim/sim.js')).start(journey, new URL('/assets/sim/', location)); journey.sim = sim; }
     catch (error) { console.error(error); journey.classList.add('calm'); button.hidden = true; }
