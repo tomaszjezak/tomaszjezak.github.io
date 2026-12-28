@@ -10,6 +10,9 @@
         <p>{{ work.description | escape }}</p>
         {% if work.course %}<small>{{ work.course }}{% if work.demos %} · {{ work.demos.size }} demos{% endif %}</small>{% endif %}
       </a>
+      {% for paper in work.papers %}
+        <a class="btn" href="{{ paper.url | relative_url }}">{{ paper.title | escape }}</a>
+      {% endfor %}
     </li>
   {% endfor %}
 </ul>

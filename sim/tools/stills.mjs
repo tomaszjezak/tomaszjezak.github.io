@@ -26,7 +26,7 @@ const server = createServer((q, r) => {
   r.writeHead(200, { 'content-type': types[f.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(f));
 }).listen(0, '127.0.0.1');
 await new Promise(r => server.once('listening', r));
-const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--use-mock-keychain'] });
+const browser = await chromium.launch({ channel: 'chromium', executablePath: process.env.CHROME_FOR_TESTING, args: ['--use-angle=metal', '--ignore-gpu-blocklist', '--use-mock-keychain'] });
 try {
   for (const [name, { size: [width, height, deviceScaleFactor = 1], theme = 'light', ...still }] of Object.entries(stills)) {
     if (only.length && !only.includes(name)) continue;

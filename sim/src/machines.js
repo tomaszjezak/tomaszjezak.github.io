@@ -1,4 +1,4 @@
-// Machines that move: arms, a gantry, belts, walkers and rovers, all of our own design. Every part of all of them is drawn in
+// Machines that move: arms, a gantry, belts, quadrupeds and rovers, all of our own design. Every part of all of them is drawn in
 // one go; a machine is a small tree of joints, and each has a way to be told where its hand or foot should be.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -8,7 +8,7 @@ import { NOISE, dressed } from './matter.js';
 /** Colours: red, green, blue, roughness, metal, own light. */
 export const C = {
   shell: [0.74, 0.74, 0.72, 0.32, 0, 0], graphite: [0.028, 0.03, 0.034, 0.42, 0.2, 0], black: [0.012, 0.012, 0.014, 0.6, 0, 0], alu: [0.52, 0.54, 0.56, 0.32, 0.8, 0], grey: [0.30, 0.31, 0.32, 0.5, 0, 0], panel: [0.66, 0.665, 0.66, 0.5, 0, 0],
-  blue: [0.02, 0.09, 0.9, 0.35, 0, 0], amber: [0.95, 0.36, 0.03, 0.4, 0, 0], yellow: [0.88, 0.55, 0.03, 0.5, 0, 0], green: [0.03, 0.42, 0.16, 0.45, 0, 0], red: [0.6, 0.05, 0.03, 0.45, 0, 0], card: [0.42, 0.27, 0.14, 0.85, 0, 0], tyre: [0.016, 0.016, 0.017, 0.9, 0, 0], skin: [0.46, 0.29, 0.2, 0.7, 0, 0], denim: [0.05, 0.08, 0.16, 0.85, 0, 0], wood: [0.42, 0.29, 0.17, 0.6, 0, 0], leaf: [0.05, 0.13, 0.03, 0.8, 0, 0],
+  blue: [0.02, 0.09, 0.9, 0.35, 0, 0], amber: [0.95, 0.36, 0.03, 0.4, 0, 0], yellow: [0.88, 0.55, 0.03, 0.5, 0, 0], green: [0.03, 0.42, 0.16, 0.45, 0, 0], red: [0.6, 0.05, 0.03, 0.45, 0, 0], card: [0.42, 0.27, 0.14, 0.85, 0, 0], tyre: [0.016, 0.016, 0.017, 0.9, 0, 0], wood: [0.42, 0.29, 0.17, 0.6, 0, 0], leaf: [0.05, 0.13, 0.03, 0.8, 0, 0],
   light: [1.0, 0.97, 0.9, 0.5, 0, 3.4], cool: [0.35, 0.62, 1.0, 0.5, 0, 3.0], ring: [0.10, 0.34, 1.0, 0.5, 0, 3.2], go: [0.12, 1.0, 0.42, 0.5, 0, 2.2], warm: [1.0, 0.62, 0.25, 0.5, 0, 2.2], screen: [0.16, 0.42, 0.85, 0.3, 0, 1.3],
 };
 
@@ -110,23 +110,7 @@ export function hound(rig, s = 1) {
   } };
 }
 
-/** A walker on two legs. */
-export function walker(rig, s = 1) {
-  const L = 0.2, H = 0.405, body = rig.joint(null, 'walkerHips', g => { g.soft(0, 0, 0.02, 0.1, 0.16, 0.08, 0.03, C.graphite); g.soft(0.005, 0, 0.2, 0.13, 0.21, 0.24, 0.05, C.shell); g.soft(0.068, 0, 0.23, 0.012, 0.11, 0.07, 0.005, C.graphite); g.hoop(0.075, 0, 0.23, 0.02, 0.004, 'x', C.ring); g.drum(0, 0, 0.345, 0.028, 0.05, 'z', C.graphite); g.soft(0.005, 0, 0.42, 0.105, 0.1, 0.12, 0.045, C.shell); g.soft(0.05, 0, 0.425, 0.03, 0.082, 0.075, 0.014, C.black); g.box(0.066, 0, 0.44, 0.003, 0.05, 0.007, C.ring); for (const e of [-1, 1]) g.ball(0, e * 0.125, 0.285, 0.042, C.graphite); });
-  body.scale.setScalar(s);
-  const legs = [-1, 1].map(e => { const hip = rig.joint(body, 'walkerThigh', g => { g.ball(0, 0, 0, 0.042, C.graphite); g.soft(L / 2, 0, 0, L, 0.066, 0.078, 0.03, C.shell); }, 0, e * 0.058, 0), shin = rig.joint(hip, 'walkerShin', g => { g.drum(0, 0, 0, 0.034, 0.06, 'y', C.graphite); g.soft(L / 2, 0, 0, L - 0.02, 0.05, 0.056, 0.022, C.shell); }, L), foot = rig.joint(shin, 'walkerFoot', g => { g.soft(0.028, 0, -0.012, 0.13, 0.058, 0.03, 0.012, C.graphite); }, L); return { hip, shin, foot, k: e < 0 ? 0 : 0.5 }; });
-  const arms = [-1, 1].map(e => { const top = rig.joint(body, 'walkerArm', g => { g.soft(0.07, 0, 0, 0.15, 0.045, 0.05, 0.02, C.shell); }, 0, e * 0.135, 0.28), low = rig.joint(top, 'walkerHand', g => { g.drum(0, 0, 0, 0.024, 0.045, 'y', C.graphite); g.soft(0.07, 0, 0, 0.13, 0.036, 0.04, 0.016, C.shell); g.soft(0.15, 0, 0, 0.05, 0.03, 0.04, 0.012, C.graphite); }, 0.14); return { top, low, k: e < 0 ? 0.5 : 0 }; });
-  let gone = 0, wave = 0; const at = { x: 0, y: 0 };
-  return { at, body, wave() { wave = 2.4; }, go(x, y, heading, z, dt) {
-    gone += Math.hypot(x - at.x, y - at.y) / s; at.x = x; at.y = y; wave = Math.max(0, wave - dt); const t = gone / 0.46; body.position.set(x, y, z + (H + Math.cos(t * 4 * Math.PI) * 0.006 - 0.012) * s); body.rotation.set(0, 0.05, heading);
-    for (const l of legs) { const [f, h] = gait(t, l.k), [p, q] = bend(f * 0.23 - 0.01, -(H - 0.045) + h * 0.06, L, L, 1); l.hip.rotation.y = -p; l.shin.rotation.y = -q; l.foot.rotation.y = p + q + h * 0.25; }
-    arms.forEach((a, i) => { const f = gait(t, a.k)[0], up = i && wave ? Math.min(1, wave * 3, (2.4 - wave) * 3) : 0; a.top.rotation.y = (Math.PI / 2 - f * 0.7) * (1 - up) - 0.9 * up; a.low.rotation.y = -0.5 * (1 - up) + (-0.5 + Math.sin(wave * 12) * 0.35) * up; });
-  } };
-}
-
 /** A low carrier on wheels. */
 export const carrier = (rig, z = 0) => rig.joint(null, 'carrier', g => { g.soft(0, 0, 0.1, 0.5, 0.4, 0.13, 0.05, C.shell); g.soft(0, 0, 0.17, 0.3, 0.3, 0.03, 0.01, C.graphite); g.box(0.251, 0, 0.1, 0.004, 0.26, 0.018, C.ring); g.box(-0.251, 0, 0.1, 0.004, 0.2, 0.014, C.warm); for (const e of [-1, 1]) { g.box(0, e * 0.201, 0.1, 0.3, 0.004, 0.012, C.ring); g.drum(0, e * 0.17, 0.055, 0.055, 0.04, 'y', C.tyre); } g.box(0, 0, 0.045, 0.42, 0.3, 0.03, C.black); }, 0, 0, z);
 /** A rover with six wheels, a mast and a small dish. */
 export const rover = rig => { const body = rig.joint(null, 'rover', g => { g.soft(0, 0, 0.2, 0.52, 0.3, 0.12, 0.04, C.shell); g.box(0, 0, 0.268, 0.4, 0.26, 0.012, C.graphite); g.drum(0.18, 0.06, 0.38, 0.014, 0.24, 'z', C.alu); g.soft(0.19, 0.06, 0.52, 0.07, 0.14, 0.06, 0.02, C.graphite); g.drum(0.228, 0.09, 0.52, 0.017, 0.01, 'x', C.ring); g.drum(0.228, 0.03, 0.52, 0.017, 0.01, 'x', C.ring); g.drum(-0.16, -0.06, 0.32, 0.055, 0.05, 'z', C.graphite); g.hoop(-0.16, -0.06, 0.33, 0.056, 0.005, 'z', C.go); for (const e of [-1, 1]) g.bar([-0.24, e * 0.18, 0.12], [0.24, e * 0.18, 0.12], 0.02, 0.03, C.alu); }); body.wheels = [-0.22, 0, 0.22].flatMap(x => [-1, 1].map(e => rig.joint(body, 'roverWheel', g => { g.drum(0, 0, 0, 0.085, 0.07, 'y', C.tyre, 0.085, 18); g.drum(0, 0, 0, 0.045, 0.076, 'y', C.alu, 0.045, 10); for (let i = 0; i < 9; i++) g.box(Math.cos(i * 0.698) * 0.085, 0, Math.sin(i * 0.698) * 0.085, 0.016, 0.07, 0.012, C.tyre, [0, -i * 0.698, 0]); }, x, e * 0.2, 0.085))); return body; };
-/** People, for the scale. */
-export const person = (rig, x, y, z, turn, coat = C.denim) => { const o = rig.joint(null, `person${coat[2]}`, g => { for (const e of [-1, 1]) { g.soft(0, e * 0.022, 0.075, 0.04, 0.034, 0.15, 0.015, C.graphite); g.soft(0.008, e * 0.055, 0.2, 0.03, 0.024, 0.13, 0.01, coat); } g.soft(0, 0, 0.205, 0.05, 0.09, 0.13, 0.02, coat); g.ball(0, 0, 0.305, 0.03, C.skin); g.ball(-0.006, 0, 0.314, 0.031, C.black, [1, 1, 0.8]); }, x, y, z); o.scale.setScalar(1.72); o.rotation.z = turn; return o; };

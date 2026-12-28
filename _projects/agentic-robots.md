@@ -5,6 +5,9 @@ category: robotics
 station: arm
 importance: 0
 course: CSE 252D
+papers:
+  - title: Read paper
+    url: /assets/pdf/agentic-solutions-for-general-purpose-robotics.pdf
 ---
 
 We used Gemini Robotics-ER 1.6 to plan a two-cube stacking task with an xArm and an XHand. In ten physical trials, the hand grasped the first cube seven times and completed the stack once.

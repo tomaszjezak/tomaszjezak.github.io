@@ -1,10 +1,10 @@
 # The chapters beside the road, newest first. Text comes from _news, _pages/about.md and _projects; `years` and `line` stand on the map.
 - stop: harbour
   nav: Amazon
-  title: Amazon’s Industrial Robotics Group
+  title: Amazon Industrial Robotics Group
   years: since Jul 2026
   line: "Robotics Software Development Engineer Co-op. Simulation, dexterous manipulation, sensors, locomotion."
-  picture: Model of a robotics lab on the Boston waterfront, with arms at work on a line behind a long glass front, the robot in the open gate, walking and wheeled machines outside.
+  picture: Model of a robotics lab on the Boston waterfront, with arms at work on a line behind a long glass front, the robot in the open gate, four-legged robots and a rover outside.
   news: [industrial-robotics]
   text: Simulation, dexterous manipulation, sensors, locomotion.
   projects: []
@@ -16,7 +16,7 @@
   picture: Model of Geisel Library on its bent piers, above the cliffs and the sea.
   news: [ucsd-start]
   text: |
-    My research spans agent design, synthetic data, and model training. I'm advised by [Henrik Christensen](https://hichristensen.com/).
+    My research is in the application of machine learning and robotics to construction. I'm advised by [Henrik Christensen](https://hichristensen.com/).
   projects: [agentic-robots, coverage-planning, autonomous-vehicle]
 - stop: boston
   title: Amazon Robotics
@@ -24,7 +24,7 @@
   line: "Machine Learning and Robotics Co-op, 9 months"
   picture: Model of a fulfilment hall among mills and stores at the edge of Boston, open to the front, with shelves and small drive units inside; the city’s towers behind it.
   news: [amazon]
-  text: I worked with [Yuri Ivanov](https://www.linkedin.com/in/yivanov/).
+  text: With [Yuri Ivanov](https://www.linkedin.com/in/yivanov/), I built a multi-modal dataset and ML pipeline for detecting people around robots, and a ROS2 control system for a fleet of warehouse robots.
   projects: [amazon-ml-pipeline, amazon-swarm-robotics]
 - stop: ucla
   nav: Undergrad
@@ -33,5 +33,6 @@
   line: "B.S. in Applied Mathematics, specializing in Computation"
   picture: Model of Royce Hall and Powell Library, with the robot at work on the right wing.
   news: [graduation]
-  text: I applied my theory-heavy undergrad to machine learning, computer vision, and robotics.
+  text: |
+    I studied applied mathematics, and I love the theory: proofs, linear algebra, probability, and optimization. I put it to work in machine learning, computer vision, and robotics.
   projects: [aqa, diffusion]

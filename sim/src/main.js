@@ -83,7 +83,7 @@ export async function start(journey, base) {
   const notes = [...journey.querySelectorAll('.note')]; let held = null, letGo = 0, lifted = 0, calls = 0; const grab = (at, time) => { view.hand = at; letGo = time; };
   const places = { arm: () => held ? [...view.hand ?? [71.9, 24.6, 1.6]] : [71.9, 24.55, 1.75], hop: () => [76.6, 20.86, 0.8], call: () => [58.0, 15.2, 1.75], spell: () => [60.2, 17.6, 2.3] };
   const acts = {
-    arm() { const [, y, z] = view.hand ?? [0, 24.6, 1.6]; grab([71.9, y > 24.6 ? 23.2 : 26, z > 1.5 ? 0.9 : 2.2], 2.6); }, hop() { for (const d of view.lab.dogs) d.hop(); view.lab.walkers[1].wave(); },
+    arm() { const [, y, z] = view.hand ?? [0, 24.6, 1.6]; grab([71.9, y > 24.6 ? 23.2 : 26, z > 1.5 ? 0.9 : 2.2], 2.6); }, hop() { for (const d of view.lab.dogs) d.hop(); },
     call() { const c = [[56.6, 15.4], [59.2, 17.4], [57.6, 18.6], [60.2, 15.4]][calls++ % 4]; view.swarm.call(...c); }, spell() { view.swarm.spell(); }, drive(p) { steering = false; pilot.go(p.s); },
   };
   for (const p of spots) {
@@ -182,8 +182,8 @@ export async function start(journey, base) {
     const p = press; press = null;
     if (!p || p.moved || paused || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) return;
     const hit = view.pick(e.clientX, e.clientY), box = canvas.getBoundingClientRect(), close = (x, y, z) => { const [a, b] = view.project(x, y, z); return Math.hypot(a - e.clientX + box.left, b - e.clientY + box.top) < 38; };
-    if (pilot.stop === 0) { // who finds them: the walkers answer, and the arm comes to where one taps
-      for (const d of view.lab.dogs) if (close(d.at.x, d.at.y, 0.3)) return d.hop(); for (const m of view.lab.walkers) if (close(m.body.position.x, m.body.position.y, 0.4)) return m.wave(); const at = view.reach(e.clientX, e.clientY); if (at) return grab(at, 2.6);
+    if (pilot.stop === 0) { // who finds them: the dogs jump, and the arm comes to where one taps
+      for (const d of view.lab.dogs) if (close(d.at.x, d.at.y, 0.3)) return d.hop(); const at = view.reach(e.clientX, e.clientY); if (at) return grab(at, 2.6);
     }
     if (pilot.stop === 2 && hit.place && view.swarm.inside(...hit.place)) return view.swarm.call(...hit.place);
     if (hit.prop !== undefined && pilot.away < 12) pilot.push(hit.prop); else if (hit.place) { steering = true; pilot.go(road.near(...hit.place)); }

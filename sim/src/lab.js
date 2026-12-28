@@ -1,7 +1,7 @@
 // The robotics lab on the quay: a long glass front, a dark core, a white portal the robot finishes, and inside a line of arms,
 // a gantry, a treadmill, a gallery and docks. Our own design; it shows no real building and no real product.
 import * as THREE from 'three';
-import { C, LAMPS, Rig, Shape, arm, carrier, enamel, hound, person, rooms, rover, tops, walker } from './machines.js';
+import { C, LAMPS, Rig, Shape, arm, carrier, enamel, hound, rooms, rover, tops } from './machines.js';
 import { MATTER, NOISE, dressed } from './matter.js';
 
 const X0 = 68.4, X1 = 73.0, Y0 = 15.0, YA = 16.5, YP = 19.15, YQ = 21.35, Y1 = 27.3, H = 3.3, STRIPS = [69.35, 70.7, 72.05];
@@ -55,7 +55,7 @@ function house() {
   return g.mesh();
 }
 
-/** Outside on the grass: a course for walkers and rovers. */
+/** Outside on the grass: a course for quadrupeds and rovers. */
 function course() {
   const g = new Shape(); g.soft(77.35, 19.4, 0.025, 1.0, 5.4, 0.05, 0.02, [0.22, 0.225, 0.23, 0.85, 0, 0]); for (const e of [-0.46, 0.46]) g.box(77.35 + e, 19.4, 0.052, 0.025, 5.3, 0.004, C.yellow); for (let i = 0; i < 6; i++) g.box(77.35, 17.0 + i * 0.96, 0.052, 0.5, 0.02, 0.004, WHITE);
   for (let i = 0; i < 4; i++) g.box(77.35, 20.2 + i * 0.13, 0.05 + 0.035 * (i + 1), 0.86, 0.13, 0.07 * (i + 1), i % 2 ? C.panel : C.grey); g.box(77.35, 20.86, 0.19, 0.86, 0.4, 0.28, C.panel); g.box(77.35, 21.32, 0.178, 0.86, 0.6, 0.025, C.grey, [-0.5, 0, 0]); for (let i = 0; i < 3; i++) g.box(77.35, 21.14 + i * 0.16, 0.285 - i * 0.087, 0.86, 0.03, 0.012, C.yellow, [-0.5, 0, 0]);
@@ -93,8 +93,7 @@ export function createLab(scene) {
   const kinds = [['module', g => { g.soft(0, 0, 0.09, 0.24, 0.24, 0.18, 0.03, C.shell); g.box(0, 0, 0.09, 0.244, 0.244, 0.03, C.graphite); g.drum(0, 0, 0.185, 0.05, 0.02, 'z', C.blue); }], ['drive', g => { g.drum(0, 0, 0.09, 0.12, 0.18, 'z', C.graphite); g.hoop(0, 0, 0.13, 0.121, 0.008, 'z', C.ring); g.drum(0, 0, 0.185, 0.06, 0.02, 'z', C.alu); }], ['crate', g => { g.soft(0, 0, 0.09, 0.26, 0.22, 0.18, 0.02, C.amber); g.box(0, 0, 0.183, 0.18, 0.14, 0.01, C.black); }]];
   const pool = kinds.map(([name, make]) => Array.from({ length: 9 }, () => rig.joint(null, name, make))), carriers = Array.from({ length: 6 }, () => carrier(rig, 0.04));
   const bridge = rig.joint(null, 'bridge', g => { g.box(1.775, 0, 0.09, 3.7, 0.16, 0.14, C.shell); g.box(1.775, 0.082, 0.09, 3.3, 0.006, 0.02, C.ring); for (const x of [0, 3.55]) g.box(x, 0, 0.03, 0.16, 0.34, 0.1, C.graphite); }, 69.2, 17.8, 2.47), trolley = rig.joint(bridge, 'trolley', g => { g.soft(0, 0, 0.05, 0.3, 0.3, 0.26, 0.04, C.amber); g.drum(0, 0, -0.12, 0.05, 0.12, 'z', C.graphite); }), mast = rig.joint(trolley, 'mast', g => { g.box(0, 0, 0.62, 0.07, 0.07, 1.3, C.alu); g.soft(0, 0, -0.04, 0.2, 0.2, 0.08, 0.02, C.graphite); g.hoop(0, 0, -0.02, 0.09, 0.008, 'z', C.ring); }), load = rig.joint(mast, 'torso', g => { g.soft(0, 0, -0.18, 0.3, 0.22, 0.2, 0.05, C.shell); g.box(0, 0.112, -0.18, 0.18, 0.005, 0.05, C.ring); });
-  const runner = walker(rig, 0.72), dogs = [hound(rig, 0.8), hound(rig, 0.68)], truck = rover(rig), scout = walker(rig, 0.68);
-  const people = [person(rig, 69.4, 23.3, 1.56, 0), person(rig, 69.35, 25.7, 1.56, 0.6, C.panel), person(rig, 72.6, 26.7, 0.04, 2.6, C.panel), person(rig, 71.3, 18.5, 0.04, -0.7), person(rig, 74.35, 24.5, 0, -1.0, C.red), person(rig, 74.5, 24.95, 0, -1.6), person(rig, 73.45, 26.6, 0.0, 1.9)];
+  const dogs = [hound(rig, 0.8), hound(rig, 0.68)], truck = rover(rig);
   rig.finish();
   rooms.value[0].set(X0 - 0.08, YA - 0.05, -0.1, 0); tops.value[0].set(X1 + 0.02, Y1 + 0.02, H + 0.02, 0);
 
@@ -109,7 +108,7 @@ export function createLab(scene) {
   };
 
   return {
-    grown, arms, dogs, walkers: [runner, scout], house: [body, floor, ...panes, rig.batch], /** The house by itself, for its small model. */ alone() { for (const o of [...dogs.map(d => d.body), scout.body, truck, ...people.filter(p => p.position.x > X1)]) o.scale.setScalar(0); rig.update(); }, PERIOD,
+    grown, arms, dogs, house: [body, floor, ...panes, rig.batch], /** The house by itself, for its small model. */ alone() { for (const o of [...dogs.map(d => d.body), truck]) o.scale.setScalar(0); rig.update(); }, PERIOD,
     /** `near`: 0 to 1, how much one is there; `want`: how far the house may be; `hand`: a point in the room an arm should follow. */
     tick(dt, want, night, hand) {
       grown.value += Math.max(-1, Math.min(dt / 4.2, want - grown.value)); if (want === 0) grown.value = 0; rig.batch.visible = field.visible = spill.visible = want > 0; if (!want) { for (const m of [body, floor, ...panes]) m.visible = false; power = rooms.value[0].w = 0; return; } const g = grown.value; body.visible = g > 0.001; floor.visible = g > 0.02; glass.value = smooth(0.55, 0.8, g); for (const p of panes) p.visible = glass.value > 0;
@@ -136,10 +135,8 @@ export function createLab(scene) {
       carriers.forEach((c, i) => { const y = LINE[0] + STEP * (i - 2 + slide(T - n * PERIOD)); c.position.set(LANE, y, 0.04); c.scale.setScalar(y > 27.9 || y < 19.6 ? 0 : 1); c.rotation.z = Math.PI / 2; });
       // The gantry carries a body from the bench to the treadmill side and back.
       { const t = (clock * 0.11) % 1, k = smooth(0.12, 0.36, t) - smooth(0.62, 0.86, t), dip = bell(((t + 0.03) % 1 - 0.05) / 0.035) + bell((t - 0.49) / 0.045); bridge.position.y = mix(17.3, 18.45, k); trolley.position.x = mix(1.1, 2.0, smooth(0.16, 0.4, t) - smooth(0.6, 0.84, t)); mast.position.z = -0.35 - 1.1 * Math.min(1, dip); load.scale.setScalar(t > 0.02 && t < 0.49 ? 1 : 0.001); }
-      runner.go(72.15, runner.at.y - dt * 0.3 * (on ? 1 : 0), -Math.PI / 2, 0.21, dt); runner.body.position.y = 17.75;
       for (const [i, d] of dogs.entries()) { const s = clock * (i ? 0.045 : 0.052) + i * 0.45, t = i ? 1 - s % 1 : s % 1, way = i ? ROUND : LOOP, [x, y] = path((t + 1) % 1, way), [x2, y2] = path((t + (i ? -0.004 : 0.004) + 1) % 1, way), z = height(x, y); rise[i] += (z - rise[i]) * Math.min(1, dt * 9); d.go(x, y, Math.atan2(y2 - y, x2 - x), rise[i], dt); }
       { const s = clock * 0.03, [x, y] = path((s + 0.2) % 1, ROUND), [x2, y2] = path((s + 0.205) % 1, ROUND); truck.position.set(x, y, 0.005); truck.rotation.z = Math.atan2(y2 - y, x2 - x); for (const w of truck.wheels) w.rotation.y += dt * 4.4; }
-      { const s = (clock * 0.035) % 2, k = s < 1 ? s : 2 - s; scout.go(75.3, mix(19.8, 25.8, k), (s < 1 ? 1 : -1) * Math.PI / 2, 0.02, dt); }
       rig.update();
     },
   };

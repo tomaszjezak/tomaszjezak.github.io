@@ -7,6 +7,9 @@ layout: site
     {% if page.course %}<p class="label">{{ page.course }}</p>{% endif %}
     <h1>{{ page.title | escape }}</h1>
     <p class="lead">{{ page.description | escape }}</p>
+    {% for paper in page.papers %}
+      <a class="btn btn-primary" href="{{ paper.url | relative_url }}">{{ paper.title | escape }}</a>
+    {% endfor %}
     {% if page.demos %}
       <ul class="demos">
         {% for demo in page.demos %}
