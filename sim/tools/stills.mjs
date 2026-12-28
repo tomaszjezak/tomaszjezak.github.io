@@ -7,10 +7,10 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const hide = '.chapter, .controls, .top, .out, .play, .earth';
+const hide = '.controls, .dashboard';
 const place = stop => ({ stop, hide, size: [1440, 960], play: 24 }); // long enough to arrive and to finish the wall
 const stills = {
-  'first-screen.jpg': { hide: '.controls, .top', size: [1500, 788], play: 0 },
+  'first-screen.jpg': { hide: '.controls', size: [1500, 788], play: 0 },
   'place-ucla.webp': place('ucla'), 'place-boston.webp': place('boston'), 'place-la-jolla.webp': place('la-jolla'), 'place-harbour.webp': place('harbour'),
   'model-robot.webp': { ...place('ucla'), size: [1200, 750], model: true, robot: true }, // he himself, small on the map between two places
   // The small models on the map, by day and with their lamps lit, once still and once alive.
@@ -34,13 +34,16 @@ try {
     page.on('pageerror', e => { console.error(name, e.message); process.exitCode = 1; });
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-    await page.waitForFunction(() => { const j = document.querySelector('.journey'); if (j.classList.contains('calm')) throw new Error('the simulation did not start'); return j.sim; }, null, { timeout: 120000 }); await page.evaluate(() => document.querySelector('.journey').sim.ready);
+    await page.waitForFunction(() => { const j = document.querySelector('.journey'); if (j.classList.contains('calm')) throw new Error('the simulation did not start'); return j.sim; }, null, { timeout: 120000 }); await page.evaluate(async () => { const sim = document.querySelector('.journey').sim; await sim.ready; await sim.view.rest(); });
     await page.evaluate(({ hide, stop, play, near }) => {
       const S = document.querySelector('.journey').sim, { view } = S;
       S.pause();
       document.head.append(Object.assign(document.createElement('style'), { textContent: `html { scroll-behavior: auto !important } *, *::before, *::after { transition: none !important } ${hide} { visibility: hidden !important; opacity: 0 !important }` }));
-      if (stop) { scrollBy({ top: document.getElementById(stop).getBoundingClientRect().top + innerHeight * 0.3, behavior: 'instant' }); dispatchEvent(new Event('scroll')); }
-      S.play(play); if (stop) { view.centre(0); view.mark([]); }
+      if (stop) {
+        document.head.append(Object.assign(document.createElement('style'), { textContent: '.stage { position:fixed; inset:0; height:100vh; border-radius:0; z-index:20 }' }));
+        view.size(); S.location(S.stops.findIndex(s => s.id === stop));
+      }
+      S.play(play);
       if (near) Object.assign(view.eye, { x: 61.6, y: 14.2, z: 1.75, far: 9.5, tilt: 0.12, turn: -0.62 }); if (stop) view.shoot(); view.draw();
     }, still);
     if (still.model) { // drawn before white and before black: what differs is what one sees through; a few moments of its life

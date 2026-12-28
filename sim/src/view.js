@@ -168,8 +168,6 @@ export async function createView(canvas, look, drywall, props, base) {
   layOut(kits, small ? 1024 : 2048);
   const corners = { value: null }, sky4 = { value: null }, states = kits.map(() => ({ value: 0 })), blocks = kits.map((k, i) => { const g = assemble(k, states[i], corners); scene.add(g); return g; });
   scenery(scene); const city = createCity(scene), lab = createLab(scene), swarm = createSwarm(scene), land = await createLand(scene, url, small, renderer.capabilities.getMaxAnisotropy(), sky4), flora = createFlora(scene, camera, renderer, url, small, land);
-  // Pads on the road, one for each of his projects.
-  const pads = new THREE.InstancedMesh(new THREE.RingGeometry(0.4, 0.5, 40), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }), 16); pads.count = 0; pads.renderOrder = 1; scene.add(pads);
 
   // What gives shade to the sky: the buildings, the robot's walls, the crowns of the trees.
   const own = walls.map(w => { const r = run(w), [x, y] = r.at(r.length / 2); return new THREE.BoxGeometry(r.length, w.t, w.h).applyMatrix4(new THREE.Matrix4().makeRotationZ(r.angle).setPosition(x, y, w.h / 2)); });
@@ -208,26 +206,22 @@ export async function createView(canvas, look, drywall, props, base) {
   const under = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 at; void main() { at = position.xy; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec2 at; void main() { vec2 d = max(abs(at) - 0.42, 0.0) / 0.58; float k = 1.0 - min(1.0, length(d)); gl_FragColor = vec4(0.0, 0.0, 0.0, 0.62 * k * k); }' }), props.length + 1); under.frustumCulled = false; under.renderOrder = -1; scene.add(under);
 
   const dark = (i, x, y, turn, w, d, z) => { const k = Math.max(0.001, 1 - Math.max(0, z - 0.3) * 2); under.setMatrixAt(i, mat.compose(at.set(x, y, 0.017), spin.setFromAxisAngle(Z, turn), size.set(w * k, d * k, 1))); };
-  const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   const view = {
-    scene, renderer, lab, swarm, hand: null, /** Lays the pads at these places. */ mark(places) { pads.count = places.length; places.forEach(([x, y], i) => pads.setMatrixAt(i, mat.makeTranslation(x, y, 0.024))); pads.instanceMatrix.needsUpdate = true; }, wide: 1, air: 40, ratio: Math.min(devicePixelRatio, 2), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
+    scene, renderer, lab, swarm, hand: null, air: 40, ratio: Math.min(devicePixelRatio, 1.5), eye: { turn: 0, tilt: 1, far: 200, x: 0, y: 0, z: 0, dx: 0, dy: 0 },
     dress(name) {
       const l = light = LOOKS[name];
       scene.background = new THREE.Color(l.haze); scene.fog.color.set(l.haze); scene.environment = skies[l.night]; scene.environmentIntensity = l.env; shared.night.value = l.night;
-      letters.material.color.set(l.ink); lines.material.color.set(l.chalk); pads.material.color.set(l.blue); inkColor.set(l.chalk); pail.color.set(l.blue);
+      letters.material.color.set(l.ink); lines.material.color.set(l.chalk); inkColor.set(l.chalk); pail.color.set(l.blue);
       sun.color.set(l.sun); sun.intensity = l.sunPower; flora.dress({ sun: sun.color.toArray(), sunPower: l.sunPower, sky: l.sky });
       pieces.forEach(lay); parts.forEach(hang);
     },
     size() {
-      const w = canvas.clientWidth, h = canvas.clientHeight, card = document.querySelector('.note')?.getBoundingClientRect(), beside = w > 900 && card ? card.right + 12 : 0;
+      const w = canvas.clientWidth, h = canvas.clientHeight;
       renderer.setPixelRatio(view.ratio); renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.fov = beside ? 30 : 46;
-      // The picture sits in what the words leave free: beside the card; on small windows below the name, then (`below` = 1) above the card.
-      view.beside = beside; view.settle = below => { shared.mist.value.set(canvas.width, canvas.height, Math.max(0, 1 - below * 1.6), beside ? 1 : 0); camera.setViewOffset(w, h, -beside / 2, h * (beside ? -0.02 : 0.31 * below - 0.08), w, h); }; view.settle(0);
-      view.wide = beside ? Math.max(1, 1.02 / ((w - beside) / h)) : Math.max(0.8, 0.62 * h / w);
+      camera.aspect = w / h; camera.fov = w > h ? 36 : 46;
+      shared.mist.value.set(canvas.width, canvas.height, 0, w > h ? 1 : 0);
+      camera.updateProjectionMatrix();
     },
-    /** No words to make room for: the still pictures. */
-    centre(bank = 0) { view.settle = () => {}; shared.mist.value.set(canvas.width, canvas.height, bank, canvas.width > canvas.height ? 1 : 0); camera.clearViewOffset(); },
     /** Draws what has been built: only what changed. */
     grow(dt, time, progress) {
       for (const p of pieces) { if (p.time >= 0 && p.time < 1.3) p.time += dt; const now = p.time < 0 ? -1 : Math.min(p.time, 1.3); if (now !== p.drawn) { p.drawn = now; lay(p); } }
@@ -255,16 +249,6 @@ export async function createView(canvas, look, drywall, props, base) {
     },
     /** Only the houses of one stop, before nothing: the small models on the map. */
     alone(stop) { for (const o of scene.children) if (!o.isLight) o.visible = false; buildings.forEach((b, i) => { blocks[i].visible = b.stop === stop && !b.stands && !b.aside; }); if (stop === 2) for (const m of swarm.meshes) m.visible = true; if (stop === 0) { for (const m of lab.house) m.visible = true; lab.alone(); } if (stop !== 2) scene.getObjectByName('robot').visible = true; scene.fog.near = 1e6; shared.mist.value.z = 0; },
-    /** Where on the screen a place of the world is. */
-    project(x, y, z = 0) { at.set(x, y, z).project(camera); return [(at.x + 1) / 2 * canvas.clientWidth, (1 - at.y) / 2 * canvas.clientHeight]; },
-    /** The point in the lab, just behind its glass, that lies under the pointer; `near`: the nearest one it can be. */
-    reach(px, py, near = false) { const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera); const o = ray.ray.origin, d = ray.ray.direction, t = (71.9 - o.x) / d.x, y = o.y + d.y * t, z = o.z + d.z * t; return near ? [71.9, THREE.MathUtils.clamp(y, 21.6, 27.2), THREE.MathUtils.clamp(z, 0.4, 2.6)] : t > 0 && y > 21.2 && y < 27.6 && z > -0.3 && z < 3.4 ? [71.9, y, z] : null; },
-    /** What is under the pointer: a loose thing, or a place on the map. */
-    pick(px, py) {
-      const b = canvas.getBoundingClientRect(); pointer.set((px - b.left) / b.width * 2 - 1, 1 - (py - b.top) / b.height * 2); ray.setFromCamera(pointer, camera);
-      const hit = ray.intersectObjects(things, true)[0]; if (hit) return { prop: hit.object.userData.prop };
-      const o = ray.ray.origin, d = ray.ray.direction, t = -o.z / d.z; return t > 0 ? { place: [o.x + d.x * t, o.y + d.y * t] } : {};
-    },
     draw(now = true) { renderer.shadowMap.needsUpdate = now || (odd = !odd); if (shading) { shading = shade.look(small ? 3 : 6); if (!shading) { corners.value = shade.corners.value; sky4.value = shade.ground.value; } } renderer.render(scene, camera); },
     /** The full pictures, once the page runs, and all the shade at once: for stills. */
     async better() { await Promise.all([better(), flora.first()]); while (shade.look(24)); shading = false; corners.value = shade.corners.value; sky4.value = shade.ground.value; },

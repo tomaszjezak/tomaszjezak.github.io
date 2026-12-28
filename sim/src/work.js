@@ -13,7 +13,7 @@ export function createWork(sim, drywall) {
   const { slots } = robot, floor = robot.lift.p[2], HOME = { az: 0, r: 0.95, z: 0.3, yaw: 0, pitch: -0.5, lift: 0 };
   // Tool point around the first joint: angle, distance, height; where it points: yaw and pitch; and the lift.
   const now = { ...HOME };
-  const work = { tool: 'stud', load: null, grip: 1, panel: null, at: 0, busy: false, look: null, course: 0, tcp: [0, 0, 0], fold: 1, below: 0 };
+  const work = { tool: 'stud', load: null, grip: 1, panel: null, at: 0, busy: false, course: 0, tcp: [0, 0, 0], fold: 1, below: 0 };
   let job = null, move = null;
 
   // A place in the world or on the robot, seen from the part that rises.
@@ -25,9 +25,8 @@ export function createWork(sim, drywall) {
     return { az, r: Math.min(robot.far, Math.hypot(p[0], p[1])), z: p[2], yaw: az + wrap(Math.atan2(d[1], d[0]) - az), pitch: t.pitch ?? 0, lift };
   }
 
-  const looking = () => work.look && Math.hypot(sim.lead.vx, sim.lead.vy) < 0.3;
   function follow(dt) {
-    const open = job || looking() ? 0 : 1; // folded into the body unless there is something to do
+    const open = job ? 0 : 1; // folded into the body unless there is something to do
     work.fold += clamp(open - work.fold, -dt / 0.42, dt / 0.6);
     if (move) {
       move.t += dt / move.time;
@@ -36,14 +35,9 @@ export function createWork(sim, drywall) {
       now.r = Math.max(0.25, now.r - (move.tuck ?? 0) * Math.sin(Math.PI * Math.min(1, move.t)));
       move.also?.(k);
       if (move.t >= 1) { const { end } = move; move = null; end?.(); }
-    } else { // nothing to do: folded while driving, a look towards the pointer while standing
-      let goal = HOME;
-      if (looking()) {
-        const { p } = sim.onDeck([...work.look, 0.1], [1, 0, 0]), a = Math.atan2(p[1], p[0]), z = 0.45;
-        goal = resolve({ deck: [Math.cos(a) * 0.8, Math.sin(a) * 0.8, z], yaw: a, pitch: clamp(Math.atan2(p[2] - z, Math.hypot(p[0], p[1]) - 0.8), -1.2, 0.3), lift: 0.12 });
-      }
+    } else {
       const k = 1 - Math.exp(-dt * 6);
-      for (const key in now) now[key] += (goal[key] - now[key]) * k;
+      for (const key in now) now[key] += (HOME[key] - now[key]) * k;
     }
     const { aim } = sim, c = Math.cos(now.yaw), s = Math.sin(now.yaw), cp = Math.cos(now.pitch), sp = Math.sin(now.pitch);
     aim.tip = robot.tips[work.tool]; aim.lift = now.lift * (1 - work.fold); aim.fold = ease(work.fold); aim.start = posture(now, aim.tip);
@@ -103,18 +97,10 @@ export function createWork(sim, drywall) {
     }
   }
 
-  function* shove(prop) {
-    const from = sim.point(sim.firstProp + prop), dx = from[0] - sim.state.x, dy = from[1] - sim.state.y, l = Math.hypot(dx, dy) || 1, u = [dx / l, dy / l], yaw = Math.atan2(u[1], u[0]);
-    const at = (d, z) => () => ({ world: [from[0] + u[0] * d, from[1] + u[1] * d, z], yaw, pitch: -0.75, lift: 0 });
-    turnTo('stud'); work.grip = 0;
-    yield go(0.45, at(-0.42, 0.5)); yield go(0.2, at(-0.3, 0.28)); yield go(0.24, at(0.35, 0.28)); yield go(0.25, at(-0.2, 0.55)); work.grip = 1;
-  }
-
   const stop = () => { job = null; move = null; work.press = null; work.panel = null; work.busy = false; if (work.load) take(null); };
   Object.assign(work, {
     stop,
     begin(panel, i) { stop(); work.panel = panel; work.at = i; work.busy = true; job = build(panel, i); },
-    shove(prop) { stop(); work.busy = true; job = shove(prop); },
   });
   sim.before = dt => {
     if (job && !move) { const { value, done } = job.next(); if (done) stop(); else move = { ...value, t: 0, from: { ...now }, time: value.time * PACE }; }

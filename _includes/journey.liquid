@@ -1,130 +1,101 @@
-<div class="journey calm over">
-  <div class="stage">
-    {% assign story = 'Four places, newest first: a robotics lab on the Boston waterfront, UC San Diego in La Jolla, the works at the edge of Boston, and UCLA. A robot drives from one to the next, crossing a satellite map of the country in between, and at each its buildings rise from their floor plans.' %}
-    <canvas tabindex="0" aria-label="Live simulation. {{ story }} Drive with W, A, S, D or the arrow keys. Click the road to send the robot there, click a box to push it."></canvas>
-    {% assign looks = 'light,dark' | split: ',' %}{% assign shapes = 'wide,tall' | split: ',' %}
-    <div class="earth">
-      <div class="ground">
-        {% for look in looks %}
-          <picture class="still{% if look == 'dark' %} night{% endif %}">
-            <source media="(max-width: 1240px), (max-aspect-ratio: 5/4)" srcset="{{ '/assets/img/america-tall-' | append: look | append: '.webp' | relative_url }}">
-            <img src="{{ '/assets/img/america-' | append: look | append: '.webp' | relative_url }}" alt="Map of North America{% if look == 'dark' %} at night{% endif %} with a line from Boston to San Diego, back to Boston and on to Los Angeles." loading="lazy">
-          </picture>
-        {% endfor %}
-        {% for shape in shapes %}
-          {% assign map = site.data.map[shape] %}
-          <svg class="{{ shape }}" viewBox="0 0 {{ map.size }}" aria-hidden="true"><path class="edge" d="{{ map.way }}"/><path d="{{ map.way }}"/><path class="arrows" d="{{ map.arrows }}"/></svg>
-        {% endfor %}
+<aside class="rail" id="timeline">
+  <button class="toggle" type="button" aria-expanded="false" aria-controls="places">Timeline</button>
+  <nav class="timeline" id="places" aria-label="Timeline">
+    {% for c in site.data.journey %}
+      <div>
+        <a class="stop" href="#{{ c.stop }}"><span>{{ c.years }}</span>{{ c.title }}</a>
+        <a class="org" href="{{ c.url }}" aria-label="Visit {{ c.title }}">↗</a>
       </div>
-      <div class="trip" aria-hidden="true">
-        {% for look in looks %}<img class="still{% if look == 'dark' %} night{% endif %}" data-src="{{ '/assets/img/america-near-' | append: look | append: '.webp' | relative_url }}" alt="">{% endfor %}
-        <svg viewBox="0 0 {{ site.data.map.wide.size }}"><path class="edge" d="{{ site.data.map.wide.way }}"/><path class="way" d="{{ site.data.map.wide.way }}"/><path class="gone"/></svg>
+    {% endfor %}
+  </nav>
+</aside>
+<div class="story">
+  <section id="about" class="intro">
+    <img class="portrait" src="/assets/img/headshot.webp" width="108" height="108" alt="Portrait of Tomasz Jezak">
+    <h1>{{ site.title }}</h1>
+    <div class="text">{{ content }}</div>
+  </section>
+  <div class="journey" aria-label="Robot simulator" role="region">
+    <div class="stage">
+      <img src="/assets/img/place-harbour.webp" alt="{{ site.data.journey.first.picture }}" fetchpriority="high">
+      <canvas tabindex="-1" aria-label="Drive with W A S D or arrows. R resets, Escape exits."></canvas>
+      <div class="controls" hidden>
+        <button class="drive pill" type="button">Drive the robot</button>
+        <button class="pause" type="button">Pause</button>
       </div>
-      <img class="me" src="{{ '/assets/img/model-robot.webp' | relative_url }}" alt="" aria-hidden="true" width="240" height="240" loading="lazy">
-      {% for c in site.data.journey reversed %}
-        {% assign wide = site.data.map.wide[c.stop] %}{% assign tall = site.data.map.tall[c.stop] %}
-        <a class="dot" href="#{{ c.stop }}" data-stop="{{ c.stop }}" tabindex="-1" aria-hidden="true" style="--x:{{ wide[0] }};--y:{{ wide[1] }};--tx:{{ tall[0] }};--ty:{{ tall[1] }}"><i>{{ forloop.rindex }}</i></a>
-      {% endfor %}
-      <nav class="atlas" aria-label="The four places on the map, newest first">
-        {% for c in site.data.journey %}
-          {% assign wide = site.data.map.wide[c.stop] %}
-          <div class="place" data-stop="{{ c.stop }}" style="--x:{{ wide[0] }};--y:{{ wide[1] }}">
-            {% for look in looks %}{% assign model = '/assets/img/model-' | append: c.stop | append: '-' | append: look %}<picture class="model still{% if look == 'dark' %} night{% endif %}"><source media="(prefers-reduced-motion: reduce)" srcset="{{ model | append: '.webp' | relative_url }}"><img src="{{ model | append: '-alive.webp' | relative_url }}" alt="" width="340" height="212" loading="lazy"></picture>{% endfor %}
-            <a class="to" href="#{{ c.stop }}"><i aria-hidden="true">{{ forloop.index }}</i><b>{{ c.title }}</b> <span>{{ c.years }}</span> <em>{{ c.line }}</em></a>
-            {% if c.projects.size > 0 %}
-              <ul aria-label="Projects">
-                {% for slug in c.projects %}
-                  {% assign url = '/projects/' | append: slug | append: '/' %}
-                  {% assign work = site.projects | where: 'url', url | first %}
-                  <li><a href="{% if work.link %}{{ work.link }}{% else %}{{ work.url | relative_url }}{% endif %}" aria-label="{{ work.title | escape }}"><i></i><span aria-hidden="true">{{ work.title | escape }}</span></a></li>
-                {% endfor %}
-              </ul>
-            {% endif %}
-          </div>
-        {% endfor %}
-      </nav>
-    </div>
-    <div class="wrap leave"><button class="out" type="button"><kbd aria-hidden="true">M</kbd><span>Whole map</span></button></div>
-    <div class="play">
-      <button class="spot" type="button" data-do="arm" data-stop="harbour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3M21 12l-3-3m3 3-3 3"/></svg><span>Move the arm</span></button>
-      <button class="spot" type="button" data-do="hop" data-stop="harbour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c1-9 13-9 14 0M12 9V3m0 0L9 6m3-3 3 3"/></svg><span>Jump</span></button>
-      <button class="spot" type="button" data-do="call" data-stop="boston"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v5m0-5L9.5 5.5M12 3l2.5 2.5M12 21v-5M3 12h5M21 12h-5"/><circle cx="12" cy="12" r="2.5"/></svg><span>Call the swarm</span></button>
-      <button class="spot" type="button" data-do="spell" data-stop="boston"><b aria-hidden="true">?</b><span>What can they write?</span></button>
-      {% for c in site.data.journey %}{% for slug in c.projects %}
-        {% assign url = '/projects/' | append: slug | append: '/' %}{% assign work = site.projects | where: 'url', url | first %}
-        {% assign illustration = 'assets/img/lab-' | append: work.station | append: '.webp' %}{% assign picture = work.img | default: illustration %}
-        <button class="spot" type="button" data-do="drive" data-stop="{{ c.stop }}" data-n="{{ forloop.index0 }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l9 7-9 7z"/></svg><span>{{ work.title | escape }}</span></button>
-        <a class="peek" hidden data-stop="{{ c.stop }}" data-n="{{ forloop.index0 }}" href="{% if work.link %}{{ work.link }}{% else %}{{ work.url | relative_url }}{% endif %}"><img src="{{ picture | relative_url }}" alt="" width="96" height="72" loading="lazy"><b>{{ work.title | escape }}</b><small>Open →</small></a>
-      {% endfor %}{% endfor %}
-    </div>
-    <div class="wrap controls">
-      <p class="hint-mouse"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to drive, click to push</p>
-      <div class="hint-touch" role="group" aria-label="Drive"><button type="button" data-drive="-1" aria-label="Back along the road">←</button><button type="button" data-drive="1" aria-label="On along the road">→</button></div>
-      <button class="run" type="button">Pause</button>
+      <div class="dashboard" hidden>
+        <span>WASD or arrows · R to reset</span>
+        <button data-key="KeyA" aria-label="Turn left" type="button">←</button>
+        <button data-key="KeyW" aria-label="Forward" type="button">↑</button>
+        <button data-key="KeyS" aria-label="Back" type="button">↓</button>
+        <button data-key="KeyD" aria-label="Turn right" type="button">→</button>
+        <button class="reset-road" type="button">Reset</button>
+        <button class="exit" type="button">Exit</button>
+      </div>
     </div>
   </div>
-  <section class="chapter opening" id="top">
-    <div class="wrap">
-      <h1>{{ site.title }}</h1>
-      <p>Robotics and machine learning at Amazon Industrial Robotics Group and UC San Diego.</p>
-    </div>
-  </section>
   {% for c in site.data.journey %}
-    <section class="chapter" data-stop="{{ c.stop }}" id="{{ c.stop }}">
-      <div class="wrap">
-        <img class="plate" src="{{ '/assets/img/place-' | append: c.stop | append: '.webp' | relative_url }}" alt="{{ c.picture }}" width="1440" height="960" loading="lazy">
-        <div class="note">
-          <h2 tabindex="-1">{{ c.title }}</h2>
-          {% for name in c.news %}
-            {% assign path = '_news/' | append: name | append: '.md' %}
-            {% assign item = site.news | where: 'path', path | first %}
-            <p class="when">{% include when.liquid item=item %} {% if item.role %}{{ item.role }}{% else %}{{ item.content | markdownify | strip_html | strip }}{% endif %}</p>
-          {% endfor %}
-          {% if c.text %}<div class="text">{{ c.text | markdownify }}</div>{% endif %}
-          {% if c.projects.size > 0 %}
-            <ul class="links">
-              {% for slug in c.projects %}
-                {% assign url = '/projects/' | append: slug | append: '/' %}
-                {% assign work = site.projects | where: 'url', url | first %}
-                <li><a href="{% if work.link %}{{ work.link }}{% else %}{{ work.url | relative_url }}{% endif %}"><span>{{ work.title | escape }}{% if work.link %}<small>{{ work.description | escape }}</small>{% endif %}</span></a></li>
-              {% endfor %}
-            </ul>
-          {% endif %}
-        </div>
+    <section class="chapter" id="{{ c.stop }}">
+      <div class="note">
+        <p class="label">{{ c.years }}</p>
+        <h2>{{ c.title }}</h2>
+        <p class="role">{{ c.line }}</p>
+        {% if c.text %}<div class="text">{{ c.text | markdownify }}</div>{% endif %}
+        {% if c.projects.size > 0 %}
+          <ul class="links">
+            {% for slug in c.projects %}
+              {% assign url = '/projects/' | append: slug | append: '/' %}
+              {% assign work = site.projects | where: 'url', url | first %}
+              <li><a href="{{ work.url | relative_url }}">{{ work.title | escape }}</a></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
       </div>
+      <img class="plate" src="/assets/img/place-{{ c.stop }}.webp" alt="{{ c.picture }}" width="1440" height="960" loading="lazy">
     </section>
   {% endfor %}
+  <section class="work">
+    <h2>Projects &amp; papers</h2>
+    {% include cards.liquid %}
+  </section>
 </div>
-<script>
-  // The map and still pictures are what the page starts with; where the simulation will run, the long road takes the pictures' place before anything is painted.
-  if ('DecompressionStream' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) document.querySelector('.journey').classList.remove('calm');
-</script>
 <script type="module">
-  // Text first. The simulation follows once the page is painted, and only where it can run and is wanted.
-  const journey = document.querySelector('.journey'), button = journey.querySelector('.run');
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
-  const able = 'DecompressionStream' in window && !!document.createElement('canvas').getContext('webgl2');
-  // The buttons step aside while a card passes where they are.
-  const controls = journey.querySelector('.controls'), notes = journey.querySelectorAll('.note');
-  const near = (a, b) => a.width && a.left < b.right && a.right > b.left && a.top < b.bottom + 12 && a.bottom > b.top - 12;
-  const makeWay = () => {
-    const cards = Array.from(notes, n => n.getBoundingClientRect());
-    controls.classList.toggle('aside', Array.from(controls.children).some(c => { const r = c.getBoundingClientRect(); return cards.some(card => near(r, card)); }));
+  const timeline = document.querySelector('.timeline'), toggle = document.querySelector('.toggle');
+  const links = [...timeline.querySelectorAll('.stop')], chapters = links.map(a => document.querySelector(a.hash));
+  const highlight = () => {
+    const index = Math.max(0, chapters.findLastIndex(c => c.getBoundingClientRect().top <= innerHeight * 0.35));
+    if (links[index].hasAttribute('aria-current')) return;
+    timeline.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    links[index].setAttribute('aria-current', 'location');
   };
-  addEventListener('scroll', makeWay, { passive: true });
-  new ResizeObserver(makeWay).observe(journey);
-  let sim; // also journey.sim, for sim/tools/stills.mjs
-  const load = async () => {
-    try { sim = await (await import('{{ '/assets/sim/sim.js' | relative_url }}')).start(journey, new URL('{{ '/assets/sim/' | relative_url }}', location)); journey.sim = sim; }
-    catch (error) { console.error(error); journey.classList.add('calm'); button.hidden = true; }
-  };
-  const label = paused => { button.textContent = paused ? 'Run the simulation' : 'Pause'; };
-  if (!able) button.hidden = true;
-  else if (calm) label(true);
-  else (window.requestIdleCallback ?? setTimeout)(load, { timeout: 600 });
-  button.addEventListener('click', async () => {
-    if (!sim) { label(false); await load(); journey.classList.remove('calm'); sim?.dive(0); return; }
-    label(sim.pause());
-  });
-</script>
+  highlight();
+  addEventListener('scroll', highlight, { passive: true });
+  addEventListener('resize', highlight);
+  const close = () => toggle.setAttribute('aria-expanded', 'false');
+  toggle.onclick = () => toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') !== 'true');
+  document.addEventListener('click', e => { if (e.target !== toggle) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
+  const journey = document.querySelector('.journey'), controls = journey.querySelector('.controls');
+  const drive = controls.querySelector('.drive'), pause = controls.querySelector('.pause');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+  if ('DecompressionStream' in window && document.createElement('canvas').getContext('webgl2')) {
+    let pending;
+    const load = () => pending ??= import('/assets/sim/sim.js?{{ site.time | date: "%s" }}')
+      .then(module => module.start(journey, new URL('/assets/sim/', location), calm))
+      .then(sim => journey.sim = sim)
+      .catch(error => { console.error(error); controls.hidden = true; });
+    controls.hidden = false;
+    pause.hidden = true;
+    if (!calm) new IntersectionObserver(([entry], observer) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect(); load();
+    }).observe(journey);
+    drive.onclick = async () => {
+      drive.disabled = true; drive.textContent = 'Loading…';
+      const sim = await load();
+      drive.disabled = false; drive.textContent = 'Drive the robot';
+      if (sim && journey.getBoundingClientRect().bottom > 0) sim.enter();
+    };
+  }
+</script>

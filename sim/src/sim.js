@@ -2,7 +2,7 @@
 import { robot } from './robot.js';
 import { reach } from './arm.js';
 
-const STEP = 0.005, GRIP = 0.85, FAST = 6; // FAST: above this speed (m/s) it crosses the map and touches nothing
+const STEP = 0.005, GRIP = 0.85;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -27,7 +27,7 @@ const LAG = 0.06; // kv / kp of the arm: how far ahead to aim so that it arrives
 export function createSim(mujoco, props) {
   const model = mujoco.MjModel.from_xml_string(sceneXml(props)), data = new mujoco.MjData(model), n = robot.chain.length;
   const find = (kind, name) => { const o = model[kind](name), i = o.id; o.delete(); return i; }, body = name => find('body', name);
-  const base = body('base'), deck = body('deck'), load = body('load'), shell = find('geom', 'body');
+  const base = body('base'), deck = body('deck'), load = body('load');
   const joint = model.jnt('joint1'), armQ = model.jnt_qposadr[joint.id]; joint.delete();
   const slide = model.jnt('lift'), liftQ = model.jnt_qposadr[slide.id]; slide.delete();
   const angles = Float64Array.from(robot.drive), solved = new Float64Array(n), before = Float64Array.from(angles);
@@ -45,13 +45,7 @@ export function createSim(mujoco, props) {
 
   // The hidden wheels push in any direction, as hard as they can grip, down at the floor: so it leans when it brakes.
   function drive() {
-    const f = data.xfrc_applied, at = base * 6, q = data.qpos, v = data.qvel, speed = Math.hypot(lead.vx, lead.vy), fast = speed > FAST;
-    model.geom_contype[shell] = model.geom_conaffinity[shell] = fast ? 0 : 2;
-    if (fast || Math.hypot(lead.x - q[0], lead.y - q[1]) > 2.5) {
-      q[0] = lead.x; q[1] = lead.y; q[3] = Math.cos(lead.heading / 2); q[4] = q[5] = 0; q[6] = Math.sin(lead.heading / 2);
-      v[0] = lead.vx; v[1] = lead.vy; v[3] = v[4] = v[5] = 0; f.fill(0, at, at + 6);
-      return;
-    }
+    const f = data.xfrc_applied, at = base * 6, q = data.qpos, v = data.qvel;
     const most = GRIP * mass * 9.81, wish = (k, p, u) => lead[p] + clamp((lead[k] - q[k === 'x' ? 0 : 1]) * 7, -1.2, 1.2) - u;
     let fx = mass * 16 * wish('x', 'vx', v[0]), fy = mass * 16 * wish('y', 'vy', v[1]);
     const l = Math.hypot(fx, fy) / most; if (l > 1) { fx /= l; fy /= l; }
