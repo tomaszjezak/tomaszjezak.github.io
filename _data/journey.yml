@@ -17,7 +17,7 @@
   news: [ucsd-start]
   text: |
     My research spans agent design, synthetic data, and model training. I'm advised by [Henrik Christensen](https://hichristensen.com/).
-  projects: [rialto, agentic-robots, coverage-planning, autonomous-vehicle]
+  projects: [agentic-robots, coverage-planning, autonomous-vehicle]
 - stop: boston
   title: Amazon Robotics
   years: Aug 2024 – May 2025

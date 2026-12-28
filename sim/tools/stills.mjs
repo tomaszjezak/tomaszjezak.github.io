@@ -12,7 +12,6 @@ const place = stop => ({ stop, hide, size: [1440, 960], play: 24 }); // long eno
 const stills = {
   'first-screen.jpg': { hide: '.controls, .top', size: [1500, 788], play: 0 },
   'place-ucla.webp': place('ucla'), 'place-boston.webp': place('boston'), 'place-la-jolla.webp': place('la-jolla'), 'place-harbour.webp': place('harbour'),
-  'rialto.webp': { ...place('boston'), size: [960, 640], play: 7.5, near: true }, // framing going up: what Rialto estimates
   'model-robot.webp': { ...place('ucla'), size: [1200, 750], model: true, robot: true }, // he himself, small on the map between two places
   // The small models on the map, by day and with their lamps lit, once still and once alive.
   ...Object.fromEntries(['harbour', 'la-jolla', 'boston', 'ucla'].flatMap(s => ['light', 'dark'].flatMap(theme => [['', { frames: 1, span: 0 }], ['-alive', { frames: 12, span: 6 }]].map(([more, life]) => [`model-${s}-${theme}${more}.webp`, { ...place(s), size: [1200, 750], model: true, theme, ...life }])))),
