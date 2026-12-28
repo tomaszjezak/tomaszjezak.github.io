@@ -21,6 +21,15 @@ async function destination(url) {
     const response = await request.request.get(url, { timeout: 12000 });
     const status = response.status();
     if (response.ok()) return status;
+    // Some sites send automated requests to a sign-in page. Report that separately
+    // from a missing destination; don't imply the private page was verified.
+    if (status === 999) {
+      const tab = await request.newPage();
+      await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 12000 });
+      await tab.waitForFunction(() => document.title && performance.getEntriesByType('navigation')[0]?.responseStatus === 200, null, { timeout: 6000 });
+      console.log('BROWSER', url, await tab.title(), new URL(tab.url()).pathname);
+      return 200;
+    }
     if (new URL(url).origin === new URL(base).origin || [404, 410].includes(status)) fail(url, status);
     else { unknown++; console.warn('UNVERIFIED', url, status); }
     return status;
@@ -32,17 +41,21 @@ async function link(p, a) {
   if (await a.evaluate(el => el.classList.contains('skip'))) await a.focus();
   if (url.pathname === new URL(p.url()).pathname && url.origin === new URL(base).origin && url.hash) {
     await a.click();
-    await p.waitForFunction(hash => location.hash === hash && document.querySelector(hash)?.getBoundingClientRect().top < innerHeight, url.hash);
+    await p.waitForFunction(hash => {
+      if (location.hash !== hash) return false;
+      const box = document.querySelector(hash)?.getBoundingClientRect();
+      return box && box.top < innerHeight && box.bottom > 0;
+    }, url.hash);
     return href;
   }
   // Open each actual link in a separate tab so the page under test keeps its state.
-  const opened = p.context().waitForEvent('page');
+  const opened = p.context().waitForEvent('page', { timeout: 15000 });
   const [tab] = await Promise.all([opened, a.click({ button: 'middle' })]);
   try {
     await tab.waitForURL(u => u.href !== 'about:blank', { waitUntil: 'commit' });
     assert(!tab.url().startsWith('chrome-error:'));
     if (!destinations.has(href)) destinations.set(href, destination(href));
-    return `${href} → ${tab.url()}`;
+    return `${href} → ${tab.url().split('?')[0]}`;
   } finally { await tab.close(); }
 }
 async function bench(p) {
@@ -67,6 +80,12 @@ async function bench(p) {
     });
     if (tab) await check('Selected project', () => link(p, p.locator('.project-link')));
   }
+  if (!tabs.length) await check('Replay', async () => {
+    await play.click();
+    await p.getByRole('button', { name: 'Replay' }).waitFor({ timeout: 15000 });
+    await change(async () => { await play.click(); await p.waitForTimeout(400); });
+    await play.click();
+  });
   for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '-', '=']) await check(`Orbit/zoom ${key}`, () => change(() => model.press(key)));
   await check('Drag', () => change(async () => {
     const r = await model.boundingBox(); await p.mouse.move(r.x + 50, r.y + 70); await p.mouse.down(); await p.mouse.move(r.x + 140, r.y + 45); await p.mouse.up();
@@ -87,6 +106,7 @@ async function home(p) {
   await check('Drive the robot', async () => {
     await p.locator('.drive').click();
     await p.locator('.dashboard').waitFor();
+    const start = await state();
     for (const code of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight']) {
       const button = p.locator(`[data-key="${code}"]`);
       const touch = await button.isVisible();
@@ -103,7 +123,9 @@ async function home(p) {
     }
     await p.keyboard.down('w'); await p.waitForTimeout(400); await p.keyboard.up('w');
     const moved = await state(); await p.locator('.reset-road').click();
-    assert.notDeepEqual(moved, await state());
+    const reset = await state();
+    assert.notDeepEqual(moved, reset);
+    assert(Math.hypot(reset[0] - start[0], reset[1] - start[1]) < 0.1, 'reset missed the road');
     await p.locator('.exit').click(); await p.locator('.drive').waitFor();
     await p.locator('.drive').click(); await p.keyboard.press('Escape'); await p.locator('.drive').waitFor();
     await p.locator('.drive').click(); await p.mouse.wheel(0, 160); await p.locator('.drive').waitFor();
@@ -150,6 +172,22 @@ async function audit(width, height, dark) {
   } finally { await context.close(); }
 }
 try {
+  await check('Reduced motion', async () => {
+    const p = await browser.newPage({ reducedMotion: 'reduce' });
+    try {
+      await p.goto(base);
+      assert(await p.locator('.stage img').isVisible());
+      assert(!await p.locator('.journey').evaluate(j => !!j.sim));
+      await p.locator('.drive').click();
+      await p.waitForFunction(() => document.querySelector('.journey').sim);
+      await p.keyboard.press('Escape');
+      assert.equal(await p.locator('.pause').innerText(), 'Resume');
+      await p.goto(new URL('/projects/coverage-planning/', base).href);
+      await p.getByRole('button', { name: 'Start coverage' }).click();
+      await p.getByRole('button', { name: 'Pause' }).waitFor();
+      return 'still until chosen; explicit playback works';
+    } finally { await p.close(); }
+  });
   for (const [w, h] of [[1440, 900], [390, 844]]) for (const dark of [false, true]) await audit(w, h, dark);
   await Promise.all(destinations.values());
   console.log({ passed, failed, unknown }); if (failed || unknown) process.exitCode = 1;

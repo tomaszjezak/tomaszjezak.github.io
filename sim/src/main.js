@@ -31,7 +31,7 @@ export async function start(journey, base, calm = false) {
     shared.inland.value = stop.inland ?? 0;
     view.air = stop.air ?? 40;
     progress.fill(0); progress[i] = 1;
-    pilot.reset(i);
+    pilot.reset(i, driving);
     view.shoot();
   }
   function advance(dt) {
@@ -41,7 +41,14 @@ export async function start(journey, base, calm = false) {
       const { x, y, heading } = sim.state;
       eye.x = x + Math.cos(heading) * 0.8;
       eye.y = y + Math.sin(heading) * 0.8;
-      eye.z = 0.6; eye.far = 7.4; eye.tilt = 0.67;
+      eye.z = 0.6; eye.far = 7.4;
+      // Rise above the roof as it comes between the chase camera and the robot.
+      const dx = x - Math.max(68, Math.min(73.65, x)), dy = y - Math.max(14.8, Math.min(27.6, y));
+      const distance = Math.hypot(dx, dy);
+      const toward = (dx * Math.cos(heading) + dy * Math.sin(heading)) / (distance || 1);
+      const clear = distance / Math.max(0.01, toward);
+      const tilt = Math.max(0.67, Math.acos(Math.min(1, (clear + 0.8) / eye.far)));
+      eye.tilt = Math.max(tilt, eye.tilt - dt * 1.8);
       eye.turn = Math.PI / 2 - heading;
       view.shoot();
     } else if (index) pilot.tick(dt);
@@ -93,6 +100,7 @@ export async function start(journey, base, calm = false) {
     keys.add(e.code); e.preventDefault();
   });
   addEventListener('keyup', e => keys.delete(e.code));
+  document.addEventListener('focusin', e => { if (!journey.contains(e.target)) exit(); });
   for (const event of ['scroll', 'wheel', 'blur']) addEventListener(event, exit, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) exit(); run(); });
   for (const button of dashboard.querySelectorAll('[data-key]')) {

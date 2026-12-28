@@ -6,7 +6,7 @@ import { MIST, shared, load } from './matter.js';
 import { beds, grounds, trees } from './places.js';
 import { outline, road, stops } from './world.js';
 
-const FIRST = ['fig', 'bare', 'maple']; // stand at the first stop; the others come while one reads
+const FIRST = ['fig', 'bare', 'maple']; // Only these are needed in the live lab.
 const KINDS = { // reach: half the width of the picture for a tree of height one, as tools/trees.py prints it
   palm: { reach: 0.5057, tint: [1.0, 0.98, 0.95], crown: [0.86, 0.13] }, gum: { reach: 0.544, tint: [0.95, 1.0, 1.0], crown: [0.7, 0.24] }, oak: { reach: 0.7028, tint: [1.15, 1.12, 1.05], crown: [0.62, 0.36] },
   fig: { reach: 0.6514, tint: [0.95, 1.1, 0.95], crown: [0.6, 0.42] }, maple: { like: 'fig', reach: 0.6514, tint: [1, 1, 1], crown: [0.6, 0.42] }, bare: { reach: 0.6243, tint: [0.5, 0.48, 0.46], crown: [0.7, 0.05] },
@@ -70,9 +70,12 @@ const inside = (x, y) => { let c = false; for (let i = 0, j = outline.length - 1
 
 export function createFlora(scene, camera, renderer, url, small, { height, open }) {
   const all = planted(height, open, small), light = { sunlight: { value: new THREE.Vector3() }, skylight: { value: new THREE.Vector3() } };
+  const photos = new Map(); // Maple and fig share one pair of GPU textures.
   const up = [], bring = names => Promise.all(names.map(async name => {
     const { reach, tint, like } = KINDS[name], sprout = { value: 0 };
-    const [colours, lights] = await photographs(url, like ?? name, small), spots = all[name], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = spots.length;
+    const key = like ?? name;
+    if (!photos.has(key)) photos.set(key, photographs(url, key, small));
+    const [colours, lights] = await photos.get(key), spots = all[name], g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = spots.length;
     const put = (n, k, f) => g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(f)), k)); put('root', 3, s => [s.x, s.y, s.z]); put('shape', 4, s => [s.h, s.wide, s.turn, 0]); put('tone', 3, s => s.tone);
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide, alphaToCoverage: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), colours: { value: colours }, lights: { value: lights }, reach: { value: reach }, tint: { value: new THREE.Vector3(...tint) }, mist: shared.mist, stage: shared.stage, inland: shared.inland, sprout, ...light } }));
     m.customDepthMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { lights: { value: lights }, reach: { value: reach }, sprout }, vertexShader: `${HEAD} void main() { vec3 p; stand(vec3(${sun}), position.xy, p); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, fragmentShader: `uniform sampler2D lights; varying vec2 at; ${SPOT} void main() { if (texture2D(lights, spot(23, at)).b < 0.4) discard; gl_FragColor = vec4(1.0); }` });

@@ -63,7 +63,7 @@
   const timeline = document.querySelector('.timeline'), toggle = document.querySelector('.toggle');
   const links = [...timeline.querySelectorAll('.stop')], chapters = links.map(a => document.querySelector(a.hash));
   const highlight = () => {
-    const index = Math.max(0, chapters.findLastIndex(c => c.getBoundingClientRect().top <= innerHeight * 0.35));
+    const index = Math.max(0, chapters.findLastIndex(c => c.getBoundingClientRect().top <= 120));
     if (links[index].hasAttribute('aria-current')) return;
     timeline.querySelector('[aria-current]')?.removeAttribute('aria-current');
     links[index].setAttribute('aria-current', 'location');
@@ -93,9 +93,15 @@
     }).observe(journey);
     drive.onclick = async () => {
       drive.disabled = true; drive.textContent = 'Loading…';
+      const startY = scrollY;
+      let cancelled = false;
+      const cancel = e => { if (e.type !== 'keydown' || e.key === 'Escape') cancelled = true; };
+      const events = ['blur', 'keydown', 'wheel'];
+      for (const type of events) addEventListener(type, cancel, { passive: true });
       const sim = await load();
+      for (const type of events) removeEventListener(type, cancel);
       drive.disabled = false; drive.textContent = 'Drive the robot';
-      if (sim && journey.getBoundingClientRect().bottom > 0) sim.enter();
+      if (sim && !cancelled && startY === scrollY && !document.hidden) sim.enter();
     };
   }
 </script>

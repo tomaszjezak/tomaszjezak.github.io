@@ -32,8 +32,8 @@ export function createSim(mujoco, props) {
   const slide = model.jnt('lift'), liftQ = model.jnt_qposadr[slide.id]; slide.delete();
   const angles = Float64Array.from(robot.drive), solved = new Float64Array(n), before = Float64Array.from(angles);
   const mass = robot.body.mass + robot.body.battery + robot.lift.mass + robot.chain.reduce((s, j) => s + j.mass, 0) + 9;
-  // Where the base should be: set by the pilot, with its speed.
-  const lead = { x: 0, y: 0, heading: 0, vx: 0, vy: 0 };
+  // Target heading, linear velocity and turn rate from the pilot.
+  const lead = { heading: 0, vx: 0, vy: 0, yawRate: 0 };
   const state = { x: 0, y: 0, heading: 0, lift: 0, speed: 0, off: 0 };
   let tick = 0, spare = 0;
 
@@ -46,10 +46,10 @@ export function createSim(mujoco, props) {
   // The hidden wheels push in any direction, as hard as they can grip, down at the floor: so it leans when it brakes.
   function drive() {
     const f = data.xfrc_applied, at = base * 6, q = data.qpos, v = data.qvel;
-    const most = GRIP * mass * 9.81, wish = (k, p, u) => lead[p] + clamp((lead[k] - q[k === 'x' ? 0 : 1]) * 7, -1.2, 1.2) - u;
-    let fx = mass * 16 * wish('x', 'vx', v[0]), fy = mass * 16 * wish('y', 'vy', v[1]);
+    const most = GRIP * mass * 9.81;
+    let fx = mass * 24 * (lead.vx - v[0]), fy = mass * 24 * (lead.vy - v[1]);
     const l = Math.hypot(fx, fy) / most; if (l > 1) { fx /= l; fy /= l; }
-    const c = data.xipos, h = c[base * 3 + 2], turn = clamp(wrap(lead.heading - state.heading) * 6, -3, 3) - v[5];
+    const c = data.xipos, h = c[base * 3 + 2], turn = clamp(lead.yawRate + wrap(lead.heading - state.heading) * 9, -3, 3) - v[5];
     f[at] = fx; f[at + 1] = fy; f[at + 2] = 0;
     // Active springs lean against the arm's weight, as far as their strength goes: it still sways, but does not fall.
     const ux = 2 * (q[4] * q[6] + q[3] * q[5]), uy = 2 * (q[5] * q[6] - q[3] * q[4]), level = (tip, turn) => clamp(26000 * tip - 3400 * turn, -2600, 2600);
@@ -65,12 +65,11 @@ export function createSim(mujoco, props) {
     /** The arm's wish in the frame of the rising part: tool, tool point, direction, upright, and the lift's height. */
     aim: { tip: robot.tips.stud, p: [0.4, 0, 0.3], z: [1, 0, 0], x: [0, 0, 1], lift: 0, start: robot.drive, fold: 1 },
     before: () => {},
-    /** Puts the robot down somewhere else, at rest; loose things stay where they are. */
-    place(x, y, heading, keep = false) {
-      const first = data.qpos.length - 7 * props.length, loose = keep && Float64Array.from(data.qpos.subarray(first));
-      mujoco.mj_resetData(model, data); if (keep) data.qpos.set(loose, first);
+    /** Reset the robot and loose things together, so its starting space is clear. */
+    place(x, y, heading) {
+      mujoco.mj_resetData(model, data);
       data.qpos.set([x, y, 0, Math.cos(heading / 2), 0, 0, Math.sin(heading / 2)]);
-      Object.assign(lead, { x, y, heading, vx: 0, vy: 0 });
+      Object.assign(lead, { heading, vx: 0, vy: 0, yawRate: 0 });
       for (let i = 0; i < n; i++) { data.qpos[armQ + i] = angles[i]; data.ctrl[1 + i] = angles[i]; }
       mujoco.mj_forward(model, data); read();
     },

@@ -88,6 +88,9 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14
 }
 .chapter { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 32px; padding-block: 32px; border-top: 1px solid var(--line); }
 .plate { height: auto; border-radius: 14px; }
+@media (min-width: 761px) {
+  #harbour .plate { width: 100%; height: 126px; object-fit: cover; object-position: 50% 63%; }
+}
 .note h2 { margin: 6px 0 10px; font-size: clamp(24px, 2.1vw, 32px); }
 .note { line-height: 1.5; }
 .note .role { color: var(--dim); }
@@ -119,7 +122,7 @@ main > h1 { margin: 44px 0 40px; }
 .work .cards { margin-top: 32px; }
 .card { display: block; }
 .cards .btn { margin-top: 12px; }
-.detail .btn + .bench { margin-top: 24px; }
+.detail .btn + :is(.bench, .cover, .demos) { margin-top: 24px; }
 .picture { display: block; overflow: hidden; border-radius: 14px; background: var(--panel); }
 .picture img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .card .picture { aspect-ratio: 16 / 9; margin-bottom: 16px; }

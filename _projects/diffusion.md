@@ -5,6 +5,9 @@ description: Fine-tuning Stable Diffusion for Fan Art generation
 img: assets/img/diffusion.webp
 importance: 2
 category: research
+papers:
+  - title: Read paper
+    url: https://ucladeepvision.github.io/CS188-Projects-2024Winter/2024/03/20/team39-Finetuning-Stable-Diffusion.html
 ---
 
 ## Overview
@@ -20,12 +23,3 @@ Fine-tuned **Stable Diffusion** and **SDXL** with custom datasets to synthesize 
 ## Technical Approach
 
 Traditional DreamBooth focuses on learning specific objects or subjects. Our modification allows the model to capture and reproduce entire environments and artistic styles, making it particularly effective for fan art that requires consistent world-building aesthetics.
-
-<div class="row justify-content-sm-center">
-    <div class="col-sm mt-3 mt-md-0">
-        <p class="text-center">
-            <a href="https://ucladeepvision.github.io/CS188-Projects-2024Winter/2024/03/20/team39-Finetuning-Stable-Diffusion.html" class="btn btn-primary" target="_blank">Read Paper</a>
-        </p>
-    </div>
-</div>
-

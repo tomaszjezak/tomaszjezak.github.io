@@ -2,7 +2,7 @@
 
 Jekyll, with its own layouts and one stylesheet. A push to `main` publishes it (`.github/workflows/deploy.yml`).
 
-- Text: `_pages/about.md`, `_projects/`, `_news/` (the timeline).
+- Text: `_pages/about.md`, `_projects/`, `_news/` (announcements).
 - Preview: `bundle install && bundle exec jekyll serve`.
 - First screen: source in `sim/`, built into `assets/sim/`, which is committed. After a change: `cd sim && npm install && npm run build`.
 - Timeline: `_data/journey.yml`. The page scrolls normally; choose Drive the robot for WASD, arrows or touch. R resets; Esc or scrolling exits.

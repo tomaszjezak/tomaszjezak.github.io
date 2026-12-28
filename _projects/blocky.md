@@ -11,7 +11,7 @@ github: https://github.com/tomaszjezak/Blocky
 
 **Blocky** is a custom data marketplace enabling AI companies to reduce **bias** by commissioning niche datasets from diverse contributors.
 
-Built at [Sentium](https://sentium-d639f.web.app/) to address the growing need for diverse, high-quality training data in machine learning.
+Built at Sentium to address the growing need for diverse, high-quality training data in machine learning.
 
 ## Key Features
 
