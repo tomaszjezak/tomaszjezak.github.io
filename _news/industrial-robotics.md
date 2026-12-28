@@ -4,4 +4,4 @@ since: true
 role: Robotics Software Development Engineer Co-op
 ---
 
-Robotics Software Development Engineer Co-op at Amazon Industrial Robotics Group. Simulation, dexterous manipulation, sensors, locomotion.
+Robotics Software Development Engineer Co-op at Amazon Industrial Robotics Group.
